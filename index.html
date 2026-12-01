@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 102 \u2014 26.11.2026";
+  var APP_BUILD = "Aufbau 103 \u2014 01.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13867,7 +13867,7 @@ ${stamp}
       freshAnfangs.ziele = ab.naechstes || "";
       freshAnfangs.completed = true;
       saveReflections({
-        cycleYear: (appState.testDateOverride ? new Date(appState.testDateOverride) : /* @__PURE__ */ new Date()).getFullYear(),
+        cycleYear: Math.max(reflections.cycleYear + 1, (appState.testDateOverride ? new Date(appState.testDateOverride) : /* @__PURE__ */ new Date()).getFullYear()),
         anfangs: freshAnfangs,
         abschluss: blankAbschluss(),
         archive: [...reflections.archive, archived]
@@ -14488,6 +14488,27 @@ ${stamp}
         } }, li.em ? "Abbrechen — ich halte mich dran" : "Verstanden")
       );
     };
+    const renderAbschlussArchive = () => {
+      const H = import_react.default.createElement;
+      const arch = reflections.archive || [];
+      return H(
+        "div",
+        { key: "abs-arch", className: "section reflection-box", style: { marginTop: 12 } },
+        H("div", { className: "reflect-label" }, "Verlauf fr\xFCherer Abschlussreflexionen:"),
+        arch.slice().reverse().map((a, i) => {
+          const idx = arch.length - 1 - i;
+          return H(
+            "div",
+            { className: "archive-entry", key: idx },
+            H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, H("div", { className: "archive-year" }, a.year), H("button", { className: "habit-remove", "aria-label": "Eintrag l\xF6schen", onClick: () => askConfirm("Die Reflexion " + a.year + " wirklich aus dem Verlauf l\xF6schen?", () => saveReflections({ ...reflections, archive: arch.filter((_, k) => k !== idx) })) }, "\xD7")),
+            a.anfangs && a.anfangs.ziele && H("div", { className: "archive-line" }, "Ziele damals: ", a.anfangs.ziele),
+            a.abschluss && a.abschluss.gelernt && H("div", { className: "archive-line" }, "Gelernt: ", a.abschluss.gelernt),
+            a.abschluss && a.abschluss.naechstes && H("div", { className: "archive-line" }, "N\xE4chste Schritte: ", a.abschluss.naechstes)
+          );
+        }),
+        H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start", color: "#FF5A5A" }, onClick: () => askConfirm("Den gesamten Verlauf (" + arch.length + (arch.length === 1 ? " Eintrag" : " Eintr\xE4ge") + ") wirklich l\xF6schen? Das kann nicht r\xFCckg\xE4ngig gemacht werden.", () => saveReflections({ ...reflections, archive: [] }), "Ja, alles l\xF6schen") }, "\u{1F5D1} Gesamten Verlauf l\xF6schen")
+      );
+    };
     const secIcon = (key) => {
       const icons = appState.sectionIcons || {};
       const v = icons[key];
@@ -14504,6 +14525,11 @@ ${stamp}
       setActiveTab(TOUR_STEPS[0].tab);
       setTourStep(0);
     }, [ready, reflections, appState.onboardingDone, appState.tourSeen, appState.anfangsPromptDismissed]);
+    (0, import_react.useEffect)(() => {
+      if (!reflections || !(reflections.archive || []).length) return;
+      const last = reflections.archive[reflections.archive.length - 1];
+      if (last && last.year === reflections.cycleYear) saveReflections(__spreadProps(__spreadValues({}, reflections), { cycleYear: reflections.cycleYear + 1 }));
+    }, [reflections]);
     (0, import_react.useEffect)(() => {
       if (!ready || appState.emergencyResetV102) return;
       const next = __spreadProps(__spreadValues({}, appState), { emergencyResetV102: true });
@@ -17488,7 +17514,9 @@ ${stamp}
     const isDecemberLock = nowForLock.getMonth() === 11;
     const abschlussOffen = nowForLock.getFullYear() > (reflections ? reflections.cycleYear : nowForLock.getFullYear());
     const cycleOverdue = reflections && nowForLock.getFullYear() > reflections.cycleYear;
-    if (reflections && (isDecemberLock && reflections.anfangs.completed || cycleOverdue) && !reflections.abschluss.completed && !abschlussUnlocked) {
+    const abschlussDue = !!reflections && (isDecemberLock && nowForLock.getFullYear() === reflections.cycleYear || nowForLock.getFullYear() > reflections.cycleYear);
+    const abschlussHasArchive = !!reflections && (reflections.archive || []).length > 0;
+    if (reflections && abschlussDue && (reflections.anfangs.completed || cycleOverdue) && !reflections.abschluss.completed && !abschlussUnlocked) {
       return /* @__PURE__ */ import_react.default.createElement("div", { className: "md-root", "data-theme": appState.theme, "data-bg": appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz"), "data-plain": appState.plainMode ? "true" : "false", "data-font": appState.fontChoice || "elegant", "data-accent": appState.accentChoice || "amber" }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), /* @__PURE__ */ import_react.default.createElement("div", { className: "onboard-wrap" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "onboard-card" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "onboard-icon" }, "\u{1F56F}"), /* @__PURE__ */ import_react.default.createElement("div", { className: "onboard-title" }, "Zeit f\xFCr die Abschlussreflexion"), /* @__PURE__ */ import_react.default.createElement("div", { className: "onboard-body" }, "Das Jahr ist fast vorbei. Bevor der n\xE4chste Zyklus beginnt, kannst du zur\xFCckschauen: Hast du deine Ziele erreicht, und was hast du daraus gelernt? Dieser R\xFCckblick ist der Grund, warum das Ganze jedes Jahr von vorn beginnt \u2014 du startest nicht bei null, sondern mit dem, was du gelernt hast. Erst wenn die Abschlussreflexion ausgef\xFCllt ist, geht es weiter."), /* @__PURE__ */ import_react.default.createElement(
         "button",
         {
@@ -17506,7 +17534,7 @@ ${stamp}
     const todayDate = appState.testDateOverride ? new Date(appState.testDateOverride) : /* @__PURE__ */ new Date();
     const isDecember = todayDate.getMonth() === 11;
     const cycleOver = reflections && todayDate.getFullYear() > reflections.cycleYear;
-    const showYearEndBanner = reflections && !reflections.abschluss.completed && (isDecember && reflections.anfangs.completed || cycleOver);
+    const showYearEndBanner = reflections && abschlussDue && !reflections.abschluss.completed && (isDecember && reflections.anfangs.completed || cycleOver);
     const isFirstOfMonth = todayDate.getDate() === 1;
     const showMonthlyGoalBanner = appState.showMonthGoal !== false && isFirstOfMonth && monthGoalData && !monthGoalData.monthGoal.trim();
     const showMondayBanner = appState.showWeekGoal !== false && appState.onboardingDone && todayDate.getDay() === 1 && !weekLoading && !!weekData && !(weekData.goal || "").trim() && !showWeekRolloverBanner && appState.mondayPromptDismissed !== todayKey && weekMonday === mondayOf(todayKey);
@@ -17681,7 +17709,7 @@ ${stamp}
         onChange: (e) => updateReflectionField(["anfangs", key], e.target.value),
         placeholder: "Deine Antwort \u2026"
       }
-    ))), reflections.anfangs.completed ? /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-done" }, "\u2713 Anfangsreflexion abgeschlossen") : /* @__PURE__ */ import_react.default.createElement("button", { className: "reflect-complete-btn", onClick: completeAnfangsReflexion }, "Als abgeschlossen markieren")))), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: 999 } }, reflections && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "collapse-header-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "collapse-header", style: { flex: 1 }, onClick: () => (isDecemberLock || abschlussOffen) && setShowAbschlussReflexion((v) => !v), disabled: !(isDecemberLock || abschlussOffen) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-arrow" + (showAbschlussReflexion ? " open" : "") }, "\u25B8"), /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-title" }, "Abschlussreflexion", (isDecemberLock || abschlussOffen) ? "" : " \u{1F512}"))), !(isDecemberLock || abschlussOffen) && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginBottom: 10 } }, "Wird im Dezember freigeschaltet, also am Ende des Zyklus \u2014 und sp\xE4testens dann, wenn ein neues Jahr begonnen hat."), (isDecemberLock || abschlussOffen) && showAbschlussReflexion && /* @__PURE__ */ import_react.default.createElement("div", { "data-section": "abschluss", className: "section reflection-box" }, [
+    ))), reflections.anfangs.completed ? /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-done" }, "\u2713 Anfangsreflexion abgeschlossen") : /* @__PURE__ */ import_react.default.createElement("button", { className: "reflect-complete-btn", onClick: completeAnfangsReflexion }, "Als abgeschlossen markieren")))), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: 999 } }, reflections && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "collapse-header-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "collapse-header", style: { flex: 1 }, onClick: () => (abschlussDue || abschlussHasArchive) && setShowAbschlussReflexion((v) => !v), disabled: !(abschlussDue || abschlussHasArchive) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-arrow" + (showAbschlussReflexion ? " open" : "") }, "\u25B8"), /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-title" }, "Abschlussreflexion", abschlussDue ? "" : abschlussHasArchive ? " \u2713" : " \u{1F512}"))), !abschlussDue && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginBottom: 10 } }, abschlussHasArchive ? "\u2713 F\xFCr dieses Jahr erledigt \u2014 die n\xE4chste Abschlussreflexion kommt im Dezember " + reflections.cycleYear + "." : "Wird im Dezember freigeschaltet, also am Ende des Zyklus \u2014 und sp\xE4testens dann, wenn ein neues Jahr begonnen hat."), abschlussDue && showAbschlussReflexion && /* @__PURE__ */ import_react.default.createElement("div", { "data-section": "abschluss", className: "section reflection-box" }, [
       ["persoenlich", "Pers\xF6nlich"],
       ["beruflich", "Beruflich"],
       ["sozial", "Sozial"]
@@ -17704,7 +17732,7 @@ ${stamp}
         value: reflections.abschluss.zufriedenRatings[area],
         onChange: (e) => updateReflectionField(["abschluss", "zufriedenRatings", area], e.target.value)
       }
-    )))), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Habe ich meine eigenen Erwartungen erf\xFCllt?"), /* @__PURE__ */ import_react.default.createElement("div", { className: "yn-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "yn-btn" + (reflections.abschluss.erwartungenJa === "ja" ? " active" : ""), onClick: () => toggleYesNo(["abschluss", "erwartungenJa"], "ja") }, "Ja"), /* @__PURE__ */ import_react.default.createElement("button", { className: "yn-btn" + (reflections.abschluss.erwartungenJa === "nein" ? " active" : ""), onClick: () => toggleYesNo(["abschluss", "erwartungenJa"], "nein") }, "Nein")), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.erwartungenWarum, onChange: (e) => updateReflectionField(["abschluss", "erwartungenWarum"], e.target.value), placeholder: "Wie/Warum?" })), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Was habe ich in dieser Zeit gelernt?"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.gelernt, onChange: (e) => updateReflectionField(["abschluss", "gelernt"], e.target.value), placeholder: "Deine Antwort \u2026" })), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Was kommt als N\xE4chstes?"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.naechstes, onChange: (e) => updateReflectionField(["abschluss", "naechstes"], e.target.value), placeholder: "Deine Antwort \u2026" })), reflections.abschluss.completed ? /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-done" }, "\u2713 Abschlussreflexion abgeschlossen") : /* @__PURE__ */ import_react.default.createElement("button", { className: "reflect-complete-btn", onClick: completeAbschlussReflexion }, "Reflexion abschlie\xDFen & neuen Zyklus starten"), reflections.archive.length > 0 && /* @__PURE__ */ import_react.default.createElement("div", { style: { marginTop: 16 } }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Archiv fr\xFCherer Zyklen:"), reflections.archive.slice().reverse().map((a, i) => /* @__PURE__ */ import_react.default.createElement("div", { className: "archive-entry", key: i }, /* @__PURE__ */ import_react.default.createElement("div", { className: "archive-year" }, a.year), a.anfangs.ziele && /* @__PURE__ */ import_react.default.createElement("div", { className: "archive-line" }, "Ziele damals: ", a.anfangs.ziele), a.abschluss.gelernt && /* @__PURE__ */ import_react.default.createElement("div", { className: "archive-line" }, "Gelernt: ", a.abschluss.gelernt), a.abschluss.naechstes && /* @__PURE__ */ import_react.default.createElement("div", { className: "archive-line" }, "N\xE4chste Schritte: ", a.abschluss.naechstes))))))), activeTab === "notizen" && (() => {
+    )))), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Habe ich meine eigenen Erwartungen erf\xFCllt?"), /* @__PURE__ */ import_react.default.createElement("div", { className: "yn-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "yn-btn" + (reflections.abschluss.erwartungenJa === "ja" ? " active" : ""), onClick: () => toggleYesNo(["abschluss", "erwartungenJa"], "ja") }, "Ja"), /* @__PURE__ */ import_react.default.createElement("button", { className: "yn-btn" + (reflections.abschluss.erwartungenJa === "nein" ? " active" : ""), onClick: () => toggleYesNo(["abschluss", "erwartungenJa"], "nein") }, "Nein")), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.erwartungenWarum, onChange: (e) => updateReflectionField(["abschluss", "erwartungenWarum"], e.target.value), placeholder: "Wie/Warum?" })), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Was habe ich in dieser Zeit gelernt?"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.gelernt, onChange: (e) => updateReflectionField(["abschluss", "gelernt"], e.target.value), placeholder: "Deine Antwort \u2026" })), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Was kommt als N\xE4chstes?"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.naechstes, onChange: (e) => updateReflectionField(["abschluss", "naechstes"], e.target.value), placeholder: "Deine Antwort \u2026" })), reflections.abschluss.completed ? /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-done" }, "\u2713 Abschlussreflexion abgeschlossen") : /* @__PURE__ */ import_react.default.createElement("button", { className: "reflect-complete-btn", onClick: completeAbschlussReflexion }, "Reflexion abschlie\xDFen & neuen Zyklus starten")), showAbschlussReflexion && abschlussHasArchive && renderAbschlussArchive())), activeTab === "notizen" && (() => {
       const query = notesSearch.trim().toLowerCase();
       const matches = query ? notesPages.map((p, i) => ({ i, p })).filter(({ p }) => p.content.toLowerCase().includes(query) || p.title.toLowerCase().includes(query)) : [];
       const currentPage = notesPages[notesPageIndex] || notesPages[0];
