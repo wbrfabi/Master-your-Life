@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 106 \u2014 01.12.2026";
+  var APP_BUILD = "Aufbau 107 \u2014 02.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13236,6 +13236,7 @@ try {
     const [pendingMonthRollover, setPendingMonthRollover] = (0, import_react.useState)(null);
     const [pendingWeekRollover, setPendingWeekRollover] = (0, import_react.useState)(null);
     const [showGoalArchive, setShowGoalArchive] = (0, import_react.useState)(false);
+    const [longGoalArchive, setLongGoalArchive] = (0, import_react.useState)([]);
     const [visionBoard, setVisionBoard] = (0, import_react.useState)([]);
     const [newVisionText, setNewVisionText] = (0, import_react.useState)("");
     const [newVisionEmoji, setNewVisionEmoji] = (0, import_react.useState)("");
@@ -13967,11 +13968,54 @@ ${stamp}
     function updateYearGoalText(val) {
       if (yearGoalData) saveYearGoal(__spreadProps(__spreadValues({}, yearGoalData), { goal: val }));
     }
+    (0, import_react.useEffect)(() => {
+      if (!ready) return;
+      (() => __async(null, null, function* () {
+        let arch = [];
+        try {
+          const res = yield window.storage.get("long-goal-archive", false);
+          if (res && res.value) arch = JSON.parse(res.value);
+        } catch (e) {
+        }
+        let changed = false;
+        try {
+          const flag = yield window.storage.get("long-goal-archive-imported", false);
+          if (!(flag && flag.value)) {
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i) || "";
+              const m = k.match(/^mym:(yeargoal|quartalgoal)-(.+)$/);
+              if (!m) continue;
+              let d = null;
+              try {
+                d = JSON.parse(localStorage.getItem(k));
+              } catch (e) {
+              }
+              const kind = m[1] === "yeargoal" ? "year" : "quartal";
+              if (d && d.done && d.goal && d.goal.trim() && !arch.some((e) => e.kind === kind && e.key === m[2])) {
+                arch.push({ kind, key: m[2], goal: d.goal, done: true, achievedAt: null });
+                changed = true;
+              }
+            }
+            yield window.storage.set("long-goal-archive-imported", "1", false);
+          }
+        } catch (e) {
+        }
+        if (changed) yield window.storage.set("long-goal-archive", JSON.stringify(arch), false);
+        setLongGoalArchive(arch);
+      }))();
+    }, [ready]);
+    function recordLongGoal(kind, key, goal, done) {
+      const rest = longGoalArchive.filter((e) => !(e.kind === kind && e.key === key));
+      const next = done && goal && goal.trim() ? [...rest, { kind, key, goal, done: true, achievedAt: todayStr() }] : rest;
+      setLongGoalArchive(next);
+      window.storage.set("long-goal-archive", JSON.stringify(next), false);
+    }
     function toggleYearGoalDone() {
       keepInPlace('[data-tour="jahresziel"]');
       if (yearGoalData) {
         const n = !yearGoalData.done;
         saveYearGoal(__spreadProps(__spreadValues({}, yearGoalData), { done: n }));
+        recordLongGoal("year", String(selYear), yearGoalData.goal, n);
         if (n) {
           playCelebrationSound();
           celebrate("\u{1F3C6}", "Jahresziel erreicht!", pickCheer(YEAR_CHEERS));
@@ -13985,6 +14029,7 @@ ${stamp}
       if (quartalGoalData) {
         const n = !quartalGoalData.done;
         saveQuartalGoal(__spreadProps(__spreadValues({}, quartalGoalData), { done: n }));
+        recordLongGoal("quartal", quarterKey, quartalGoalData.goal, n);
         if (n) {
           playCelebrationSound();
           celebrate("\u{1F31F}", "Quartalsziel erreicht!", pickCheer(QUARTER_CHEERS));
@@ -17690,7 +17735,7 @@ ${stamp}
     ), /* @__PURE__ */ import_react.default.createElement("button", { className: "hierarchy-hide", onClick: () => askConfirm("Das Quartalsziel wirklich l\xF6schen?", () => {
       saveAppState(__spreadProps(__spreadValues({}, appState), { showQuartalGoal: false }));
       saveQuartalGoal({ goal: "", done: false });
-    }), "aria-label": "Quartalsziel l\xF6schen" }, "\xD7")), appState.showQuartalGoal && renderRewardRow("quartal", quartalGoalData, saveQuartalGoal), !appState.showQuartalGoal && /* @__PURE__ */ import_react.default.createElement("button", { className: "hierarchy-add", onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showQuartalGoal: true })), "aria-label": "Quartalsziel hinzuf\xFCgen" }, "+ Quartalsziel")), (monthGoalArchive.length > 0 || weekGoalArchive.length > 0) && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("button", { className: "tiny-archive-link", onClick: () => setShowGoalArchive((v) => !v) }, showGoalArchive ? "\u25BE" : "\u25B8", " vergangene Ziele"), showGoalArchive && /* @__PURE__ */ import_react.default.createElement("div", { className: "goal-archive" }, monthGoalArchive.slice().reverse().map((m, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "m" + i, className: "archive-line" }, m.done ? "\u2713" : "\u2717", " ", /* @__PURE__ */ import_react.default.createElement("strong", null, m.monthKey), ": ", m.goal)), weekGoalArchive.slice().reverse().map((w, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "w" + i, className: "archive-line" }, w.done ? "\u2713" : "\u2717", " ", /* @__PURE__ */ import_react.default.createElement("strong", null, "Woche ", w.weekMonday), ": ", w.goal)))))), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: -999 } }, reflections && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "collapse-header-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "collapse-header", style: { flex: 1 }, onClick: () => setShowAnfangsReflexion((v) => !v) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-arrow" + (showAnfangsReflexion ? " open" : "") }, "\u25B8"), /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-title" }, "Anfangsreflexion"))), showAnfangsReflexion && /* @__PURE__ */ import_react.default.createElement("div", { "data-section": "anfangs", "data-tour": "anfangs", className: "section reflection-box" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "So zufrieden bin ich in diesen Bereichen (1\u20135):"), /* @__PURE__ */ import_react.default.createElement("div", { className: "rating-grid" }, LIFE_AREAS.map((area) => /* @__PURE__ */ import_react.default.createElement("div", { className: "rating-row", key: area }, /* @__PURE__ */ import_react.default.createElement("span", { className: "rating-area" }, area), /* @__PURE__ */ import_react.default.createElement(
+    }), "aria-label": "Quartalsziel l\xF6schen" }, "\xD7")), appState.showQuartalGoal && renderRewardRow("quartal", quartalGoalData, saveQuartalGoal), !appState.showQuartalGoal && /* @__PURE__ */ import_react.default.createElement("button", { className: "hierarchy-add", onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showQuartalGoal: true })), "aria-label": "Quartalsziel hinzuf\xFCgen" }, "+ Quartalsziel")), (monthGoalArchive.length > 0 || weekGoalArchive.length > 0 || longGoalArchive.length > 0) && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("button", { className: "tiny-archive-link", onClick: () => setShowGoalArchive((v) => !v) }, showGoalArchive ? "\u25BE" : "\u25B8", " vergangene Ziele \xB7 \u{1F3C6} " + (longGoalArchive.length + monthGoalArchive.filter((e) => e.done).length + weekGoalArchive.filter((e) => e.done).length) + " erreicht"), showGoalArchive && /* @__PURE__ */ import_react.default.createElement("div", { className: "goal-archive" }, longGoalArchive.slice().sort((p, q) => String(q.key).localeCompare(String(p.key))).map((l, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "l" + i, className: "archive-line" }, "\u2713 ", /* @__PURE__ */ import_react.default.createElement("strong", null, l.kind === "year" ? "Jahr " : "Quartal ", l.key), ": ", l.goal, l.achievedAt ? "  \xB7 erreicht am " + fmtDE(l.achievedAt).slice(0, 6) : "")), monthGoalArchive.slice().reverse().map((m, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "m" + i, className: "archive-line" }, m.done ? "\u2713" : "\u2717", " ", /* @__PURE__ */ import_react.default.createElement("strong", null, m.monthKey), ": ", m.goal)), weekGoalArchive.slice().reverse().map((w, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "w" + i, className: "archive-line" }, w.done ? "\u2713" : "\u2717", " ", /* @__PURE__ */ import_react.default.createElement("strong", null, "Woche ", w.weekMonday), ": ", w.goal)))))), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: -999 } }, reflections && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "collapse-header-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "collapse-header", style: { flex: 1 }, onClick: () => setShowAnfangsReflexion((v) => !v) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-arrow" + (showAnfangsReflexion ? " open" : "") }, "\u25B8"), /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-title" }, "Anfangsreflexion"))), showAnfangsReflexion && /* @__PURE__ */ import_react.default.createElement("div", { "data-section": "anfangs", "data-tour": "anfangs", className: "section reflection-box" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "So zufrieden bin ich in diesen Bereichen (1\u20135):"), /* @__PURE__ */ import_react.default.createElement("div", { className: "rating-grid" }, LIFE_AREAS.map((area) => /* @__PURE__ */ import_react.default.createElement("div", { className: "rating-row", key: area }, /* @__PURE__ */ import_react.default.createElement("span", { className: "rating-area" }, area), /* @__PURE__ */ import_react.default.createElement(
       "input",
       {
         type: "number",
