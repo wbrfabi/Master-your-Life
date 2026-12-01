@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 104 \u2014 01.12.2026";
+  var APP_BUILD = "Aufbau 106 \u2014 01.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -14668,17 +14668,24 @@ ${stamp}
       document.addEventListener("click", onAnyClick, true);
       return () => document.removeEventListener("click", onAnyClick, true);
     }, [appState.soundsEnabled, phase]);
-    const openAbschlussReflexion = (0, import_react.useCallback)(() => {
+    const openAbschlussReflexion = (0, import_react.useCallback)((toEnd) => {
+      const goEnd = toEnd === true;
       setActiveTab("daily");
       setAbschlussUnlocked(true);
       setShowAbschlussReflexion(true);
-      setTimeout(() => {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
         try {
-          const el = document.querySelector('[data-section="abschluss"]');
-          if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          const el = document.querySelector(goEnd ? '[data-section="abschluss"] .reflect-complete-btn' : '[data-section="abschluss"]');
+          if (el && el.scrollIntoView) {
+            el.scrollIntoView({ behavior: "smooth", block: goEnd ? "center" : "start" });
+            clearInterval(timer);
+          }
         } catch (e) {
         }
-      }, 120);
+        if (tries > 40) clearInterval(timer);
+      }, 100);
     }, []);
     const openAnfangsReflexion = (0, import_react.useCallback)(() => {
       setActiveTab("daily");
@@ -16071,6 +16078,7 @@ ${stamp}
           setWeekData((prev) => __spreadProps(__spreadValues({}, prev || { done: false }), { goal: match.goal }));
         }
         setMonthlyPlanOpen(false);
+        saveAppState(__spreadProps(__spreadValues({}, appState), { monthPromptDismissed: todayKey.slice(0, 7) }));
       });
     }
     function shiftMonthNav(delta) {
@@ -17535,9 +17543,10 @@ ${stamp}
     const todayDate = appState.testDateOverride ? new Date(appState.testDateOverride) : /* @__PURE__ */ new Date();
     const isDecember = todayDate.getMonth() === 11;
     const cycleOver = reflections && todayDate.getFullYear() > reflections.cycleYear;
+    const abschlussStarted = !!reflections && Object.entries(reflections.abschluss || {}).some(([k, v]) => typeof v === "string" && v.trim() !== "") || !!reflections && Object.values(reflections.abschluss && reflections.abschluss.zufriedenRatings || {}).some((v) => String(v || "").trim() !== "");
     const showYearEndBanner = reflections && abschlussDue && !reflections.abschluss.completed && (isDecember && reflections.anfangs.completed || cycleOver);
     const isFirstOfMonth = todayDate.getDate() === 1;
-    const showMonthlyGoalBanner = appState.showMonthGoal !== false && isFirstOfMonth && monthGoalData && !monthGoalData.monthGoal.trim();
+    const showMonthlyGoalBanner = appState.showMonthGoal !== false && isFirstOfMonth && monthGoalData && !monthGoalData.monthGoal.trim() && appState.monthPromptDismissed !== todayKey.slice(0, 7);
     const showMondayBanner = appState.showWeekGoal !== false && appState.onboardingDone && todayDate.getDay() === 1 && !weekLoading && !!weekData && !(weekData.goal || "").trim() && !showWeekRolloverBanner && appState.mondayPromptDismissed !== todayKey && weekMonday === mondayOf(todayKey);
     const showAnfangsPromptBanner = reflections && !reflections.anfangs.completed && !appState.anfangsNeverRemind;
     const yesterdayKey = shiftDays(todayKey, -1);
@@ -17571,10 +17580,7 @@ ${stamp}
       }
       return /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-row", key: a.id }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-time" }, a.isBirthday ? "\u{1F382}" : a.allDay ? "ganzt\xE4gig" : a.time), a.recurring && /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-recur", title: a.recurrence }, "\u{1F501} ", recurLabel(a)), /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-title", onClick: () => startEditAppt(a) }, a.title, a.duration ? /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-duration" }, "(", a.duration, " Min)") : null), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-edit-btn", onClick: () => startEditAppt(a), "aria-label": `${a.title} bearbeiten` }, "\u270E"), /* @__PURE__ */ import_react.default.createElement("button", { className: "habit-remove", onClick: () => requestRemoveAppointment(dayKey, a), "aria-label": `${a.title} entfernen` }, "\xD7"));
     };
-    return /* @__PURE__ */ import_react.default.createElement("div", { className: "md-root", "data-theme": appState.theme, "data-bg": appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz"), "data-plain": appState.plainMode ? "true" : "false", "data-font": appState.fontChoice || "elegant", "data-accent": appState.accentChoice || "amber" }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), /* @__PURE__ */ import_react.default.createElement("div", { className: "app-col" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "top-tabs", style: { order: -1001 } }, /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "daily" ? " active" : ""), onClick: () => setActiveTab("daily") }, "\u2600\uFE0F Daily"), /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "todos" ? " active" : ""), onClick: () => setActiveTab("todos") }, "\u2705 To-Dos"), appState.showBusiness && /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "business" ? " active" : ""), onClick: () => setActiveTab("business") }, "\u{1F4BC} Business"), /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "notizen" ? " active" : ""), onClick: () => setActiveTab("notizen") }, "\u{1F4DD} Notizen")), /* @__PURE__ */ import_react.default.createElement("div", { style: { order: -999 } }, storageWarning && /* @__PURE__ */ import_react.default.createElement("div", { className: "warn-banner" }, "Das Speichern hat gerade nicht funktioniert \u2014 versuche es gleich noch einmal."), activeTab !== "business" && showYearEndBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F56F} Jahresende \u2014 Zeit f\xFCr die Abschlussreflexion"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, "Ein Jahr ist fast vorbei. Ein guter Moment zur\xFCckzuschauen, bevor der n\xE4chste Zyklus beginnt \u2014 was hat funktioniert, was nicht?"), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => {
-      setActiveTab("daily");
-      setShowAbschlussReflexion(true);
-    } }, "Jetzt ausf\xFCllen")), showMonthlyGoalBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F3AF} Neuer Monat \u2014 neue Ziele"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, "Hier kannst du dein Monatsziel setzen f\xFCr ", MONTH_NAMES[todayDate.getMonth()], " und die Wochenziele f\xFCr die n\xE4chsten 4 Wochen."), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: openMonthlyPlan }, "Jetzt planen")), monthlyPlanOpen && monthlyPlanWeeks && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F4C5} Wochenziele f\xFCr die n\xE4chsten 4 Wochen"), monthlyPlanWeeks.map((w, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: w.monday, className: "monthly-plan-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "monthly-plan-label" }, w.rangeLabel), /* @__PURE__ */ import_react.default.createElement(
+    return /* @__PURE__ */ import_react.default.createElement("div", { className: "md-root", "data-theme": appState.theme, "data-bg": appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz"), "data-plain": appState.plainMode ? "true" : "false", "data-font": appState.fontChoice || "elegant", "data-accent": appState.accentChoice || "amber" }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), /* @__PURE__ */ import_react.default.createElement("div", { className: "app-col" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "top-tabs", style: { order: -1001 } }, /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "daily" ? " active" : ""), onClick: () => setActiveTab("daily") }, "\u2600\uFE0F Daily"), /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "todos" ? " active" : ""), onClick: () => setActiveTab("todos") }, "\u2705 To-Dos"), appState.showBusiness && /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "business" ? " active" : ""), onClick: () => setActiveTab("business") }, "\u{1F4BC} Business"), /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "notizen" ? " active" : ""), onClick: () => setActiveTab("notizen") }, "\u{1F4DD} Notizen")), /* @__PURE__ */ import_react.default.createElement("div", { style: { order: -999 } }, storageWarning && /* @__PURE__ */ import_react.default.createElement("div", { className: "warn-banner" }, "Das Speichern hat gerade nicht funktioniert \u2014 versuche es gleich noch einmal."), activeTab !== "business" && showYearEndBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F56F} Jahresende \u2014 Zeit f\xFCr die Abschlussreflexion"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, abschlussStarted ? "Du hast schon etwas eingetragen. Zum Fertigmachen tippe unten auf \u201EReflexion abschlie\xDFen & neuen Zyklus starten\u201C \u2014 erst dann ist sie abgeschlossen und dieses Feld verschwindet." : "Ein Jahr ist fast vorbei. Ein guter Moment zur\xFCckzuschauen, bevor der n\xE4chste Zyklus beginnt \u2014 was hat funktioniert, was nicht?"), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => openAbschlussReflexion(abschlussStarted) }, abschlussStarted ? "Zum Abschlie\xDFen" : "Jetzt ausf\xFCllen")), showMonthlyGoalBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F3AF} Neuer Monat \u2014 neue Ziele"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, "Hier kannst du dein Monatsziel setzen f\xFCr ", MONTH_NAMES[todayDate.getMonth()], " und die Wochenziele f\xFCr die n\xE4chsten 4 Wochen."), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: openMonthlyPlan }, "Jetzt planen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "tiny-archive-link", style: { display: "block", marginTop: 8 }, onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { monthPromptDismissed: todayKey.slice(0, 7) })) }, "Sp\xE4ter / schon erledigt")), monthlyPlanOpen && monthlyPlanWeeks && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F4C5} Wochenziele f\xFCr die n\xE4chsten 4 Wochen"), monthlyPlanWeeks.map((w, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: w.monday, className: "monthly-plan-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "monthly-plan-label" }, w.rangeLabel), /* @__PURE__ */ import_react.default.createElement(
       "input",
       {
         className: "monthly-plan-input",
