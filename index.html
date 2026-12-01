@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 103 \u2014 01.12.2026";
+  var APP_BUILD = "Aufbau 104 \u2014 01.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13870,7 +13870,8 @@ ${stamp}
         cycleYear: Math.max(reflections.cycleYear + 1, (appState.testDateOverride ? new Date(appState.testDateOverride) : /* @__PURE__ */ new Date()).getFullYear()),
         anfangs: freshAnfangs,
         abschluss: blankAbschluss(),
-        archive: [...reflections.archive, archived]
+        archive: [...reflections.archive, archived],
+        trash: reflections.trash || []
       });
       setShowAbschlussReflexion(false);
     }
@@ -14494,19 +14495,19 @@ ${stamp}
       return H(
         "div",
         { key: "abs-arch", className: "section reflection-box", style: { marginTop: 12 } },
-        H("div", { className: "reflect-label" }, "Verlauf fr\xFCherer Abschlussreflexionen:"),
+        H("div", { className: "reflect-label" }, "Archiv fr\xFCherer Zyklen:"),
         arch.slice().reverse().map((a, i) => {
           const idx = arch.length - 1 - i;
           return H(
             "div",
             { className: "archive-entry", key: idx },
-            H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, H("div", { className: "archive-year" }, a.year), H("button", { className: "habit-remove", "aria-label": "Eintrag l\xF6schen", onClick: () => askConfirm("Die Reflexion " + a.year + " wirklich aus dem Verlauf l\xF6schen?", () => saveReflections({ ...reflections, archive: arch.filter((_, k) => k !== idx) })) }, "\xD7")),
+            H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, H("div", { className: "archive-year" }, a.year), H("button", { className: "habit-remove", "aria-label": "In den Papierkorb", onClick: () => askConfirm("Die Reflexion " + a.year + " in den Papierkorb schieben? Sie ist danach nicht mehr sichtbar.", () => saveReflections({ ...reflections, archive: arch.filter((_, k) => k !== idx), trash: [...reflections.trash || [], { ...a, trashedAt: todayKey }] }), "Ja, in den Papierkorb") }, "\u{1F5D1}")),
             a.anfangs && a.anfangs.ziele && H("div", { className: "archive-line" }, "Ziele damals: ", a.anfangs.ziele),
             a.abschluss && a.abschluss.gelernt && H("div", { className: "archive-line" }, "Gelernt: ", a.abschluss.gelernt),
             a.abschluss && a.abschluss.naechstes && H("div", { className: "archive-line" }, "N\xE4chste Schritte: ", a.abschluss.naechstes)
           );
         }),
-        H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start", color: "#FF5A5A" }, onClick: () => askConfirm("Den gesamten Verlauf (" + arch.length + (arch.length === 1 ? " Eintrag" : " Eintr\xE4ge") + ") wirklich l\xF6schen? Das kann nicht r\xFCckg\xE4ngig gemacht werden.", () => saveReflections({ ...reflections, archive: [] }), "Ja, alles l\xF6schen") }, "\u{1F5D1} Gesamten Verlauf l\xF6schen")
+        H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start", color: "#FF5A5A" }, onClick: () => askConfirm("Das ganze Archiv (" + arch.length + (arch.length === 1 ? " Eintrag" : " Eintr\xE4ge") + ") in den Papierkorb schieben? Es ist danach nicht mehr sichtbar.", () => saveReflections({ ...reflections, archive: [], trash: [...reflections.trash || [], ...arch.map((a) => ({ ...a, trashedAt: todayKey }))] }), "Ja, in den Papierkorb") }, "\u{1F5D1} Ganzes Archiv in den Papierkorb")
       );
     };
     const secIcon = (key) => {
