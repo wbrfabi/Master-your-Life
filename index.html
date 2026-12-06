@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 107 \u2014 02.12.2026";
+  var APP_BUILD = "Aufbau 110 \u2014 06.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13237,6 +13237,52 @@ try {
     const [pendingWeekRollover, setPendingWeekRollover] = (0, import_react.useState)(null);
     const [showGoalArchive, setShowGoalArchive] = (0, import_react.useState)(false);
     const [longGoalArchive, setLongGoalArchive] = (0, import_react.useState)([]);
+    const [gcalCfg, setGcalCfg] = (0, import_react.useState)({ clientId: "", auto: true, connected: false, lastSync: "", sinceDays: 30 });
+    const gcalCfgRef = (0, import_react.useRef)({ clientId: "", auto: true, connected: false, lastSync: "", sinceDays: 30 });
+    const [gcalMap, setGcalMap] = (0, import_react.useState)({});
+    const gcalMapRef = (0, import_react.useRef)({});
+    const gcalTokenRef = (0, import_react.useRef)({ token: null, exp: 0 });
+    const gcalBusyRef = (0, import_react.useRef)(false);
+    const gcalAgainRef = (0, import_react.useRef)(false);
+    const [gcalUi, setGcalUi] = (0, import_react.useState)({ busy: false, err: "", info: "", tokenAt: 0, bannerHidden: false });
+    (0, import_react.useEffect)(() => {
+      if (!ready) return;
+      (() => __async(null, null, function* () {
+        try {
+          const c = yield window.storage.get("gcal-cfg", false);
+          if (c && c.value) {
+            const v = __spreadValues(__spreadValues({}, gcalCfgRef.current), JSON.parse(c.value));
+            gcalCfgRef.current = v;
+            setGcalCfg(v);
+          }
+          const m = yield window.storage.get("gcal-map", false);
+          if (m && m.value) {
+            const v = JSON.parse(m.value);
+            gcalMapRef.current = v;
+            setGcalMap(v);
+          }
+        } catch (e) {
+        }
+      }))();
+    }, [ready]);
+    const saveGcalCfg = (patch) => {
+      const v = __spreadValues(__spreadValues({}, gcalCfgRef.current), patch);
+      gcalCfgRef.current = v;
+      setGcalCfg(v);
+      try {
+        window.storage.set("gcal-cfg", JSON.stringify(v), false);
+      } catch (e) {
+      }
+    };
+    (0, import_react.useEffect)(() => {
+      if (!gcalCfg.clientId || document.getElementById("gsi-script")) return;
+      const sc = document.createElement("script");
+      sc.id = "gsi-script";
+      sc.src = "https://accounts.google.com/gsi/client";
+      sc.async = true;
+      document.head.appendChild(sc);
+    }, [gcalCfg.clientId]);
+
     const [visionBoard, setVisionBoard] = (0, import_react.useState)([]);
     const [newVisionText, setNewVisionText] = (0, import_react.useState)("");
     const [newVisionEmoji, setNewVisionEmoji] = (0, import_react.useState)("");
@@ -14440,6 +14486,320 @@ ${stamp}
         H("div", { className: "settings-note", style: { marginTop: 6 } }, "Gez\xE4hlt werden Montag bis Freitag. Feiertage im Zeitraum z\xE4hlt die App nicht automatisch heraus.")
       );
     };
+    const gcalTZ = () => {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";
+      } catch (e) {
+        return "Europe/Berlin";
+      }
+    };
+    const gcalHash = (str) => {
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = (h * 33 ^ str.charCodeAt(i)) >>> 0;
+      return h.toString(36);
+    };
+    const gcalEid = (prefix, id) => prefix + String(id).toLowerCase().split("").map((ch) => /[a-v0-9]/.test(ch) ? ch : ch.charCodeAt(0).toString(16)).join("");
+    const buildGcalEvents = () => {
+      const out = {};
+      const tz = gcalTZ();
+      const since = addDaysKey(todayKey, -(Number(gcalCfg.sinceDays) || 30));
+      const addEvent = (eid, a, dayKey, rec) => {
+        if (!dayKey || !a) return;
+        const allDay = !!a.allDay || !!a.isBirthday || !a.time;
+        const body = { summary: (a.title || "").trim() || "(ohne Titel)", status: "confirmed", extendedProperties: { private: { mym: "1" } } };
+        if (a.location && String(a.location).trim()) body.location = String(a.location).trim();
+        if (a.notes && String(a.notes).trim()) body.description = String(a.notes).trim();
+        if (allDay) {
+          body.start = { date: dayKey };
+          body.end = { date: addDaysKey(dayKey, 1) };
+        } else {
+          const dur = parseInt(a.duration, 10) || 60;
+          const [yy, mo, dd] = dayKey.split("-").map(Number);
+          const [hh, mi] = a.time.split(":").map(Number);
+          const e = new Date(yy, mo - 1, dd, hh, mi + dur);
+          const endStr = `${e.getFullYear()}-${pad(e.getMonth() + 1)}-${pad(e.getDate())}T${pad(e.getHours())}:${pad(e.getMinutes())}:00`;
+          body.start = { dateTime: dayKey + "T" + a.time + ":00", timeZone: tz };
+          body.end = { dateTime: endStr, timeZone: tz };
+        }
+        if (rec) body.recurrence = rec;
+        out[eid] = { body, hash: gcalHash(JSON.stringify(body)) };
+      };
+      Object.keys(daysData).forEach((day) => {
+        if (day < since) return;
+        ((daysData[day] || {}).appointments || []).forEach((a) => addEvent(gcalEid("mm", a.id), a, day, null));
+      });
+      const DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+      recurringAppts.forEach((r) => {
+        if (!r || !r.startDate || r.endDate && r.endDate < since) return;
+        const allDay = !!r.allDay || !!r.isBirthday || !r.time;
+        let rule = null;
+        if (r.recurrence === "daily") rule = "FREQ=DAILY";
+        else if (r.recurrence === "weekly") rule = "FREQ=WEEKLY";
+        else if (r.recurrence === "monthly") rule = "FREQ=MONTHLY;BYMONTHDAY=" + Number(r.startDate.slice(8, 10));
+        else if (r.recurrence === "yearly") rule = "FREQ=YEARLY";
+        else if (r.recurrence === "weekdays" && (r.weekdays || []).length) rule = "FREQ=WEEKLY;BYDAY=" + r.weekdays.slice().sort().map((i) => DAYS[i]).join(",");
+        if (!rule) return;
+        let first = r.startDate;
+        for (let i = 0; i < 8; i++) {
+          const k = addDaysKey(r.startDate, i);
+          if (matchesRecurrence({ recurrence: r.recurrence, weekdays: r.weekdays, startDate: r.startDate }, k)) {
+            first = k;
+            break;
+          }
+        }
+        if (r.endDate) {
+          if (allDay) rule += ";UNTIL=" + r.endDate.replace(/-/g, "");
+          else {
+            const [uy, um, ud] = r.endDate.split("-").map(Number);
+            rule += ";UNTIL=" + new Date(uy, um - 1, ud, 23, 59, 59).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z/, "Z");
+          }
+        }
+        const rec = ["RRULE:" + rule];
+        (r.exceptions || []).filter((x) => x >= first).forEach((x) => rec.push(allDay ? "EXDATE;VALUE=DATE:" + x.replace(/-/g, "") : "EXDATE;TZID=" + tz + ":" + x.replace(/-/g, "") + "T" + r.time.replace(":", "") + "00"));
+        addEvent(gcalEid("ms", r.id), r, first, rec);
+      });
+      return out;
+    };
+    const gcalOn = !!(gcalCfg.clientId && gcalCfg.connected && gcalCfg.auto !== false);
+    const gcalDesired = (0, import_react.useMemo)(() => gcalCfg.clientId ? buildGcalEvents() : {}, [daysData, recurringAppts, gcalCfg.clientId, gcalCfg.sinceDays]);
+    const gcalSig = (0, import_react.useMemo)(() => gcalHash(Object.keys(gcalDesired).sort().map((k) => k + gcalDesired[k].hash).join("|")), [gcalDesired]);
+    const gcalPending = gcalCfg.clientId ? Object.keys(gcalDesired).filter((k) => gcalMap[k] !== gcalDesired[k].hash).length + Object.keys(gcalMap).filter((k) => !gcalDesired[k]).length : 0;
+    const gcalTokenOk = () => !!gcalTokenRef.current.token && Date.now() < gcalTokenRef.current.exp;
+    const gcalConnect = (after) => {
+      const cid = gcalCfgRef.current.clientId;
+      if (!cid) return;
+      const go = () => {
+        try {
+          const tc = window.google.accounts.oauth2.initTokenClient({
+            client_id: cid,
+            scope: "https://www.googleapis.com/auth/calendar.events",
+            callback: (resp) => {
+              if (resp && resp.access_token) {
+                gcalTokenRef.current = { token: resp.access_token, exp: Date.now() + (Number(resp.expires_in) || 3600) * 1e3 - 6e4 };
+                saveGcalCfg({ connected: true });
+                setGcalUi((u) => __spreadProps(__spreadValues({}, u), { err: "", tokenAt: Date.now() }));
+                if (after) after();
+              } else setGcalUi((u) => __spreadProps(__spreadValues({}, u), { err: "Anmeldung fehlgeschlagen" + (resp && resp.error ? " (" + resp.error + ")" : "") + "." }));
+            },
+            error_callback: (e) => setGcalUi((u) => __spreadProps(__spreadValues({}, u), { err: "Anmeldung abgebrochen oder blockiert" + (e && e.type ? " (" + e.type + ")" : "") + "." }))
+          });
+          tc.requestAccessToken({ prompt: gcalCfgRef.current.connected ? "" : "consent" });
+        } catch (e) {
+          setGcalUi((u) => __spreadProps(__spreadValues({}, u), { err: "Google-Anmeldung nicht verf\xFCgbar \u2014 pr\xFCfe die Internetverbindung und lade die App neu." }));
+        }
+      };
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) go();
+      else setGcalUi((u) => __spreadProps(__spreadValues({}, u), { err: "Google-Skript ist noch nicht geladen \u2014 versuche es in ein paar Sekunden nochmal." }));
+    };
+    const gcalSync = () => __async(null, null, function* () {
+      if (!gcalCfgRef.current.clientId) return;
+      if (!gcalTokenOk()) {
+        setGcalUi((u) => __spreadProps(__spreadValues({}, u), { info: "needs-auth" }));
+        return;
+      }
+      if (gcalBusyRef.current) {
+        gcalAgainRef.current = true;
+        return;
+      }
+      gcalBusyRef.current = true;
+      setGcalUi((u) => __spreadProps(__spreadValues({}, u), { busy: true, err: "", info: "" }));
+      const desired = buildGcalEvents();
+      const map = __spreadValues({}, gcalMapRef.current);
+      const token = gcalTokenRef.current.token;
+      const base = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
+      const call = (method, path, body) => __async(null, null, function* () {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const res = yield fetch(base + path, { method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : void 0 });
+          if (res.status === 429 || res.status === 403 && attempt < 2) {
+            let j = null;
+            try {
+              j = yield res.clone().json();
+            } catch (e) {
+            }
+            const reason = j && j.error && j.error.errors && j.error.errors[0] && j.error.errors[0].reason || "";
+            if (res.status === 429 || /rateLimit|userRateLimit/i.test(reason)) {
+              yield new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+              continue;
+            }
+          }
+          return res;
+        }
+        return null;
+      });
+      let fatal = "";
+      let done = 0;
+      const jobs = [];
+      Object.keys(desired).forEach((eid) => {
+        if (map[eid] !== desired[eid].hash) jobs.push({ type: "put", eid });
+      });
+      Object.keys(map).forEach((eid) => {
+        if (!desired[eid]) jobs.push({ type: "del", eid });
+      });
+      const run = (job) => __async(null, null, function* () {
+        if (fatal) return;
+        try {
+          if (job.type === "put") {
+            const body = __spreadProps(__spreadValues({}, desired[job.eid].body), { id: job.eid });
+            let res;
+            if (map[job.eid]) {
+              res = yield call("PUT", "/" + job.eid, body);
+              if (res && res.status === 404) res = yield call("POST", "", body);
+            } else {
+              res = yield call("POST", "", body);
+              if (res && res.status === 409) res = yield call("PUT", "/" + job.eid, body);
+            }
+            if (res && res.ok) {
+              map[job.eid] = desired[job.eid].hash;
+              done++;
+            } else if (res && res.status === 401) {
+              fatal = "auth";
+            } else if (res) {
+              let msg = "";
+              try {
+                const j = yield res.json();
+                msg = j && j.error && j.error.message || "";
+              } catch (e) {
+              }
+              if (res.status === 403 && /not been used|disabled|accessNotConfigured/i.test(msg)) fatal = "Die Google Calendar API ist im Google-Cloud-Projekt nicht aktiviert (Schritt 2 der Anleitung).";
+              else fatal = "Google meldet Fehler " + res.status + (msg ? ": " + msg : "") + ".";
+            }
+          } else {
+            const res = yield call("DELETE", "/" + job.eid);
+            if (res && (res.ok || res.status === 404 || res.status === 410)) {
+              delete map[job.eid];
+              done++;
+            } else if (res && res.status === 401) fatal = "auth";
+          }
+        } catch (e) {
+          fatal = "Keine Verbindung zu Google \u2014 bist du online?";
+        }
+      });
+      const queue = jobs.slice();
+      const workers = Array.from({ length: 4 }, () => __async(null, null, function* () {
+        while (queue.length && !fatal) yield run(queue.shift());
+      }));
+      yield Promise.all(workers);
+      gcalMapRef.current = map;
+      setGcalMap(map);
+      try {
+        window.storage.set("gcal-map", JSON.stringify(map), false);
+      } catch (e) {
+      }
+      gcalBusyRef.current = false;
+      if (fatal === "auth") {
+        gcalTokenRef.current = { token: null, exp: 0 };
+        setGcalUi((u) => __spreadProps(__spreadValues({}, u), { busy: false, info: "needs-auth", err: "" }));
+      } else if (fatal) setGcalUi((u) => __spreadProps(__spreadValues({}, u), { busy: false, err: fatal }));
+      else {
+        saveGcalCfg({ lastSync: (/* @__PURE__ */ new Date()).toISOString() });
+        setGcalUi((u) => __spreadProps(__spreadValues({}, u), { busy: false, err: "", info: done ? done + " \xC4nderung" + (done === 1 ? "" : "en") + " \xFCbertragen \u2713" : "Alles aktuell \u2713" }));
+        if (gcalAgainRef.current) {
+          gcalAgainRef.current = false;
+          setGcalUi((u) => __spreadProps(__spreadValues({}, u), { tokenAt: Date.now() }));
+        }
+      }
+    });
+    (0, import_react.useEffect)(() => {
+      if (!gcalOn) return;
+      const id = setTimeout(() => {
+        gcalSync();
+      }, 2500);
+      return () => clearTimeout(id);
+    }, [gcalSig, gcalOn, gcalUi.tokenAt]);
+    const gcalDownloadIcs = () => {
+      const tz = gcalTZ();
+      const esc = (t) => String(t).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\;");
+      const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z/, "Z");
+      const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Master Your Life//DE", "CALSCALE:GREGORIAN"];
+      const ev = gcalCfg.clientId ? gcalDesired : buildGcalEvents();
+      Object.keys(ev).forEach((eid) => {
+        const b = ev[eid].body;
+        lines.push("BEGIN:VEVENT", "UID:" + eid + "@masteryourlife", "DTSTAMP:" + stamp, "SUMMARY:" + esc(b.summary));
+        if (b.location) lines.push("LOCATION:" + esc(b.location));
+        if (b.description) lines.push("DESCRIPTION:" + esc(b.description));
+        if (b.start.date) {
+          lines.push("DTSTART;VALUE=DATE:" + b.start.date.replace(/-/g, ""), "DTEND;VALUE=DATE:" + b.end.date.replace(/-/g, ""));
+        } else {
+          lines.push("DTSTART;TZID=" + tz + ":" + b.start.dateTime.replace(/[-:]/g, ""), "DTEND;TZID=" + tz + ":" + b.end.dateTime.replace(/[-:]/g, ""));
+        }
+        (b.recurrence || []).forEach((l) => lines.push(l));
+        lines.push("END:VEVENT");
+      });
+      lines.push("END:VCALENDAR");
+      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "master-your-life-termine.ics";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1500);
+    };
+    const renderGcalCard = () => {
+      const H = import_react.default.createElement;
+      const c = gcalCfg;
+      const steps = [
+        "1. Geh am Computer auf console.cloud.google.com und leg ein neues Projekt an (Name egal).",
+        "2. Suche \u201EGoogle Calendar API\u201C und klicke auf Aktivieren.",
+        "3. \u201EOAuth-Zustimmungsbildschirm\u201C: Typ Extern, Name egal, deine Gmail als Testnutzer eintragen.",
+        "4. \u201EAnmeldedaten\u201C \u2192 OAuth-Client-ID erstellen \u2192 Webanwendung. Bei \u201EAutorisierte JavaScript-Quellen\u201C eintragen: https://wbrfabi.github.io",
+        "5. Die Client-ID (endet auf .apps.googleusercontent.com) kopieren und hier einf\xFCgen."
+      ];
+      return H(
+        "div",
+        { key: "gcal", className: "pause-card", onClick: (ev) => ev.stopPropagation(), style: { display: "flex", flexDirection: "column", gap: 6, margin: "10px 0" } },
+        H("div", { className: "reflect-label", style: { marginTop: 4 } }, "\u{1F4C6} Google Kalender"),
+        !c.clientId ? H("div", { className: "settings-note", style: { margin: 0 } }, "Termine automatisch in deinen Google Kalender \xFCbertragen \u2014 auch alle vorhandenen. Dazu braucht die App einmalig eine eigene Google-Client-ID (kostenlos):") : null,
+        !c.clientId ? steps.map((t, i) => H("div", { key: i, className: "settings-note", style: { margin: 0 } }, t)) : null,
+        H("input", { className: "goal-reward-input", value: c.clientId, placeholder: "Google Client-ID (\u2026apps.googleusercontent.com)", onChange: (ev) => saveGcalCfg({ clientId: ev.target.value.trim(), connected: ev.target.value.trim() === gcalCfgRef.current.clientId ? gcalCfgRef.current.connected : false }) }),
+        c.clientId ? H(
+          import_react.default.Fragment,
+          null,
+          H("div", { className: "biz-summary-row" }, H("span", null, "Status"), H("strong", null, c.connected ? gcalTokenOk() ? "verbunden \u2713" : "verbunden \u2014 Anmeldung abgelaufen" : "nicht verbunden")),
+          H("div", { className: "biz-summary-row" }, H("span", null, "Wartet auf \xDCbertragung"), H("strong", null, gcalPending + (gcalPending === 1 ? " Termin" : " Termine"))),
+          c.lastSync ? H("div", { className: "settings-note", style: { margin: 0 } }, "Zuletzt \xFCbertragen: " + new Date(c.lastSync).toLocaleString("de-DE")) : null,
+          gcalUi.info && gcalUi.info !== "needs-auth" ? H("div", { className: "settings-note", style: { margin: 0, fontWeight: 700 } }, gcalUi.info) : null,
+          gcalUi.err ? H("div", { className: "settings-note", style: { margin: 0, color: "#FF3B3B", fontWeight: 700 } }, "\u26A0 " + gcalUi.err) : null,
+          H("button", { className: "train-btn primary", style: { marginLeft: 0 }, disabled: gcalUi.busy, onClick: () => {
+            if (gcalTokenOk()) gcalSync();
+            else gcalConnect(() => gcalSync());
+          } }, gcalUi.busy ? "\xDCbertrage \u2026" : c.connected && gcalTokenOk() ? "Jetzt alle Termine \xFCbertragen" : "Mit Google verbinden & \xFCbertragen"),
+          H("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 14 } }, H("input", { type: "checkbox", checked: c.auto !== false, onChange: (ev) => saveGcalCfg({ auto: ev.target.checked }) }), "Neue & ge\xE4nderte Termine automatisch \xFCbertragen"),
+          H("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 14 } }, "Vergangene Termine ab", H("input", { className: "train-in", style: { width: 64 }, type: "number", value: c.sinceDays, onChange: (ev) => saveGcalCfg({ sinceDays: Math.max(0, Math.min(3650, Number(ev.target.value) || 0)) }) }), "Tagen zur\xFCck"),
+          H("div", { className: "settings-note", style: { margin: 0 } }, "Die Termine werden in deinen Hauptkalender geschrieben und beim \xC4ndern oder L\xF6schen in der App dort mitge\xE4ndert. Google erlaubt die Anmeldung nur f\xFCr eine Stunde \u2014 danach tippst du einmal auf \u201EVerbinden\u201C, dann werden die gesammelten \xC4nderungen \xFCbertragen. Die App \xFCberschreibt nur Termine, die sie selbst angelegt hat."),
+          H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => askConfirm("Die Verbindung trennen? Bereits \xFCbertragene Termine bleiben im Google Kalender.", () => {
+            gcalTokenRef.current = { token: null, exp: 0 };
+            saveGcalCfg({ connected: false });
+          }, "Ja, trennen") }, "Verbindung trennen")
+        ) : null,
+        H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: gcalDownloadIcs }, "\u{1F4E5} Alle Termine als Kalenderdatei (.ics) speichern")
+      );
+    };
+    const renderGcalBanner = () => {
+      const H = import_react.default.createElement;
+      if (!gcalOn || gcalPending === 0 || gcalTokenOk() || gcalUi.bannerHidden || gcalUi.busy) return null;
+      return H("div", { key: "gcalbanner", className: "prompt-banner" }, H("div", { className: "prompt-banner-title" }, "\u{1F4C6} Google Kalender"), H("div", { className: "prompt-banner-text" }, gcalPending + (gcalPending === 1 ? " Termin wartet" : " Termine warten") + " auf die \xDCbertragung. Tippe einmal auf Verbinden."), H("button", { className: "prompt-banner-btn", onClick: () => gcalConnect(() => gcalSync()) }, "Verbinden"), H("button", { className: "tiny-archive-link", style: { display: "block", marginTop: 8 }, onClick: () => setGcalUi((u) => __spreadProps(__spreadValues({}, u), { bannerHidden: true })) }, "Sp\xE4ter"));
+    };
+    const renderRedUnlockCard = () => {
+      const H = import_react.default.createElement;
+      const ru = appState.redUnlock;
+      const thisMonth = todayKey.slice(0, 7);
+      const active = !!(ru && ru.day === todayKey);
+      const usedThisMonth = !!(ru && ru.month === thisMonth);
+      return H(
+        "div",
+        { key: "redunlock", className: "pause-card", onClick: (ev) => ev.stopPropagation(), style: { display: "flex", flexDirection: "column", gap: 6, margin: "10px 0" } },
+        H("div", { className: "reflect-label", style: { marginTop: 4 } }, "\u{1F513} Rote Termine l\xF6schbar machen"),
+        H("div", { className: "settings-note", style: { margin: 0 } }, "Einmal im Monat kannst du rote (gesperrte) Termine f\xFCr den heutigen Tag freischalten. Bis Mitternacht lassen sie sich dann l\xF6schen — ohne Begr\xFCndung. Danach sind sie wieder gesperrt, und der Knopf ist bis zum n\xE4chsten Monat weg."),
+        active ? H("div", { className: "settings-note", style: { margin: 0, fontWeight: 700, color: "#2FBF5B" } }, "\u{1F513} Heute freigeschaltet — tippe in einem roten Termin auf L\xF6schen.") : usedThisMonth ? H("div", { className: "settings-note", style: { margin: 0, fontWeight: 700 } }, "Diesen Monat schon benutzt (am " + fmtDE(ru.day) + "). Wieder m\xF6glich ab " + fmtDE(addDaysKey(thisMonth + "-28", 4).slice(0, 8) + "01") + ".") : H("button", { className: "delete-confirm-btn", style: { background: "#7A0000", color: "#fff" }, onClick: () => askConfirm("Rote Termine f\xFCr heute freischalten? Das geht nur 1\xD7 pro Monat und gilt bis Mitternacht.", () => {
+          saveAppState(__spreadProps(__spreadValues({}, appState), { redUnlock: { month: thisMonth, day: todayKey } }));
+          showNotice("\u{1F513} Rote Termine sind heute l\xF6schbar.");
+        }, "Ja, freischalten") }, "\u{1F513} Rote Termine heute l\xF6schbar machen (1\xD7 im Monat)")
+      );
+    };
     const renderPauseCard = () => {
       const H = import_react.default.createElement;
       const list = (appState.pauseDays || []).slice().sort((p, q) => p.from.localeCompare(q.from));
@@ -14480,16 +14840,17 @@ ${stamp}
     const renderLockInfoBox = () => {
       const H = import_react.default.createElement;
       const li = lockInfo;
-      const used = appState.emergencyUsed;
+      const free = !!(appState.redUnlock && appState.redUnlock.day === todayKey);
+      const used = free ? null : appState.emergencyUsed;
       const words = emDraft.trim().split(/\s+/).filter(Boolean).length;
-      const ok = words >= 10;
+      const ok = free || words >= 10;
       const finish = (extra) => {
         const rec = { date: todayKey, title: li.title, reason: emDraft.trim() };
-        saveAppState(__spreadProps(__spreadValues(__spreadValues({}, appState), extra || {}), { emergencyUsed: rec }));
+        saveAppState(__spreadProps(__spreadValues(__spreadValues({}, appState), extra || {}), free ? {} : { emergencyUsed: rec }));
         setLockInfo(null);
         setApptEdit(null);
         setEmDraft("");
-        showNotice("\u{1F6A8} Notfall-L\xF6schen benutzt — das war dein einziges.");
+        showNotice(free ? "\u{1F513} Gel\xF6scht — heute sind rote Termine freigeschaltet." : "\u{1F6A8} Notfall-L\xF6schen benutzt — das war dein einziges.");
       };
       const delOne = () => {
         removeOneOffAppointment(li.dayKey, li.id);
@@ -14511,15 +14872,15 @@ ${stamp}
       return H(
         "div",
         { className: "delete-confirm", style: { zIndex: 993, border: "2px solid #FF1212", maxHeight: "86vh", overflowY: "auto" } },
-        H("div", { className: "delete-confirm-text", style: { fontWeight: 800, fontSize: 17, color: "#FF3B3B" } }, "\u{1F512} Nicht l\xF6schbar"),
-        H("div", { className: "settings-note" }, "„" + li.title + "“ ist bis " + fmtDE(li.until) + " gesperrt."),
-        H("div", { className: "lock-reason-text" }, li.reason ? "„" + li.reason + "“" : "Du hast diesen Termin selbst gesperrt, damit du dich daran h\xE4ltst. Genau daf\xFCr ist die Sperre da — auch wenn es gerade nervt."),
-        used ? H("div", { className: "settings-note" }, "\u{1F6A8} Dein einmaliges Notfall-L\xF6schen hast du am " + fmtDE(used.date) + " schon benutzt („" + used.title + "“).") : !li.em ? H("button", { className: "delete-confirm-btn", style: { background: "#7A0000", color: "#fff" }, onClick: () => setLockInfo({ ...li, em: true }) }, "\u{1F6A8} Notfall-L\xF6schen (nur 1\xD7 m\xF6glich)") : H(
+        H("div", { className: "delete-confirm-text", style: { fontWeight: 800, fontSize: 17, color: "#FF3B3B" } }, free ? "\u{1F513} Heute freigeschaltet" : "\u{1F512} Nicht l\xF6schbar"),
+        H("div", { className: "settings-note" }, free ? "„" + li.title + "“ kannst du heute l\xF6schen." : "„" + li.title + "“ ist bis " + fmtDE(li.until) + " gesperrt."),
+        free ? null : H("div", { className: "lock-reason-text" }, li.reason ? "„" + li.reason + "“" : "Du hast diesen Termin selbst gesperrt, damit du dich daran h\xE4ltst. Genau daf\xFCr ist die Sperre da — auch wenn es gerade nervt."),
+        used ? H("div", { className: "settings-note" }, "\u{1F6A8} Dein einmaliges Notfall-L\xF6schen hast du am " + fmtDE(used.date) + " schon benutzt („" + used.title + "“).") : !li.em && !free ? H("button", { className: "delete-confirm-btn", style: { background: "#7A0000", color: "#fff" }, onClick: () => setLockInfo({ ...li, em: true }) }, "\u{1F6A8} Notfall-L\xF6schen (nur 1\xD7 m\xF6glich)") : H(
           import_react.default.Fragment,
           null,
-          H("div", { className: "settings-note", style: { fontWeight: 700 } }, "Das geht nur ein einziges Mal — danach nie wieder. Warum ist das ein echter Notfall? (mind. 10 W\xF6rter)"),
-          H("textarea", { className: "excuse-area", rows: 4, style: { width: "100%", boxSizing: "border-box" }, value: emDraft, placeholder: "Begr\xFCnde den Notfall ehrlich…", onChange: (ev) => setEmDraft(ev.target.value) }),
-          H("div", { className: "settings-note", style: { color: ok ? "#2FBF5B" : void 0 } }, words + " / 10 W\xF6rter"),
+          free ? null : H("div", { className: "settings-note", style: { fontWeight: 700 } }, "Das geht nur ein einziges Mal — danach nie wieder. Warum ist das ein echter Notfall? (mind. 10 W\xF6rter)"),
+          free ? null : H("textarea", { className: "excuse-area", rows: 4, style: { width: "100%", boxSizing: "border-box" }, value: emDraft, placeholder: "Begr\xFCnde den Notfall ehrlich…", onChange: (ev) => setEmDraft(ev.target.value) }),
+          free ? null : H("div", { className: "settings-note", style: { color: ok ? "#2FBF5B" : void 0 } }, words + " / 10 W\xF6rter"),
           li.habitId ? H("button", { className: "delete-confirm-btn", disabled: !ok, style: { opacity: ok ? 1 : 0.4 }, onClick: () => ok && delHabit() }, "Endg\xFCltig l\xF6schen") : li.recurring && li.seriesId ? H(
             import_react.default.Fragment,
             null,
@@ -14531,7 +14892,7 @@ ${stamp}
         H("button", { className: "delete-confirm-btn cancel", onClick: () => {
           setLockInfo(null);
           setEmDraft("");
-        } }, li.em ? "Abbrechen — ich halte mich dran" : "Verstanden")
+        } }, li.em || free ? "Abbrechen — ich halte mich dran" : "Verstanden")
       );
     };
     const renderAbschlussArchive = () => {
@@ -15673,6 +16034,7 @@ ${stamp}
         skipDate: "",
         lockedUntil: a.lockedUntil || null,
         lockReason: a.lockReason || "",
+        lockColor: a.lockColor || "",
         lock: false
       });
     }
@@ -15746,7 +16108,7 @@ ${stamp}
           playApptDoneSound();
           setApptEdit(null);
         };
-        const lockPatch = { title: newTitle };
+        const lockPatch = { title: newTitle, lockColor: e.lockColor || "" };
         let lockDur = "";
         if (!e.allDay && e.startTime) {
           const [sy, sm2, sd] = e.startDate.split("-").map(Number);
@@ -16151,7 +16513,7 @@ ${stamp}
       const ctx = context || activeTab;
       const anyCtx = ctx === "*";
       const oneOff = (daysData[dayKey] && daysData[dayKey].appointments || []).filter((a) => anyCtx || (a.context || "daily") === ctx).map((a) => __spreadProps(__spreadValues({}, a), { recurring: false }));
-      const recurring = recurringAppts.filter((r) => (anyCtx || (r.context || "daily") === ctx) && matchesRecurrence(r, dayKey) && !(r.lockedUntil && isPauseDay(dayKey))).map((r) => ({ id: `${r.id}-${dayKey}`, seriesId: r.id, time: r.time, title: r.title, recurring: true, recurrence: r.recurrence, weekdays: r.weekdays || [], until: r.endDate || "", exceptions: r.exceptions || [], duration: r.duration || "", allDay: !!r.allDay, isBirthday: !!r.isBirthday, location: r.location || "", notes: r.notes || "", lockedUntil: r.lockedUntil || "", lockReason: r.lockReason || "" }));
+      const recurring = recurringAppts.filter((r) => (anyCtx || (r.context || "daily") === ctx) && matchesRecurrence(r, dayKey) && !(r.lockedUntil && isPauseDay(dayKey))).map((r) => ({ id: `${r.id}-${dayKey}`, seriesId: r.id, time: r.time, title: r.title, recurring: true, recurrence: r.recurrence, weekdays: r.weekdays || [], until: r.endDate || "", exceptions: r.exceptions || [], duration: r.duration || "", allDay: !!r.allDay, isBirthday: !!r.isBirthday, location: r.location || "", notes: r.notes || "", lockedUntil: r.lockedUntil || "", lockReason: r.lockReason || "", lockColor: r.lockColor || "" }));
       return [...oneOff, ...recurring].sort((a, b) => a.time.localeCompare(b.time));
     }
     const styles = `
@@ -16463,12 +16825,15 @@ ${stamp}
 
     /* ---------- Aufbau 89: Sperre, Wochentage, Hinweise ---------- */
     .timeline-block.locked {
-      background: #FF1212 !important; background-image: none !important;
-      border-left: 4px solid #7A0000 !important; color: #fff !important; font-weight: 700;
-      box-shadow: 0 0 0 1px #7A0000, 0 3px 16px rgba(255, 18, 18, 0.6) !important;
+      background: var(--lockc, #FF1212) !important; background-image: none !important;
+      border-left: 4px solid color-mix(in srgb, var(--lockc, #FF1212) 50%, #000) !important; color: #fff !important; font-weight: 700;
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--lockc, #FF1212) 50%, #000), 0 3px 16px color-mix(in srgb, var(--lockc, #FF1212) 60%, transparent) !important;
     }
+    .lock-colors { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
+    .lock-color-dot { width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; padding: 0; cursor: pointer; box-shadow: 0 0 0 1px rgba(0,0,0,0.35); }
+    .lock-color-dot.sel { border-color: #fff; box-shadow: 0 0 0 2px var(--ink-900, #000); }
     .timeline-block.locked .habit-check { border-color: #fff; color: #fff; }
-    .timeline-allday.locked { background: #FF1212; border: 1px solid #7A0000; color: #fff; font-weight: 700; }
+    .timeline-allday.locked { background: var(--lockc, #FF1212); border: 1px solid color-mix(in srgb, var(--lockc, #FF1212) 50%, #000); color: #fff; font-weight: 700; }
     .appt-editor .pop-close { position: relative !important; }
     .appt-editor.locked .appt-editor-title, .appt-editor.locked input.appt-editor-time { pointer-events: auto; opacity: 1; }
     .appt-editor-copy { background: none; border: none; font-size: 22px; line-height: 1; padding: 6px 12px; cursor: pointer; color: inherit; position: relative; z-index: 2; }
@@ -16483,7 +16848,7 @@ ${stamp}
     .train-ex-inputs label { min-width: 54px; }
     .vac-bar { height: 8px; border-radius: 6px; background: var(--hairline); overflow: hidden; }
     .vac-bar > div { height: 100%; background: var(--amber); }
-    .appt-lock-banner { background: #FF1212; color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 700; line-height: 1.4; }
+    .appt-lock-banner { background: var(--lockc, #FF1212); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 700; line-height: 1.4; }
     .appt-editor.locked input, .appt-editor.locked textarea, .appt-editor.locked select,
     .appt-editor.locked .appt-toggle, .appt-editor.locked .wd-chip { pointer-events: none; opacity: 0.6; }
     .wd-row { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -17625,7 +17990,7 @@ ${stamp}
       }
       return /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-row", key: a.id }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-time" }, a.isBirthday ? "\u{1F382}" : a.allDay ? "ganzt\xE4gig" : a.time), a.recurring && /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-recur", title: a.recurrence }, "\u{1F501} ", recurLabel(a)), /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-title", onClick: () => startEditAppt(a) }, a.title, a.duration ? /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-duration" }, "(", a.duration, " Min)") : null), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-edit-btn", onClick: () => startEditAppt(a), "aria-label": `${a.title} bearbeiten` }, "\u270E"), /* @__PURE__ */ import_react.default.createElement("button", { className: "habit-remove", onClick: () => requestRemoveAppointment(dayKey, a), "aria-label": `${a.title} entfernen` }, "\xD7"));
     };
-    return /* @__PURE__ */ import_react.default.createElement("div", { className: "md-root", "data-theme": appState.theme, "data-bg": appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz"), "data-plain": appState.plainMode ? "true" : "false", "data-font": appState.fontChoice || "elegant", "data-accent": appState.accentChoice || "amber" }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), /* @__PURE__ */ import_react.default.createElement("div", { className: "app-col" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "top-tabs", style: { order: -1001 } }, /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "daily" ? " active" : ""), onClick: () => setActiveTab("daily") }, "\u2600\uFE0F Daily"), /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "todos" ? " active" : ""), onClick: () => setActiveTab("todos") }, "\u2705 To-Dos"), appState.showBusiness && /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "business" ? " active" : ""), onClick: () => setActiveTab("business") }, "\u{1F4BC} Business"), /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "notizen" ? " active" : ""), onClick: () => setActiveTab("notizen") }, "\u{1F4DD} Notizen")), /* @__PURE__ */ import_react.default.createElement("div", { style: { order: -999 } }, storageWarning && /* @__PURE__ */ import_react.default.createElement("div", { className: "warn-banner" }, "Das Speichern hat gerade nicht funktioniert \u2014 versuche es gleich noch einmal."), activeTab !== "business" && showYearEndBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F56F} Jahresende \u2014 Zeit f\xFCr die Abschlussreflexion"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, abschlussStarted ? "Du hast schon etwas eingetragen. Zum Fertigmachen tippe unten auf \u201EReflexion abschlie\xDFen & neuen Zyklus starten\u201C \u2014 erst dann ist sie abgeschlossen und dieses Feld verschwindet." : "Ein Jahr ist fast vorbei. Ein guter Moment zur\xFCckzuschauen, bevor der n\xE4chste Zyklus beginnt \u2014 was hat funktioniert, was nicht?"), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => openAbschlussReflexion(abschlussStarted) }, abschlussStarted ? "Zum Abschlie\xDFen" : "Jetzt ausf\xFCllen")), showMonthlyGoalBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F3AF} Neuer Monat \u2014 neue Ziele"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, "Hier kannst du dein Monatsziel setzen f\xFCr ", MONTH_NAMES[todayDate.getMonth()], " und die Wochenziele f\xFCr die n\xE4chsten 4 Wochen."), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: openMonthlyPlan }, "Jetzt planen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "tiny-archive-link", style: { display: "block", marginTop: 8 }, onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { monthPromptDismissed: todayKey.slice(0, 7) })) }, "Sp\xE4ter / schon erledigt")), monthlyPlanOpen && monthlyPlanWeeks && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F4C5} Wochenziele f\xFCr die n\xE4chsten 4 Wochen"), monthlyPlanWeeks.map((w, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: w.monday, className: "monthly-plan-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "monthly-plan-label" }, w.rangeLabel), /* @__PURE__ */ import_react.default.createElement(
+    return /* @__PURE__ */ import_react.default.createElement("div", { className: "md-root", "data-theme": appState.theme, "data-bg": appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz"), "data-plain": appState.plainMode ? "true" : "false", "data-font": appState.fontChoice || "elegant", "data-accent": appState.accentChoice || "amber" }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), /* @__PURE__ */ import_react.default.createElement("div", { className: "app-col" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "top-tabs", style: { order: -1001 } }, /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "daily" ? " active" : ""), onClick: () => setActiveTab("daily") }, "\u2600\uFE0F Daily"), /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "todos" ? " active" : ""), onClick: () => setActiveTab("todos") }, "\u2705 To-Dos"), appState.showBusiness && /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "business" ? " active" : ""), onClick: () => setActiveTab("business") }, "\u{1F4BC} Business"), /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab" + (activeTab === "notizen" ? " active" : ""), onClick: () => setActiveTab("notizen") }, "\u{1F4DD} Notizen")), /* @__PURE__ */ import_react.default.createElement("div", { style: { order: -999 } }, storageWarning && /* @__PURE__ */ import_react.default.createElement("div", { className: "warn-banner" }, "Das Speichern hat gerade nicht funktioniert \u2014 versuche es gleich noch einmal."), activeTab !== "business" && showYearEndBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F56F} Jahresende \u2014 Zeit f\xFCr die Abschlussreflexion"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, abschlussStarted ? "Du hast schon etwas eingetragen. Zum Fertigmachen tippe unten auf \u201EReflexion abschlie\xDFen & neuen Zyklus starten\u201C \u2014 erst dann ist sie abgeschlossen und dieses Feld verschwindet." : "Ein Jahr ist fast vorbei. Ein guter Moment zur\xFCckzuschauen, bevor der n\xE4chste Zyklus beginnt \u2014 was hat funktioniert, was nicht?"), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => openAbschlussReflexion(abschlussStarted) }, abschlussStarted ? "Zum Abschlie\xDFen" : "Jetzt ausf\xFCllen")), renderGcalBanner(), showMonthlyGoalBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F3AF} Neuer Monat \u2014 neue Ziele"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, "Hier kannst du dein Monatsziel setzen f\xFCr ", MONTH_NAMES[todayDate.getMonth()], " und die Wochenziele f\xFCr die n\xE4chsten 4 Wochen."), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: openMonthlyPlan }, "Jetzt planen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "tiny-archive-link", style: { display: "block", marginTop: 8 }, onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { monthPromptDismissed: todayKey.slice(0, 7) })) }, "Sp\xE4ter / schon erledigt")), monthlyPlanOpen && monthlyPlanWeeks && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F4C5} Wochenziele f\xFCr die n\xE4chsten 4 Wochen"), monthlyPlanWeeks.map((w, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: w.monday, className: "monthly-plan-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "monthly-plan-label" }, w.rangeLabel), /* @__PURE__ */ import_react.default.createElement(
       "input",
       {
         className: "monthly-plan-input",
@@ -17665,7 +18030,7 @@ ${stamp}
     } }, savedFlash === "off" ? "\u2713 Wecker ausgeschaltet" : "Wecker jetzt ausschalten"), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 10 } }, "Verlassen der App beim Wecker erschweren"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.blockExit !== false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { blockExit: true })) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.blockExit === false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { blockExit: false })) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2 } }, "Bei \u201eAn\u201c fragt der Browser nach, wenn du die Seite w\xE4hrend des Weckers schlie\xDFen willst, und der Wecker klingelt beim Zur\xFCckkommen sofort weiter. Ein echtes Sperren des Handys kann eine Website technisch nicht \u2014 der Startbildschirm-Knopf bleibt immer erreichbar."), alarmModeDraft === "text" && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Pflichttext zum Abschreiben (Ziele, Affirmationen, ein Leitsatz)"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "settings-textarea" + (savedFlash === "text" ? " saved" : ""), value: sentencesDraft, onChange: (e) => setSentencesDraft(e.target.value), rows: 5 }), /* @__PURE__ */ import_react.default.createElement("button", { className: "save-btn" + (savedFlash === "text" ? " saved" : ""), onClick: () => {
         updateSentences();
         flashSaved("text");
-      } }, savedFlash === "text" ? "\u2713 Text gespeichert" : "Text speichern")), alarmModeDraft !== "none" && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Eigener Wecker-Sound"), customAudioName ? /* @__PURE__ */ import_react.default.createElement("div", { className: "audio-current" }, "\u2713 ", customAudioName) : /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Standard: eigens komponiertes motivierendes Wecker-Riff (in der App erzeugt). Eigene MP3 hochladen \u2014 sie bleibt dauerhaft gespeichert und steht beim n\xE4chsten Start wieder bereit. Spotify-Songs lassen sich technisch nicht einbinden, daf\xFCr br\xE4uchte es einen echten Server + Spotify-Premium-Login."), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Eigener Sound (Musik von deinem Ger\xE4t):")), /* @__PURE__ */ import_react.default.createElement("div", { className: "audio-file-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "file", accept: "audio/*", onChange: handleCustomAudioSelect }), customAudioName && /* @__PURE__ */ import_react.default.createElement("button", { className: "audio-clear-btn", onClick: clearCustomAudio }, "Entfernen")), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: triggerTestAlarm, style: { marginTop: 8 } }, "Wecker jetzt testen"))), showSettings && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-pop" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", onClick: () => setShowSettings(false), "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("label", null, "Sounds"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.soundsEnabled ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { soundsEnabled: true })) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.soundsEnabled ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { soundsEnabled: false })) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Gilt f\xFCr Erfolgs-/Jubel-/Klick-T\xF6ne. Der Wecker selbst klingelt immer, unabh\xE4ngig davon."), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Hintergrund"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.theme === "dark" ? " active" : ""), onClick: () => setTheme("dark") }, "Schwarz"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn light" + (appState.theme === "light" ? " active" : ""), onClick: () => setTheme("light") }, "Wei\xDF")), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap", marginTop: 6 } }, (appState.theme === "light" ? [["creme", "Creme"], ["weiss", "Tiefwei\xDF"], ["hellgrau", "Hellgrau"], ["sand", "Sand"]] : [["schwarz", "Tiefschwarz"], ["warm", "Warmbraun"], ["grau", "Anthrazit"], ["marine", "Marine"], ["wald", "Waldgr\xFCn"]]).map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz")) === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { bgChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Farbton"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["amber", "Amber"], ["blau", "Blau"], ["gruen", "Gr\xFCn"], ["lila", "Lila"], ["rot", "Rot"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.accentChoice || "amber") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { accentChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Schriftart"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["elegant", "Elegant"], ["modern", "Modern"], ["rund", "Rund"], ["klassisch", "Klassisch"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.fontChoice || "elegant") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { fontChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Darstellung"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.plainMode ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { plainMode: false })) }, "Gestaltet"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.plainMode ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { plainMode: true })) }, "Schlicht")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Schlicht: normale Schrift, kaum Farbe, minimales Design \u2014 \xFCberschreibt Schriftart und Farbton."), renderPauseCard(), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: () => {
+      } }, savedFlash === "text" ? "\u2713 Text gespeichert" : "Text speichern")), alarmModeDraft !== "none" && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Eigener Wecker-Sound"), customAudioName ? /* @__PURE__ */ import_react.default.createElement("div", { className: "audio-current" }, "\u2713 ", customAudioName) : /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Standard: eigens komponiertes motivierendes Wecker-Riff (in der App erzeugt). Eigene MP3 hochladen \u2014 sie bleibt dauerhaft gespeichert und steht beim n\xE4chsten Start wieder bereit. Spotify-Songs lassen sich technisch nicht einbinden, daf\xFCr br\xE4uchte es einen echten Server + Spotify-Premium-Login."), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Eigener Sound (Musik von deinem Ger\xE4t):")), /* @__PURE__ */ import_react.default.createElement("div", { className: "audio-file-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "file", accept: "audio/*", onChange: handleCustomAudioSelect }), customAudioName && /* @__PURE__ */ import_react.default.createElement("button", { className: "audio-clear-btn", onClick: clearCustomAudio }, "Entfernen")), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: triggerTestAlarm, style: { marginTop: 8 } }, "Wecker jetzt testen"))), showSettings && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-pop" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", onClick: () => setShowSettings(false), "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("label", null, "Sounds"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.soundsEnabled ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { soundsEnabled: true })) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.soundsEnabled ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { soundsEnabled: false })) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Gilt f\xFCr Erfolgs-/Jubel-/Klick-T\xF6ne. Der Wecker selbst klingelt immer, unabh\xE4ngig davon."), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Hintergrund"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.theme === "dark" ? " active" : ""), onClick: () => setTheme("dark") }, "Schwarz"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn light" + (appState.theme === "light" ? " active" : ""), onClick: () => setTheme("light") }, "Wei\xDF")), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap", marginTop: 6 } }, (appState.theme === "light" ? [["creme", "Creme"], ["weiss", "Tiefwei\xDF"], ["hellgrau", "Hellgrau"], ["sand", "Sand"]] : [["schwarz", "Tiefschwarz"], ["warm", "Warmbraun"], ["grau", "Anthrazit"], ["marine", "Marine"], ["wald", "Waldgr\xFCn"]]).map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz")) === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { bgChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Farbton"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["amber", "Amber"], ["blau", "Blau"], ["gruen", "Gr\xFCn"], ["lila", "Lila"], ["rot", "Rot"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.accentChoice || "amber") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { accentChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Schriftart"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["elegant", "Elegant"], ["modern", "Modern"], ["rund", "Rund"], ["klassisch", "Klassisch"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.fontChoice || "elegant") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { fontChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Darstellung"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.plainMode ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { plainMode: false })) }, "Gestaltet"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.plainMode ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { plainMode: true })) }, "Schlicht")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Schlicht: normale Schrift, kaum Farbe, minimales Design \u2014 \xFCberschreibt Schriftart und Farbton."), renderPauseCard(), renderRedUnlockCard(), renderGcalCard(), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: () => {
       setShowSettings(false);
       setTourPaused(false);
       setActiveTab(TOUR_STEPS[0].tab);
@@ -18286,7 +18651,7 @@ ${stamp}
           {
             key: a.id,
             className: "timeline-block timeline-appt-overlay" + (apptDone ? " done" : "") + (isApptLocked(a) ? " locked" : "") + (movingAppt && movingAppt.id === a.id ? " moving" : ""),
-            style: { top: movingAppt && movingAppt.id === a.id ? movingAppt.top : top, height },
+            style: __spreadValues({ top: movingAppt && movingAppt.id === a.id ? movingAppt.top : top, height }, isApptLocked(a) && a.lockColor ? { "--lockc": a.lockColor } : {}),
             onTouchStart: (e) => {
               const y = e.touches[0].clientY;
               if (apptDragRef.current && apptDragRef.current.timer) clearTimeout(apptDragRef.current.timer);
@@ -18359,7 +18724,7 @@ ${stamp}
             requestRemoveAppointment(selectedDay, a);
           }, "aria-label": `${a.title} l\xF6schen` }, "\xD7")
         );
-      })), apptsFor(selectedDay).filter((a) => (a.allDay || a.isBirthday) && (a.title || "").trim()).map((a) => /* @__PURE__ */ import_react.default.createElement("div", { key: a.id, className: "timeline-allday" + (isApptLocked(a) ? " locked" : ""), onClick: () => openApptEditor(selectedDay, a) }, a.isBirthday ? "\u{1F382}" : "\u{1F4CC}", " ", a.title))) : calView === "month" ? /* @__PURE__ */ import_react.default.createElement("div", { className: "month-grid-wrap slide-fade-in", key: selMonthKey }, /* @__PURE__ */ import_react.default.createElement("div", { className: "month-grid" }, WEEKDAY_SHORT.map((wd) => /* @__PURE__ */ import_react.default.createElement("span", { key: wd, className: "month-grid-dow" }, wd)), (() => {
+      })), apptsFor(selectedDay).filter((a) => (a.allDay || a.isBirthday) && (a.title || "").trim()).map((a) => /* @__PURE__ */ import_react.default.createElement("div", { key: a.id, className: "timeline-allday" + (isApptLocked(a) ? " locked" : ""), style: isApptLocked(a) && a.lockColor ? { "--lockc": a.lockColor } : void 0, onClick: () => openApptEditor(selectedDay, a) }, a.isBirthday ? "\u{1F382}" : "\u{1F4CC}", " ", a.title))) : calView === "month" ? /* @__PURE__ */ import_react.default.createElement("div", { className: "month-grid-wrap slide-fade-in", key: selMonthKey }, /* @__PURE__ */ import_react.default.createElement("div", { className: "month-grid" }, WEEKDAY_SHORT.map((wd) => /* @__PURE__ */ import_react.default.createElement("span", { key: wd, className: "month-grid-dow" }, wd)), (() => {
         const dates = getMonthDates(selYear, selMonthIdx);
         const pad0 = (dates[0].date.getDay() + 6) % 7;
         return /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, Array.from({ length: pad0 }).map((_, j) => /* @__PURE__ */ import_react.default.createElement("span", { key: "pad" + j })), dates.map((d) => {
@@ -18529,7 +18894,7 @@ ${stamp}
             setTimelineApptEndTime(`${pad(t)}:${pad(tappedMinute)}`);
           }
           setApptStep(4);
-        } }, "Weiter"), /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => setApptStep(2) }, "Zur\xFCck")), apptStep === 4 && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, [["none", "Einmalig"], ["daily", "T\xE4glich"], ["weekly", "W\xF6chentlich"], ["monthly", "Monatlich"], ["yearly", "J\xE4hrlich"]].map(([val, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: val, className: "appt-recur-btn", onClick: () => saveTimelineAppt(tappedHour, tappedMinute, val) }, label)), /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => setApptStep(3) }, "Zur\xFCck"))), apptEdit && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor" + (apptEditLocked ? " locked" : "") }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-head" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", style: { position: "static", padding: 0 }, onClick: () => setApptEdit(null), "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-editor-copy", onClick: copyApptText, "aria-label": "Alles kopieren", title: "Alles kopieren" }, "\u{1F4CB}"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-editor-save", onClick: saveApptEditor }, "Speichern")), apptEditLocked && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-lock-banner" }, "\u{1F512} Gesperrt bis " + fmtDE(apptEdit.lockedUntil) + " \u2014 in dieser Zeit sind nur Titel und Uhrzeit \xE4nderbar, der Termin ist nicht l\xF6schbar, und niemand legt etwas auf diese Uhrzeit." + (apptEdit.lockReason ? " \u201E" + apptEdit.lockReason + "\u201C" : "")), /* @__PURE__ */ import_react.default.createElement("input", { className: "appt-editor-title", value: apptEdit.title, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { title: e.target.value })), placeholder: "Titel" }), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Ganzt\xE4gig"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-toggle" + (apptEdit.allDay ? " on" : ""), onClick: () => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { allDay: !apptEdit.allDay })), "aria-label": "Ganzt\xE4gig umschalten" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-toggle-knob" }))), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.startDate, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { startDate: e.target.value })) }), !apptEdit.allDay && /* @__PURE__ */ import_react.default.createElement("input", { type: "time", step: 300, className: "appt-editor-time", value: apptEdit.startTime, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { startTime: e.target.value })) })), !apptEdit.allDay && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.endDate, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { endDate: e.target.value })) }), /* @__PURE__ */ import_react.default.createElement("input", { type: "time", step: 300, className: "appt-editor-time", value: apptEdit.endTime, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { endTime: e.target.value })) })), (() => {
+        } }, "Weiter"), /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => setApptStep(2) }, "Zur\xFCck")), apptStep === 4 && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, [["none", "Einmalig"], ["daily", "T\xE4glich"], ["weekly", "W\xF6chentlich"], ["monthly", "Monatlich"], ["yearly", "J\xE4hrlich"]].map(([val, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: val, className: "appt-recur-btn", onClick: () => saveTimelineAppt(tappedHour, tappedMinute, val) }, label)), /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => setApptStep(3) }, "Zur\xFCck"))), apptEdit && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor" + (apptEditLocked ? " locked" : "") }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-head" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", style: { position: "static", padding: 0 }, onClick: () => setApptEdit(null), "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-editor-copy", onClick: copyApptText, "aria-label": "Alles kopieren", title: "Alles kopieren" }, "\u{1F4CB}"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-editor-save", onClick: saveApptEditor }, "Speichern")), apptEditLocked && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-lock-banner", style: apptEdit.lockColor ? { "--lockc": apptEdit.lockColor } : void 0 }, "\u{1F512} Gesperrt bis " + fmtDE(apptEdit.lockedUntil) + " \u2014 in dieser Zeit sind nur Titel und Uhrzeit \xE4nderbar, der Termin ist nicht l\xF6schbar, und niemand legt etwas auf diese Uhrzeit." + (apptEdit.lockReason ? " \u201E" + apptEdit.lockReason + "\u201C" : "")), apptEditLocked && import_react.default.createElement("div", { className: "lock-colors" }, import_react.default.createElement("span", { className: "appt-editor-label" }, "Farbe"), [["", "Rot"], ["#E8590C", "Orange"], ["#D6336C", "Pink"], ["#7048E8", "Lila"], ["#1C7ED6", "Blau"], ["#2B8A3E", "Grün"], ["#495057", "Grau"]].map(([c, n]) => import_react.default.createElement("button", { key: n, type: "button", className: "lock-color-dot" + ((apptEdit.lockColor || "") === c ? " sel" : ""), "aria-label": "Farbe " + n, style: { background: c || "#FF1212" }, onClick: () => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { lockColor: c })) }))), /* @__PURE__ */ import_react.default.createElement("input", { className: "appt-editor-title", value: apptEdit.title, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { title: e.target.value })), placeholder: "Titel" }), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Ganzt\xE4gig"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-toggle" + (apptEdit.allDay ? " on" : ""), onClick: () => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { allDay: !apptEdit.allDay })), "aria-label": "Ganzt\xE4gig umschalten" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-toggle-knob" }))), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.startDate, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { startDate: e.target.value })) }), !apptEdit.allDay && /* @__PURE__ */ import_react.default.createElement("input", { type: "time", step: 300, className: "appt-editor-time", value: apptEdit.startTime, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { startTime: e.target.value })) })), !apptEdit.allDay && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.endDate, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { endDate: e.target.value })) }), /* @__PURE__ */ import_react.default.createElement("input", { type: "time", step: 300, className: "appt-editor-time", value: apptEdit.endTime, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { endTime: e.target.value })) })), (() => {
       const list = apptsFor(apptEdit.startDate).filter((a) => a.id !== apptEdit.id && (a.title || "").trim()).sort((a, b) => String(a.time).localeCompare(String(b.time)));
       return /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-day-load" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-day-load-head" }, formatLongDate(apptEdit.startDate), " \u2014 ", list.length === 0 ? "noch nichts geplant" : list.length === 1 ? "1 Termin" : `${list.length} Termine`), list.slice(0, 6).map((a) => /* @__PURE__ */ import_react.default.createElement("div", { key: a.id, className: "appt-day-load-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-day-load-time" }, a.allDay ? "ganzt\xE4gig" : a.time), /* @__PURE__ */ import_react.default.createElement("span", null, a.title))), list.length > 6 && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-day-load-row" }, `\u2026 und ${list.length - 6} weitere`));
     })(), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Wiederholung"), /* @__PURE__ */ import_react.default.createElement("select", { className: "recur-select", value: apptEdit.recurrence, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { recurrence: e.target.value, weekdays: e.target.value === "weekdays" && !(apptEdit.weekdays || []).length ? [dowOf(apptEdit.startDate)] : apptEdit.weekdays })) }, /* @__PURE__ */ import_react.default.createElement("option", { value: "none" }, "Einmalig"), /* @__PURE__ */ import_react.default.createElement("option", { value: "daily" }, "T\xE4glich"), /* @__PURE__ */ import_react.default.createElement("option", { value: "weekly" }, "W\xF6chentlich (am selben Wochentag)"), /* @__PURE__ */ import_react.default.createElement("option", { value: "weekdays" }, "Bestimmte Wochentage"), /* @__PURE__ */ import_react.default.createElement("option", { value: "monthly" }, "Monatlich"), /* @__PURE__ */ import_react.default.createElement("option", { value: "yearly" }, "J\xE4hrlich"))), apptEdit.recurrence === "weekdays" && /* @__PURE__ */ import_react.default.createElement("div", { className: "wd-row" }, WD_SHORT.map((n, i) => /* @__PURE__ */ import_react.default.createElement("button", { key: n, className: "wd-chip" + ((apptEdit.weekdays || []).includes(i) ? " on" : ""), onClick: () => setApptEdit({ ...apptEdit, weekdays: (apptEdit.weekdays || []).includes(i) ? (apptEdit.weekdays || []).filter((x) => x !== i) : [...(apptEdit.weekdays || []), i] }) }, n))), apptEdit.recurrence !== "none" && /* @__PURE__ */ import_react.default.createElement("div", { className: "until-box" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Wiederholen bis"), /* @__PURE__ */ import_react.default.createElement("div", { className: "wd-row" }, [["", "Nie"], ["7", "1 Wo."], ["28", "4 Wo."], ["91", "3 Mon."], ["182", "6 Mon."], ["365", "1 Jahr"]].map(([n, l]) => /* @__PURE__ */ import_react.default.createElement("button", { key: l, className: "wd-chip" + ((n ? apptEdit.until === addDaysKey(apptEdit.startDate, Number(n)) : !apptEdit.until) ? " on" : ""), onClick: () => setApptEdit({ ...apptEdit, until: n ? addDaysKey(apptEdit.startDate, Number(n)) : "" }) }, l))), apptEdit.until ? /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.until, min: apptEdit.startDate, onChange: (e) => setApptEdit({ ...apptEdit, until: e.target.value }) }) : /* @__PURE__ */ import_react.default.createElement("button", { className: "wd-chip", style: { flex: "none", padding: "10px 14px" }, onClick: () => setApptEdit({ ...apptEdit, until: addDaysKey(apptEdit.startDate, 7) }) }, "Eigenes Datum")), apptEdit.recurring && !apptEditLocked && /* @__PURE__ */ import_react.default.createElement("div", { className: "until-box" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Einzelne Tage auslassen"), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.skipDate || "", onChange: (e) => setApptEdit({ ...apptEdit, skipDate: e.target.value }) }), /* @__PURE__ */ import_react.default.createElement("button", { className: "wd-chip", style: { flex: "none", padding: "10px 14px" }, onClick: () => {
