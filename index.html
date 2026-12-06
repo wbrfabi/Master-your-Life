@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 110 \u2014 06.12.2026";
+  var APP_BUILD = "Aufbau 112 \u2014 06.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13092,6 +13092,7 @@ try {
     const [editHabitZiel, setEditHabitZiel] = (0, import_react.useState)("");
     const [editHabitLock, setEditHabitLock] = (0, import_react.useState)(false);
     const [editHabitDays, setEditHabitDays] = (0, import_react.useState)([]);
+    const [editHabitColor, setEditHabitColor] = (0, import_react.useState)("");
     const [editHabitLabelDone, setEditHabitLabelDone] = (0, import_react.useState)("");
     const [editHabitLabelMissed, setEditHabitLabelMissed] = (0, import_react.useState)("");
     const [timelineNewHabitLabelDone, setTimelineNewHabitLabelDone] = (0, import_react.useState)("");
@@ -14432,7 +14433,7 @@ ${stamp}
     const renderHabitLockBox = () => {
       const cur = appState.habitTemplate.find((h) => h.id === editingHabitId);
       if (!cur) return null;
-      if (isHabitLocked(cur)) return /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-lock-banner", key: "hlb" }, "\u{1F512} Gesperrt bis " + fmtDE(cur.lockedUntil) + " \u2014 nur der Name ist \xE4nderbar, der KPI ist nicht l\xF6schbar." + (cur.lockReason ? " \u201E" + cur.lockReason + "\u201C" : ""));
+      if (isHabitLocked(cur)) return /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, { key: "hlb" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-lock-banner", style: editHabitColor ? { "--lockc": editHabitColor } : void 0 }, "\u{1F512} Gesperrt bis " + fmtDE(cur.lockedUntil) + " \u2014 nur Name und Wochentage sind \xE4nderbar, der KPI ist nicht l\xF6schbar." + (cur.lockReason ? " \u201E" + cur.lockReason + "\u201C" : "")), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-colors" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Farbe"), [["", "Rot"], ["#E8590C", "Orange"], ["#D6336C", "Pink"], ["#7048E8", "Lila"], ["#1C7ED6", "Blau"], ["#2B8A3E", "Gr\xFCn"], ["#495057", "Grau"]].map(([c, n]) => /* @__PURE__ */ import_react.default.createElement("button", { key: n, type: "button", className: "lock-color-dot" + ((editHabitColor || "") === c ? " sel" : ""), "aria-label": "Farbe " + n, style: { background: c || "#FF1212" }, onClick: () => setEditHabitColor(c) }))));
       return /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, { key: "hlb" }, /* @__PURE__ */ import_react.default.createElement("button", { className: editHabitLock ? "lock-on" : "", style: editHabitLock ? { background: "#FF1212", color: "#fff" } : null, onClick: () => setEditHabitLock(!editHabitLock) }, editHabitLock ? "\u{1F512} 31 Tage sperren: AN" : "\u{1F512} Unl\xF6schbar \u2014 31 Tage sperren"), editHabitLock && /* @__PURE__ */ import_react.default.createElement("textarea", { className: "goal-reward-input", rows: 2, value: editHabitLockReason, onChange: (e) => setEditHabitLockReason(e.target.value), placeholder: "Warum darf dieser KPI nicht gel\xF6scht werden? Diesen Text siehst du, sobald du ihn l\xF6schen willst." }));
     };
     const renderDaysChips = (days, setDays) => /* @__PURE__ */ import_react.default.createElement("div", { key: "dch", style: { display: "flex", flexDirection: "column", gap: 4 } }, /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { margin: 0 } }, days.length ? "Nur an diesen Tagen" : "An welchen Tagen? (leer = jeden Tag)"), /* @__PURE__ */ import_react.default.createElement("div", { className: "wd-row" }, WD_SHORT.map((n, i) => /* @__PURE__ */ import_react.default.createElement("button", { key: n, type: "button", className: "wd-chip" + (days.includes(i) ? " on" : ""), onClick: () => setDays(days.includes(i) ? days.filter((x) => x !== i) : [...days, i].sort()) }, n))));
@@ -15768,6 +15769,7 @@ ${stamp}
       setEditHabitZiel(h.ziel || "");
       setEditHabitLock(false);
       setEditHabitDays(h.days || []);
+      setEditHabitColor(h.lockColor || "");
       setEditHabitLabelDone(h.labelDone || "");
       setEditHabitLabelMissed(h.labelMissed || "");
       setEditHabitLockReason(h.lockReason || "");
@@ -15777,7 +15779,7 @@ ${stamp}
       const cur = appState.habitTemplate.find((h) => h.id === editingHabitId);
       if (cur && isHabitLocked(cur)) {
         saveAppState(__spreadProps(__spreadValues({}, appState), {
-          habitTemplate: appState.habitTemplate.map((h) => h.id === editingHabitId ? __spreadProps(__spreadValues({}, h), { name: editHabitName.trim() }) : h)
+          habitTemplate: appState.habitTemplate.map((h) => h.id === editingHabitId ? __spreadProps(__spreadValues({}, h), { name: editHabitName.trim(), days: editHabitDays, lockColor: editHabitColor }) : h)
         }));
         setEditingHabitId(null);
         return;
@@ -15792,7 +15794,7 @@ ${stamp}
         setEditingHabitId(null);
       };
       if (editHabitLock) {
-        askConfirm(`\u201E${editHabitName.trim()}\u201C f\xFCr 31 Tage sperren? Bis ${fmtDE(lockUntil)} ist er nicht l\xF6schbar und nur der Name \xE4nderbar \u2014 das l\xE4sst sich nicht r\xFCckg\xE4ngig machen.`, commit, "Ja, sperren");
+        askConfirm(`\u201E${editHabitName.trim()}\u201C f\xFCr 31 Tage sperren? Bis ${fmtDE(lockUntil)} ist er nicht l\xF6schbar und nur Name und Wochentage \xE4nderbar \u2014 das l\xE4sst sich nicht r\xFCckg\xE4ngig machen.`, commit, "Ja, sperren");
       } else {
         commit();
       }
@@ -15883,7 +15885,7 @@ ${stamp}
       if (timelineNewHabitLock) {
         const until = addDaysKey(todayKey, 31);
         const locked = __spreadProps(__spreadValues({}, habit), { lockedUntil: until, lockReason: timelineNewHabitLockReason.trim() });
-        askConfirm(`\u201E${habit.name}\u201C anlegen und 31 Tage sperren? Bis ${fmtDE(until)} ist er nicht l\xF6schbar und nur der Name \xE4nderbar \u2014 das l\xE4sst sich nicht r\xFCckg\xE4ngig machen.`, () => saveAppState(__spreadProps(__spreadValues({}, appState), { habitTemplate: [...appState.habitTemplate, locked] })), "Ja, sperren");
+        askConfirm(`\u201E${habit.name}\u201C anlegen und 31 Tage sperren? Bis ${fmtDE(until)} ist er nicht l\xF6schbar und nur Name und Wochentage \xE4nderbar \u2014 das l\xE4sst sich nicht r\xFCckg\xE4ngig machen.`, () => saveAppState(__spreadProps(__spreadValues({}, appState), { habitTemplate: [...appState.habitTemplate, locked] })), "Ja, sperren");
       } else {
         saveAppState(__spreadProps(__spreadValues({}, appState), { habitTemplate: [...appState.habitTemplate, habit] }));
       }
@@ -16922,8 +16924,8 @@ ${stamp}
 
     /* ---------- Aufbau 92: gesperrte KPIs ---------- */
     .timeline-habit-row.habit-locked {
-      background: #FF1212 !important; background-image: none !important; color: #fff !important; padding: 9px 8px;
-      box-shadow: 0 0 0 1px #7A0000, 0 2px 14px rgba(255, 18, 18, 0.55) !important;
+      background: var(--lockc, #FF1212) !important; background-image: none !important; color: #fff !important; padding: 9px 8px;
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--lockc, #FF1212) 50%, #000), 0 2px 14px color-mix(in srgb, var(--lockc, #FF1212) 55%, transparent) !important;
     }
     .timeline-habit-row.habit-locked .timeline-habit-name,
     .timeline-habit-row.habit-locked .timeline-habit-why,
@@ -16932,7 +16934,7 @@ ${stamp}
     .timeline-habit-row.habit-locked .habit-remove,
     .timeline-habit-row.habit-locked .drag-dots { color: #fff !important; font-weight: 700; }
     .timeline-habit-row.habit-locked .habit-check { border-color: #fff; }
-    tr.habit-locked td.wt-rowlabel { background: #FF1212 !important; color: #fff; font-weight: 700; }
+    tr.habit-locked td.wt-rowlabel { background: var(--lockc, #FF1212) !important; color: #fff; font-weight: 700; }
     tr.habit-locked td.wt-rowlabel * { color: #fff !important; }
     .timeline-habit-edit-stack:has(.appt-lock-banner) input:not(:first-of-type),
     .wt-rowlabel-edit-stack:has(.appt-lock-banner) input:not(:first-of-type) { pointer-events: none; opacity: 0.55; }
@@ -16955,7 +16957,6 @@ ${stamp}
     .timeline-habit-edit-stack button.wd-chip.on:not(.cancel-add-btn), .wt-rowlabel-edit-stack button.wd-chip.on:not(.cancel-add-btn), .timeline-habit-add-form button.wd-chip.on {
       background: var(--amber); color: var(--ink-950); border-color: var(--amber);
     }
-    .timeline-habit-edit-stack:has(.appt-lock-banner) .wd-chip, .wt-rowlabel-edit-stack:has(.appt-lock-banner) .wd-chip { pointer-events: none; opacity: 0.5; }
 
     /* ---------- Das Jahr auf einen Blick ---------- */
     .year-strip { margin: 14px 0 10px; }
@@ -18521,7 +18522,7 @@ ${stamp}
             }
           ), renderHabitLabels(), renderHabitDays(), renderHabitLockBox(), /* @__PURE__ */ import_react.default.createElement("button", { onClick: saveEditHabit }, "OK"), /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => setEditingHabitId(null) }, "Abbrechen"));
         }
-        return /* @__PURE__ */ import_react.default.createElement("div", { key: h.id, className: "timeline-habit-row" + (draggingId === h.id ? " dragging" : "") + (isHabitLocked(h) ? " habit-locked" : "") }, /* @__PURE__ */ import_react.default.createElement("span", __spreadValues({ className: "drag-dots habit-drag-handle" }, makeDragHandlers(h.id, moveHabit)), "\u283F"), /* @__PURE__ */ import_react.default.createElement("span", { className: "habit-check" + (checked ? " checked" : ""), onClick: () => toggleHabit(selectedDay, h.id) }, checked ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement("span", { className: "timeline-habit-textwrap", onClick: () => toggleHabit(selectedDay, h.id) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "timeline-habit-name" + (checked ? " done" : "") }, (isHabitLocked(h) ? "\u{1F512} " : "") + h.name), h.trigger && /* @__PURE__ */ import_react.default.createElement("span", { className: "timeline-habit-why" }, h.trigger), (() => {
+        return /* @__PURE__ */ import_react.default.createElement("div", { key: h.id, className: "timeline-habit-row" + (draggingId === h.id ? " dragging" : "") + (isHabitLocked(h) ? " habit-locked" : ""), style: isHabitLocked(h) && h.lockColor ? { "--lockc": h.lockColor } : void 0 }, /* @__PURE__ */ import_react.default.createElement("span", __spreadValues({ className: "drag-dots habit-drag-handle" }, makeDragHandlers(h.id, moveHabit)), "\u283F"), /* @__PURE__ */ import_react.default.createElement("span", { className: "habit-check" + (checked ? " checked" : ""), onClick: () => toggleHabit(selectedDay, h.id) }, checked ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement("span", { className: "timeline-habit-textwrap", onClick: () => toggleHabit(selectedDay, h.id) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "timeline-habit-name" + (checked ? " done" : "") }, (isHabitLocked(h) ? "\u{1F512} " : "") + h.name), h.trigger && /* @__PURE__ */ import_react.default.createElement("span", { className: "timeline-habit-why" }, h.trigger), (() => {
           const total = totalCompletionCount(daysData, h.id);
           const formed = total >= HABIT_FORMATION_DAYS;
           const st = habitStats(h);
@@ -18760,7 +18761,7 @@ ${stamp}
       }))), /* @__PURE__ */ import_react.default.createElement("tbody", null, appState.habitTemplate.map((h) => {
         const weekCount = weekCompletionCount(daysData, weekDates, h.id);
         const trend = last4WeeksTrend(daysData, weekMonday, h.id);
-        return /* @__PURE__ */ import_react.default.createElement("tr", { key: h.id, className: isHabitLocked(h) ? "habit-locked" : void 0 }, /* @__PURE__ */ import_react.default.createElement("td", { className: "wt-rowlabel" }, editingHabitId === h.id ? /* @__PURE__ */ import_react.default.createElement("div", { className: "wt-rowlabel-edit-stack" }, /* @__PURE__ */ import_react.default.createElement(
+        return /* @__PURE__ */ import_react.default.createElement("tr", { key: h.id, className: isHabitLocked(h) ? "habit-locked" : void 0, style: isHabitLocked(h) && h.lockColor ? { "--lockc": h.lockColor } : void 0 }, /* @__PURE__ */ import_react.default.createElement("td", { className: "wt-rowlabel" }, editingHabitId === h.id ? /* @__PURE__ */ import_react.default.createElement("div", { className: "wt-rowlabel-edit-stack" }, /* @__PURE__ */ import_react.default.createElement(
           "input",
           {
             autoFocus: true,
