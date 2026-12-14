@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 113 \u2014 14.12.2026";
+  var APP_BUILD = "Aufbau 114 \u2014 14.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13254,12 +13254,18 @@ try {
     const [showJournal, setShowJournal] = (0, import_react.useState)(false);
     const [journalQuery, setJournalQuery] = (0, import_react.useState)("");
     const [journalDay, setJournalDay] = (0, import_react.useState)("");
+    const [succExtra, setSuccExtra] = (0, import_react.useState)({});
     (0, import_react.useEffect)(() => {
       if (!ready) return;
       (() => __async(null, null, function* () {
         try {
           const r = yield window.storage.get("successes", false);
           if (r && r.value) setSuccesses(JSON.parse(r.value));
+        } catch (e) {
+        }
+        try {
+          const r2 = yield window.storage.get("successes-extra", false);
+          if (r2 && r2.value) setSuccExtra(JSON.parse(r2.value));
         } catch (e) {
         }
         setSuccessesLoaded(true);
@@ -14833,6 +14839,14 @@ ${stamp}
       );
     };
     const renderVacOpt = (val, set) => import_react.default.createElement("label", { key: "vacopt", style: { display: "flex", gap: 8, alignItems: "center", fontSize: 13, margin: "4px 0" } }, import_react.default.createElement("input", { type: "checkbox", checked: !!val, onChange: (ev) => set(ev.target.checked) }), "🌴 Läuft auch im Urlaub weiter");
+    const saveSuccExtra = (next) => {
+      setSuccExtra(next);
+      try {
+        window.storage.set("successes-extra", JSON.stringify(next), false);
+      } catch (e) {
+        setStorageWarning(true);
+      }
+    };
     const succCount = (arr) => (arr || []).filter((x) => (x || "").trim()).length;
     const succPad = (arr) => {
       const a = (arr || []).slice();
@@ -14841,7 +14855,7 @@ ${stamp}
     };
     const renderSuccessForm = (yKey) => {
       const H = import_react.default.createElement;
-      const f = succDraft || { day: yKey, items: succPad([]), manual: false };
+      const f = succDraft || { day: yKey, items: succPad([]), manual: false, extra: succExtra[yKey] || "" };
       const items = f.items;
       const n = succCount(items);
       const ok = n >= 5;
@@ -14851,6 +14865,11 @@ ${stamp}
         if (!ok) return;
         const clean = items.map((x) => x.trim()).filter(Boolean);
         saveSuccesses(__spreadProps(__spreadValues({}, successes), { [f.day]: clean }));
+        const ex = (f.extra || "").trim();
+        const nextEx = __spreadValues({}, succExtra);
+        if (ex) nextEx[f.day] = ex;
+        else delete nextEx[f.day];
+        saveSuccExtra(nextEx);
         setSuccDraft(null);
         showNotice("📓 " + clean.length + " Erfolge im Journal gespeichert ✓");
       };
@@ -14862,13 +14881,15 @@ ${stamp}
           "div",
           { className: "delete-confirm", style: { zIndex: f.manual ? 1002 : 994, textAlign: "left", width: "min(420px, calc(100vw - 28px))" } },
           H("div", { className: "delete-confirm-text", style: { fontWeight: 800, fontSize: 18 } }, "🏆 " + (isY ? "Deine Erfolge von gestern" : "Erfolge")),
-          H("div", { className: "settings-note", style: { margin: 0, fontWeight: 700 } }, formatLongDate(f.day)),
+          H("div", { className: "settings-note", style: { margin: 0, fontWeight: 700 } }, (isY ? "Gestern · " : "") + formatLongDate(f.day)),
           H("div", { className: "settings-note", style: { margin: 0 } }, "Schreib mindestens 5 Dinge auf, die dir gelungen sind — groß oder klein. Sie landen in deinem Erfolgsjournal."),
           H("div", { className: "settings-note", style: { margin: 0, fontWeight: 800, color: "var(--amber)" } }, "Verhalte dich wie die Person, die ihre Ziele bereits erreicht hat."),
           H("div", { className: "settings-note", style: { margin: 0, fontWeight: 800, color: "var(--amber)" } }, "Stell dir vor, wie du diese Sachen bereits erreicht hast."),
           items.map((x, i) => H("input", { key: i, className: "goal-reward-input", style: { width: "100%", boxSizing: "border-box" }, value: x, placeholder: i + 1 + ". Was ist dir gelungen?", onChange: (ev) => setItems(items.map((y, j) => j === i ? ev.target.value : y)) })),
           H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setItems([...items, ""]) }, "＋ Weiteren Erfolg"),
           H("div", { className: "settings-note", style: { margin: 0, fontWeight: 700, color: ok ? "#2FBF5B" : void 0 } }, n + " / 5 (mindestens)"),
+          H("div", { className: "settings-note", style: { margin: "6px 0 0", fontWeight: 700 } }, "✨ " + (isY ? "Hast du gestern" : "Hast du an dem Tag") + " etwas Außergewöhnliches erlebt? (freiwillig)"),
+          H("textarea", { className: "goal-reward-input", rows: 3, style: { width: "100%", boxSizing: "border-box" }, value: f.extra || "", placeholder: "Optional — z. B. ein besonderes Erlebnis, eine Begegnung, ein Aha-Moment …", onChange: (ev) => setSuccDraft(__spreadProps(__spreadValues({}, f), { extra: ev.target.value })) }),
           H("button", { className: "delete-confirm-btn", style: ok ? { background: "#2FBF5B", color: "#fff" } : { opacity: 0.45 }, disabled: !ok, onClick: save }, "Ins Erfolgsjournal speichern"),
           f.manual ? H("button", { className: "delete-confirm-btn cancel", onClick: () => setSuccDraft(null) }, "Abbrechen") : H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setShowJournal(true) }, "📓 Erfolgsjournal ansehen")
         )
@@ -14878,7 +14899,7 @@ ${stamp}
       const H = import_react.default.createElement;
       const days = Object.keys(successes).filter((d) => succCount(successes[d]) > 0).sort().reverse();
       const q = journalQuery.trim().toLowerCase();
-      const shown = q ? days.filter((d) => successes[d].some((x) => x.toLowerCase().includes(q)) || formatLongDate(d).toLowerCase().includes(q)) : days;
+      const shown = q ? days.filter((d) => successes[d].some((x) => x.toLowerCase().includes(q)) || (succExtra[d] || "").toLowerCase().includes(q) || formatLongDate(d).toLowerCase().includes(q)) : days;
       const total = days.reduce((sum, d) => sum + succCount(successes[d]), 0);
       const pick = journalDay || yKey;
       return H(
@@ -14898,15 +14919,16 @@ ${stamp}
             H("input", { type: "date", value: pick, max: todayKey, onChange: (ev) => setJournalDay(ev.target.value), style: { flex: 1 } }),
             H("button", { className: "delete-confirm-btn", style: { flex: 1 }, onClick: () => {
               if (!pick) return;
-              setSuccDraft({ day: pick, items: succPad(successes[pick]), manual: true });
+              setSuccDraft({ day: pick, items: succPad(successes[pick]), manual: true, extra: succExtra[pick] || "" });
             } }, successes[pick] ? "Tag bearbeiten" : "Tag eintragen")
           ),
           shown.length === 0 ? H("div", { className: "settings-note" }, days.length ? "Nichts gefunden." : "Noch keine Einträge. Hier erscheinen deine Erfolge, sobald du sie aufgeschrieben hast.") : null,
           shown.map((d) => H(
             "div",
             { key: d, className: "nudge-item" },
-            H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } }, H("b", null, formatLongDate(d)), H("button", { className: "tiny-archive-link", "aria-label": "Tag bearbeiten", onClick: () => setSuccDraft({ day: d, items: succPad(successes[d]), manual: true }) }, "✎")),
-            successes[d].filter((x) => (x || "").trim()).map((x, i) => H("div", { key: i, style: { fontSize: 14, margin: "3px 0" } }, "• " + x))
+            H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } }, H("b", null, formatLongDate(d)), H("button", { className: "tiny-archive-link", "aria-label": "Tag bearbeiten", onClick: () => setSuccDraft({ day: d, items: succPad(successes[d]), manual: true, extra: succExtra[d] || "" }) }, "✎")),
+            successes[d].filter((x) => (x || "").trim()).map((x, i) => H("div", { key: i, style: { fontSize: 14, margin: "3px 0" } }, "• " + x)),
+            succExtra[d] ? H("div", { style: { fontSize: 14, margin: "8px 0 0", fontStyle: "italic" } }, "✨ " + succExtra[d]) : null
           ))
         )
       );
