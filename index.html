@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 114 \u2014 14.12.2026";
+  var APP_BUILD = "Aufbau 115 \u2014 14.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -16029,7 +16029,7 @@ ${stamp}
       const span = Math.min(3650, Math.max(0, daysBetweenKeys(start, todayKey)));
       for (let i = 0; i < span; i++) {
         const k = addDaysKey(start, i);
-        if (!habitOnDay(h, k)) continue;
+        if (!habitOnDay(h, k) || isPauseDay(k)) continue;
         const c = daysData[k] && daysData[k].checks;
         if (!(c && c[h.id])) missed++;
       }
@@ -18119,7 +18119,7 @@ ${stamp}
     const yesterdayEntry = daysData[yesterdayKey];
     const yesterdayChecks = yesterdayEntry && yesterdayEntry.checks || {};
     const usedAppYesterday = !!yesterdayEntry;
-    const missedYesterday = usedAppYesterday ? appState.habitTemplate.filter((h) => !yesterdayChecks[h.id] && habitOnDay(h, yesterdayKey)) : [];
+    const missedYesterday = usedAppYesterday ? appState.habitTemplate.filter((h) => !yesterdayChecks[h.id] && habitOnDay(h, yesterdayKey) && !isPauseDay(yesterdayKey)) : [];
     const showMissedHabitBanner = appState.missedExcuse === false && usedAppYesterday && appState.habitTemplate.length > 0 && missedYesterday.length > 0 && appState.lastMissedBannerDate !== todayKey;
     const missedForced = appState.missedExcuse !== false && ready && phase === "dashboard" && !!appState.onboardingDone && !(tourStep >= 0 && tourStep < TOUR_STEPS.length) && usedAppYesterday && appState.habitTemplate.length > 0 && missedYesterday.length > 0 && appState.lastMissedBannerDate !== todayKey;
     const RECURRENCE_LABEL = { daily: "t\xE4glich", weekly: "w\xF6chentlich", weekdays: "an Wochentagen", monthly: "monatlich", yearly: "j\xE4hrlich" };
@@ -18962,7 +18962,7 @@ ${stamp}
           }
           let sched30 = 0;
           for (let i = 0; i < 30; i++) {
-            if (habitOnDay(h, shiftDays(todayKey, -i))) sched30++;
+            if (habitOnDay(h, shiftDays(todayKey, -i)) && !isPauseDay(shiftDays(todayKey, -i))) sched30++;
           }
           const ratePct = Math.min(100, Math.round(last30 / (sched30 || 30) * 100));
           const st = habitStats(h);
