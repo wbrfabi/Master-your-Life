@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 115 \u2014 14.12.2026";
+  var APP_BUILD = "Aufbau 117 \u2014 14.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13128,6 +13128,7 @@ try {
     const [pauseOpen, setPauseOpen] = (0, import_react.useState)(false);
     const [trainAddGroup, setTrainAddGroup] = (0, import_react.useState)(null);
     const [trainShowAll, setTrainShowAll] = (0, import_react.useState)(false);
+    const [trainShowHidden, setTrainShowHidden] = (0, import_react.useState)(false);
     const [trainHist, setTrainHist] = (0, import_react.useState)(null);
     const [trainGHist, setTrainGHist] = (0, import_react.useState)([]);
     const [restEnd, setRestEnd] = (0, import_react.useState)(null);
@@ -14210,6 +14211,8 @@ ${stamp}
       const H = import_react.default.createElement;
       const tl = training || { exercises: [], log: {} };
       const exs = tl.exercises || [];
+      const visExs = exs.filter((x) => !x.hidden);
+      const hiddenExs = exs.filter((x) => x.hidden);
       const log = tl.log || {};
       const today = log[todayKey] || {};
       const trainedDays = Object.keys(log).filter((d) => Object.keys(log[d] || {}).length > 0).sort();
@@ -14290,7 +14293,7 @@ ${stamp}
         setTrainAddGroup(g);
       };
       const allGroups = [...tl.groups || []];
-      exs.forEach((x) => {
+      visExs.forEach((x) => {
         const g = (x.group || "").trim();
         if (!allGroups.includes(g)) allGroups.push(g);
       });
@@ -14302,7 +14305,7 @@ ${stamp}
         saveTraining({ ...tl, plan: { ...tl.plan || {}, [todayKey]: next } });
       };
       const visibleGroups = trainShowAll ? allGroups : planToday.filter((g) => allGroups.includes(g));
-      const planExs = planToday.length ? exs.filter((x) => planToday.includes((x.group || "").trim())) : exs;
+      const planExs = planToday.length ? visExs.filter((x) => planToday.includes((x.group || "").trim())) : visExs;
       const doneToday = planExs.filter((x) => today[x.id]).length;
       const histOf = (x) => trainedDays.filter((d) => log[d] && log[d][x.id]).reverse().map((d) => ({ day: d, e: log[d][x.id] }));
       const renderHist = (x) => {
@@ -14318,14 +14321,35 @@ ${stamp}
           })
         );
       };
+      const moveEx = (x, dir) => {
+        const gk = (x.group || "").trim();
+        const inG2 = visExs.filter((y) => (y.group || "").trim() === gk);
+        const i = inG2.findIndex((y) => y.id === x.id);
+        const nb = inG2[i + dir];
+        if (!nb) return;
+        const a = exs.findIndex((y) => y.id === x.id);
+        const b = exs.findIndex((y) => y.id === nb.id);
+        const next = exs.slice();
+        next[a] = nb;
+        next[b] = x;
+        saveTraining({ ...tl, exercises: next });
+      };
       const renderEx = (x) => {
         const sr = srOf(x);
+        const gk0 = (x.group || "").trim();
+        const siblings = visExs.filter((y) => (y.group || "").trim() === gk0);
+        const sibIdx = siblings.findIndex((y) => y.id === x.id);
+        const groupOpts = Array.from(new Set(["", ...tl.groups || [], gk0]));
         const p = prevOf(x);
         const t = today[x.id];
         return H(
           "div",
           { key: x.id, className: "train-ex" + (t ? " done" : "") },
-          H("div", { className: "train-ex-top" }, H("span", { className: "train-ex-name" }, (t ? "✓ " : "") + x.name), H("button", { className: "habit-remove", onClick: () => askConfirm("„" + x.name + "“ wirklich l\xF6schen?", () => saveTraining({ ...tl, exercises: exs.filter((y) => y.id !== x.id) })), "aria-label": "\xDCbung l\xF6schen" }, "\xD7")),
+          H("div", { className: "train-ex-top" }, H("span", { className: "train-ex-name" }, (t ? "✓ " : "") + x.name), H("div", { style: { display: "flex", gap: 4, alignItems: "center" } }, H("button", { className: "habit-remove", disabled: sibIdx <= 0, style: sibIdx <= 0 ? { opacity: 0.3 } : void 0, onClick: () => moveEx(x, -1), "aria-label": "Übung nach oben" }, "▲"), H("button", { className: "habit-remove", disabled: sibIdx >= siblings.length - 1, style: sibIdx >= siblings.length - 1 ? { opacity: 0.3 } : void 0, onClick: () => moveEx(x, 1), "aria-label": "Übung nach unten" }, "▼"), H("button", { className: "habit-remove", onClick: () => {
+            setEx(x.id, { hidden: true });
+            showNotice("🙈 „" + x.name + "“ ausgeblendet — unten wieder einblendbar.");
+          }, "aria-label": "Übung ausblenden" }, "🙈"))),
+          groupOpts.length > 1 ? H("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 12 } }, "Muskelgruppe", H("select", { className: "train-in", style: { flex: 1, padding: "6px 4px", fontSize: 14 }, value: gk0, onChange: (ev) => setEx(x.id, { group: ev.target.value }) }, groupOpts.map((g) => H("option", { key: g || "none", value: g }, labelOf(g))))) : null,
           H("div", { className: "settings-note", style: { margin: 0 } }, "Pro Satz Wiederholungen und kg (z.B. 12 \xD7 20 kg, 10 \xD7 22,5 kg)"),
           H(
             "div",
@@ -14405,7 +14429,7 @@ ${stamp}
         );
       };
       const renderGroup = (g) => {
-        const inG = exs.filter((x) => (x.group || "").trim() === g);
+        const inG = visExs.filter((x) => (x.group || "").trim() === g);
         const adding = trainAddGroup === g;
         return H(
           "div",
@@ -14430,11 +14454,11 @@ ${stamp}
           ) : H("button", { className: "train-btn", style: { alignSelf: "flex-start", marginLeft: 0 }, onClick: () => setTrainAddGroup(g) }, "+ \xDCbung zu " + labelOf(g))
         );
       };
-      const nonEmptyGroups = allGroups.filter((g) => g !== "" || exs.some((x) => !(x.group || "").trim()));
+      const nonEmptyGroups = allGroups.filter((g) => g !== "" || visExs.some((x) => !(x.group || "").trim()));
       return H(
         "div",
         { className: "section train-card", "data-tour": "training" },
-        H("button", { className: "train-head", onClick: () => setTrainingOpen(!trainingOpen) }, H("span", { className: "train-title" }, "\u{1F4AA} Training"), H("span", { className: "train-sum" }, exs.length === 0 ? "Muskelgruppen anlegen" : (planToday.length ? planToday.map(labelOf).join(" + ") + " \xB7 " : "") + "heute " + doneToday + "/" + planExs.length + " \xB7 " + last30 + " Tage in 30"), H("span", null, trainingOpen ? "▾" : "▸")),
+        H("button", { className: "train-head", onClick: () => setTrainingOpen(!trainingOpen) }, H("span", { className: "train-title" }, "\u{1F4AA} Training"), H("span", { className: "train-sum" }, visExs.length === 0 ? "Muskelgruppen anlegen" : (planToday.length ? planToday.map(labelOf).join(" + ") + " \xB7 " : "") + "heute " + doneToday + "/" + planExs.length + " \xB7 " + last30 + " Tage in 30"), H("span", null, trainingOpen ? "▾" : "▸")),
         trainingOpen && H(
           "div",
           { className: "train-body" },
@@ -14449,6 +14473,18 @@ ${stamp}
           ),
           visibleGroups.map(renderGroup),
           nonEmptyGroups.length > 0 && H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setTrainShowAll(!trainShowAll) }, trainShowAll ? "▾ Nur heutige Gruppen zeigen" : "▸ Alle Gruppen anzeigen / bearbeiten"),
+          hiddenExs.length > 0 && H(
+            "div",
+            { style: { display: "flex", flexDirection: "column", gap: 6 } },
+            H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setTrainShowHidden(!trainShowHidden) }, (trainShowHidden ? "▾ " : "▸ ") + "🙈 Ausgeblendete Übungen (" + hiddenExs.length + ")"),
+            trainShowHidden ? hiddenExs.map((x) => H(
+              "div",
+              { key: x.id, className: "biz-entry-row" },
+              H("span", { className: "biz-entry-text" }, x.name + "  ·  " + labelOf((x.group || "").trim())),
+              H("button", { className: "train-btn", style: { marginLeft: 0 }, onClick: () => setEx(x.id, { hidden: false }) }, "Einblenden"),
+              H("button", { className: "habit-remove", "aria-label": "Übung endgültig löschen", onClick: () => askConfirm("„" + x.name + "“ endgültig löschen? Der Verlauf dieser Übung geht verloren.", () => saveTraining({ ...tl, exercises: exs.filter((y) => y.id !== x.id) })) }, "×")
+            )) : null
+          ),
           H(
             "div",
             { className: "train-ex" },
