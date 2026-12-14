@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 112 \u2014 06.12.2026";
+  var APP_BUILD = "Aufbau 113 \u2014 14.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13093,6 +13093,8 @@ try {
     const [editHabitLock, setEditHabitLock] = (0, import_react.useState)(false);
     const [editHabitDays, setEditHabitDays] = (0, import_react.useState)([]);
     const [editHabitColor, setEditHabitColor] = (0, import_react.useState)("");
+    const [editHabitVac, setEditHabitVac] = (0, import_react.useState)(false);
+    const [timelineNewHabitVac, setTimelineNewHabitVac] = (0, import_react.useState)(false);
     const [editHabitLabelDone, setEditHabitLabelDone] = (0, import_react.useState)("");
     const [editHabitLabelMissed, setEditHabitLabelMissed] = (0, import_react.useState)("");
     const [timelineNewHabitLabelDone, setTimelineNewHabitLabelDone] = (0, import_react.useState)("");
@@ -13246,6 +13248,31 @@ try {
     const gcalBusyRef = (0, import_react.useRef)(false);
     const gcalAgainRef = (0, import_react.useRef)(false);
     const [gcalUi, setGcalUi] = (0, import_react.useState)({ busy: false, err: "", info: "", tokenAt: 0, bannerHidden: false });
+    const [successes, setSuccesses] = (0, import_react.useState)({});
+    const [successesLoaded, setSuccessesLoaded] = (0, import_react.useState)(false);
+    const [succDraft, setSuccDraft] = (0, import_react.useState)(null);
+    const [showJournal, setShowJournal] = (0, import_react.useState)(false);
+    const [journalQuery, setJournalQuery] = (0, import_react.useState)("");
+    const [journalDay, setJournalDay] = (0, import_react.useState)("");
+    (0, import_react.useEffect)(() => {
+      if (!ready) return;
+      (() => __async(null, null, function* () {
+        try {
+          const r = yield window.storage.get("successes", false);
+          if (r && r.value) setSuccesses(JSON.parse(r.value));
+        } catch (e) {
+        }
+        setSuccessesLoaded(true);
+      }))();
+    }, [ready]);
+    const saveSuccesses = (next) => {
+      setSuccesses(next);
+      try {
+        window.storage.set("successes", JSON.stringify(next), false);
+      } catch (e) {
+        setStorageWarning(true);
+      }
+    };
     (0, import_react.useEffect)(() => {
       if (!ready) return;
       (() => __async(null, null, function* () {
@@ -14441,7 +14468,11 @@ ${stamp}
     const labelInputs = (done, setDone, missed, setMissed) => /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, { key: "lbl" }, /* @__PURE__ */ import_react.default.createElement("input", { className: "timeline-habit-add-input", value: missed, onChange: (e) => setMissed(e.target.value), placeholder: "Wort zur roten Zahl, z.B. Nicht gelesen (optional)" }), /* @__PURE__ */ import_react.default.createElement("input", { className: "timeline-habit-add-input", value: done, onChange: (e) => setDone(e.target.value), placeholder: "Wort zur gr\xFCnen Zahl, z.B. Gelesen (optional)" }));
     const renderHabitLabels = () => labelInputs(editHabitLabelDone, setEditHabitLabelDone, editHabitLabelMissed, setEditHabitLabelMissed);
     const renderNewHabitLabels = () => labelInputs(timelineNewHabitLabelDone, setTimelineNewHabitLabelDone, timelineNewHabitLabelMissed, setTimelineNewHabitLabelMissed);
-    const renderHabitDays = () => renderDaysChips(editHabitDays, setEditHabitDays);
+    const renderHabitDays = () => {
+      const cur = appState.habitTemplate.find((h) => h.id === editingHabitId);
+      const locked = !!(cur && isHabitLocked(cur));
+      return import_react.default.createElement(import_react.default.Fragment, { key: "hdv" }, renderDaysChips(editHabitDays, setEditHabitDays), locked ? null : renderVacOpt(editHabitVac, setEditHabitVac));
+    };
     const renderVacation = () => {
       const H = import_react.default.createElement;
       if (!pvData) return null;
@@ -14801,6 +14832,107 @@ ${stamp}
         }, "Ja, freischalten") }, "\u{1F513} Rote Termine heute l\xF6schbar machen (1\xD7 im Monat)")
       );
     };
+    const renderVacOpt = (val, set) => import_react.default.createElement("label", { key: "vacopt", style: { display: "flex", gap: 8, alignItems: "center", fontSize: 13, margin: "4px 0" } }, import_react.default.createElement("input", { type: "checkbox", checked: !!val, onChange: (ev) => set(ev.target.checked) }), "🌴 Läuft auch im Urlaub weiter");
+    const succCount = (arr) => (arr || []).filter((x) => (x || "").trim()).length;
+    const succPad = (arr) => {
+      const a = (arr || []).slice();
+      while (a.length < 5) a.push("");
+      return a;
+    };
+    const renderSuccessForm = (yKey) => {
+      const H = import_react.default.createElement;
+      const f = succDraft || { day: yKey, items: succPad([]), manual: false };
+      const items = f.items;
+      const n = succCount(items);
+      const ok = n >= 5;
+      const setItems = (arr) => setSuccDraft(__spreadProps(__spreadValues({}, f), { items: arr }));
+      const isY = f.day === yKey;
+      const save = () => {
+        if (!ok) return;
+        const clean = items.map((x) => x.trim()).filter(Boolean);
+        saveSuccesses(__spreadProps(__spreadValues({}, successes), { [f.day]: clean }));
+        setSuccDraft(null);
+        showNotice("📓 " + clean.length + " Erfolge im Journal gespeichert ✓");
+      };
+      return H(
+        import_react.default.Fragment,
+        { key: "succform" },
+        H("div", { className: "excuse-blocker", style: { zIndex: f.manual ? 1001 : 993 } }),
+        H(
+          "div",
+          { className: "delete-confirm", style: { zIndex: f.manual ? 1002 : 994, textAlign: "left", width: "min(420px, calc(100vw - 28px))" } },
+          H("div", { className: "delete-confirm-text", style: { fontWeight: 800, fontSize: 18 } }, "🏆 " + (isY ? "Deine Erfolge von gestern" : "Erfolge")),
+          H("div", { className: "settings-note", style: { margin: 0, fontWeight: 700 } }, formatLongDate(f.day)),
+          H("div", { className: "settings-note", style: { margin: 0 } }, "Schreib mindestens 5 Dinge auf, die dir gelungen sind — groß oder klein. Sie landen in deinem Erfolgsjournal."),
+          H("div", { className: "settings-note", style: { margin: 0, fontWeight: 800, color: "var(--amber)" } }, "Verhalte dich wie die Person, die ihre Ziele bereits erreicht hat."),
+          H("div", { className: "settings-note", style: { margin: 0, fontWeight: 800, color: "var(--amber)" } }, "Stell dir vor, wie du diese Sachen bereits erreicht hast."),
+          items.map((x, i) => H("input", { key: i, className: "goal-reward-input", style: { width: "100%", boxSizing: "border-box" }, value: x, placeholder: i + 1 + ". Was ist dir gelungen?", onChange: (ev) => setItems(items.map((y, j) => j === i ? ev.target.value : y)) })),
+          H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setItems([...items, ""]) }, "＋ Weiteren Erfolg"),
+          H("div", { className: "settings-note", style: { margin: 0, fontWeight: 700, color: ok ? "#2FBF5B" : void 0 } }, n + " / 5 (mindestens)"),
+          H("button", { className: "delete-confirm-btn", style: ok ? { background: "#2FBF5B", color: "#fff" } : { opacity: 0.45 }, disabled: !ok, onClick: save }, "Ins Erfolgsjournal speichern"),
+          f.manual ? H("button", { className: "delete-confirm-btn cancel", onClick: () => setSuccDraft(null) }, "Abbrechen") : H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setShowJournal(true) }, "📓 Erfolgsjournal ansehen")
+        )
+      );
+    };
+    const renderJournal = (yKey) => {
+      const H = import_react.default.createElement;
+      const days = Object.keys(successes).filter((d) => succCount(successes[d]) > 0).sort().reverse();
+      const q = journalQuery.trim().toLowerCase();
+      const shown = q ? days.filter((d) => successes[d].some((x) => x.toLowerCase().includes(q)) || formatLongDate(d).toLowerCase().includes(q)) : days;
+      const total = days.reduce((sum, d) => sum + succCount(successes[d]), 0);
+      const pick = journalDay || yKey;
+      return H(
+        import_react.default.Fragment,
+        { key: "journal" },
+        H("div", { className: "excuse-blocker", style: { zIndex: 999 }, onClick: () => setShowJournal(false) }),
+        H(
+          "div",
+          { className: "delete-confirm", style: { zIndex: 1e3, textAlign: "left", width: "min(440px, calc(100vw - 28px))", maxHeight: "88dvh" } },
+          H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, H("div", { className: "delete-confirm-text", style: { fontWeight: 800, fontSize: 18 } }, "📓 Erfolgsjournal"), H("button", { className: "habit-remove", "aria-label": "Journal schließen", onClick: () => setShowJournal(false) }, "×")),
+          H("div", { className: "settings-note", style: { margin: 0 } }, total + " Erfolge an " + days.length + (days.length === 1 ? " Tag" : " Tagen")),
+          H("div", { className: "settings-note", style: { margin: 0, fontWeight: 800, color: "var(--amber)" } }, "Verhalte dich wie die Person, die ihre Ziele bereits erreicht hat. Stell dir vor, wie du diese Sachen bereits erreicht hast."),
+          H("input", { className: "goal-reward-input", style: { width: "100%", boxSizing: "border-box" }, value: journalQuery, placeholder: "🔎 Im Journal suchen …", onChange: (ev) => setJournalQuery(ev.target.value) }),
+          H(
+            "div",
+            { style: { display: "flex", gap: 8, alignItems: "center" } },
+            H("input", { type: "date", value: pick, max: todayKey, onChange: (ev) => setJournalDay(ev.target.value), style: { flex: 1 } }),
+            H("button", { className: "delete-confirm-btn", style: { flex: 1 }, onClick: () => {
+              if (!pick) return;
+              setSuccDraft({ day: pick, items: succPad(successes[pick]), manual: true });
+            } }, successes[pick] ? "Tag bearbeiten" : "Tag eintragen")
+          ),
+          shown.length === 0 ? H("div", { className: "settings-note" }, days.length ? "Nichts gefunden." : "Noch keine Einträge. Hier erscheinen deine Erfolge, sobald du sie aufgeschrieben hast.") : null,
+          shown.map((d) => H(
+            "div",
+            { key: d, className: "nudge-item" },
+            H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } }, H("b", null, formatLongDate(d)), H("button", { className: "tiny-archive-link", "aria-label": "Tag bearbeiten", onClick: () => setSuccDraft({ day: d, items: succPad(successes[d]), manual: true }) }, "✎")),
+            successes[d].filter((x) => (x || "").trim()).map((x, i) => H("div", { key: i, style: { fontSize: 14, margin: "3px 0" } }, "• " + x))
+          ))
+        )
+      );
+    };
+    const renderSuccessModals = () => {
+      const yKey = shiftDays(todayKey, -1);
+      const hasOld = Object.keys(daysData).some((k) => k < todayKey);
+      const forced = successesLoaded && ready && phase === "dashboard" && !!appState.onboardingDone && !(tourStep >= 0 && tourStep < TOUR_STEPS.length) && !missedForced && hasOld && succCount(successes[yKey]) < 5;
+      return import_react.default.createElement(import_react.default.Fragment, null, showJournal ? renderJournal(yKey) : null, succDraft || forced ? renderSuccessForm(yKey) : null);
+    };
+    const renderSuccessCard = () => {
+      const H = import_react.default.createElement;
+      const days = Object.keys(successes).filter((d) => succCount(successes[d]) > 0);
+      const total = days.reduce((sum, d) => sum + succCount(successes[d]), 0);
+      return H(
+        "div",
+        { key: "succcard", className: "pause-card", onClick: (ev) => ev.stopPropagation(), style: { display: "flex", flexDirection: "column", gap: 6, margin: "10px 0" } },
+        H("div", { className: "reflect-label", style: { marginTop: 4 } }, "📓 Erfolgsjournal"),
+        H("div", { className: "settings-note", style: { margin: 0 } }, "Jeden Tag beim Öffnen schreibst du mindestens 5 Erfolge vom Vortag auf. Hier kannst du sie jederzeit nachlesen."),
+        H("div", { className: "biz-summary-row" }, H("span", null, "Bisher"), H("strong", null, total + " Erfolge an " + days.length + (days.length === 1 ? " Tag" : " Tagen"))),
+        H("button", { className: "train-btn primary", style: { marginLeft: 0 }, onClick: () => {
+          setShowSettings(false);
+          setShowJournal(true);
+        } }, "Erfolgsjournal öffnen")
+      );
+    };
     const renderPauseCard = () => {
       const H = import_react.default.createElement;
       const list = (appState.pauseDays || []).slice().sort((p, q) => p.from.localeCompare(q.from));
@@ -14826,7 +14958,7 @@ ${stamp}
         "div",
         { key: "pause", className: "pause-card", onClick: (ev) => ev.stopPropagation(), style: { display: "flex", flexDirection: "column", gap: 6, margin: "6px 0" } },
         H("div", { className: "reflect-label", style: { marginTop: 4 } }, "\u{1F334} Urlaubstage — hier z\xE4hlt nichts"),
-        H("div", { className: "settings-note", style: { margin: 0 } }, "An diesen Tagen z\xE4hlen Habits/KPIs nicht (kein ✗, kein Vorwurf am n\xE4chsten Tag), und gesperrte Serientermine fallen aus. Nur ab heute eintragbar."),
+        H("div", { className: "settings-note", style: { margin: 0 } }, "An diesen Tagen z\xE4hlen Habits/KPIs nicht (kein ✗, kein Vorwurf am n\xE4chsten Tag), und gesperrte Serientermine fallen aus. Habits mit „🌴 Läuft auch im Urlaub weiter“ laufen ganz normal weiter — rote (gesperrte) Habits pausieren immer. Nur ab heute eintragbar."),
         H("div", { className: "add-appt" }, H("div", { className: "add-appt-row" }, H("label", { style: { display: "flex", flexDirection: "column", gap: 2, flex: 1, fontSize: 11 } }, "Von", H("input", { type: "date", value: pauseDraft.from, min: todayKey, onChange: (ev) => setPauseDraft({ from: ev.target.value, to: pauseDraft.to && pauseDraft.to >= ev.target.value ? pauseDraft.to : ev.target.value }) })), H("label", { style: { display: "flex", flexDirection: "column", gap: 2, flex: 1, fontSize: 11 } }, "Bis", H("input", { type: "date", value: pauseDraft.to, min: pauseDraft.from || todayKey, onChange: (ev) => setPauseDraft({ ...pauseDraft, to: ev.target.value }) }))), H("button", { onClick: add }, "Urlaubstage eintragen")),
         list.map((r) => H("div", { key: r.id, className: "biz-entry-row" }, H("span", { className: "biz-entry-text" }, "\u{1F334} " + fmtDE(r.from).slice(0, 6) + (r.to !== r.from ? " – " + fmtDE(r.to).slice(0, 6) : "") + (r.to < todayKey ? "  (vorbei)" : "")), H("button", { className: "habit-remove", onClick: () => askConfirm("Diese Urlaubstage wirklich l\xF6schen?", () => saveAppState(__spreadProps(__spreadValues({}, appState), { pauseDays: (appState.pauseDays || []).filter((y) => y.id !== r.id) }))), "aria-label": "Urlaubstage entfernen" }, "\xD7")))
       );
@@ -15770,6 +15902,7 @@ ${stamp}
       setEditHabitLock(false);
       setEditHabitDays(h.days || []);
       setEditHabitColor(h.lockColor || "");
+      setEditHabitVac(!!h.vacation);
       setEditHabitLabelDone(h.labelDone || "");
       setEditHabitLabelMissed(h.labelMissed || "");
       setEditHabitLockReason(h.lockReason || "");
@@ -15788,7 +15921,7 @@ ${stamp}
       const commit = () => {
         saveAppState(__spreadProps(__spreadValues({}, appState), {
           habitTemplate: appState.habitTemplate.map(
-            (h) => h.id === editingHabitId ? __spreadProps(__spreadValues(__spreadValues({}, h), { name: editHabitName.trim(), trigger: editHabitTrigger.trim(), link: editHabitLink.trim(), ziel: editHabitZiel.trim(), days: editHabitDays, labelDone: editHabitLabelDone.trim(), labelMissed: editHabitLabelMissed.trim() }), editHabitLock ? { lockedUntil: lockUntil, lockReason: editHabitLockReason.trim() } : {}) : h
+            (h) => h.id === editingHabitId ? __spreadProps(__spreadValues(__spreadValues({}, h), { name: editHabitName.trim(), trigger: editHabitTrigger.trim(), link: editHabitLink.trim(), ziel: editHabitZiel.trim(), days: editHabitDays, labelDone: editHabitLabelDone.trim(), labelMissed: editHabitLabelMissed.trim(), vacation: editHabitLock ? false : editHabitVac }), editHabitLock ? { lockedUntil: lockUntil, lockReason: editHabitLockReason.trim() } : {}) : h
           )
         }));
         setEditingHabitId(null);
@@ -15860,7 +15993,7 @@ ${stamp}
       return list.some((r) => dayKey >= r.from && dayKey <= r.to);
     }
     function habitOnDay(h, dayKey) {
-      if (isPauseDay(dayKey)) return false;
+      if (isPauseDay(dayKey) && !(h.vacation && !isHabitLocked(h))) return false;
       return !h.days || h.days.length === 0 || h.days.includes(dowOf(dayKey));
     }
     function habitStats(h) {
@@ -15881,7 +16014,7 @@ ${stamp}
       return { done, missed };
     }
     function addTimelineHabit() {
-      const habit = { id: `h${Date.now()}${randInt(10, 99)}`, name: timelineNewHabitName.trim(), trigger: timelineNewHabitWhy.trim(), link: timelineNewHabitLink.trim(), ziel: timelineNewHabitZiel.trim(), days: timelineNewHabitDays, startDate: todayKey, labelDone: timelineNewHabitLabelDone.trim(), labelMissed: timelineNewHabitLabelMissed.trim() };
+      const habit = { id: `h${Date.now()}${randInt(10, 99)}`, name: timelineNewHabitName.trim(), trigger: timelineNewHabitWhy.trim(), link: timelineNewHabitLink.trim(), ziel: timelineNewHabitZiel.trim(), days: timelineNewHabitDays, startDate: todayKey, labelDone: timelineNewHabitLabelDone.trim(), labelMissed: timelineNewHabitLabelMissed.trim(), vacation: timelineNewHabitLock ? false : timelineNewHabitVac };
       if (timelineNewHabitLock) {
         const until = addDaysKey(todayKey, 31);
         const locked = __spreadProps(__spreadValues({}, habit), { lockedUntil: until, lockReason: timelineNewHabitLockReason.trim() });
@@ -18031,7 +18164,7 @@ ${stamp}
     } }, savedFlash === "off" ? "\u2713 Wecker ausgeschaltet" : "Wecker jetzt ausschalten"), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 10 } }, "Verlassen der App beim Wecker erschweren"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.blockExit !== false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { blockExit: true })) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.blockExit === false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { blockExit: false })) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2 } }, "Bei \u201eAn\u201c fragt der Browser nach, wenn du die Seite w\xE4hrend des Weckers schlie\xDFen willst, und der Wecker klingelt beim Zur\xFCckkommen sofort weiter. Ein echtes Sperren des Handys kann eine Website technisch nicht \u2014 der Startbildschirm-Knopf bleibt immer erreichbar."), alarmModeDraft === "text" && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Pflichttext zum Abschreiben (Ziele, Affirmationen, ein Leitsatz)"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "settings-textarea" + (savedFlash === "text" ? " saved" : ""), value: sentencesDraft, onChange: (e) => setSentencesDraft(e.target.value), rows: 5 }), /* @__PURE__ */ import_react.default.createElement("button", { className: "save-btn" + (savedFlash === "text" ? " saved" : ""), onClick: () => {
         updateSentences();
         flashSaved("text");
-      } }, savedFlash === "text" ? "\u2713 Text gespeichert" : "Text speichern")), alarmModeDraft !== "none" && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Eigener Wecker-Sound"), customAudioName ? /* @__PURE__ */ import_react.default.createElement("div", { className: "audio-current" }, "\u2713 ", customAudioName) : /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Standard: eigens komponiertes motivierendes Wecker-Riff (in der App erzeugt). Eigene MP3 hochladen \u2014 sie bleibt dauerhaft gespeichert und steht beim n\xE4chsten Start wieder bereit. Spotify-Songs lassen sich technisch nicht einbinden, daf\xFCr br\xE4uchte es einen echten Server + Spotify-Premium-Login."), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Eigener Sound (Musik von deinem Ger\xE4t):")), /* @__PURE__ */ import_react.default.createElement("div", { className: "audio-file-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "file", accept: "audio/*", onChange: handleCustomAudioSelect }), customAudioName && /* @__PURE__ */ import_react.default.createElement("button", { className: "audio-clear-btn", onClick: clearCustomAudio }, "Entfernen")), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: triggerTestAlarm, style: { marginTop: 8 } }, "Wecker jetzt testen"))), showSettings && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-pop" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", onClick: () => setShowSettings(false), "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("label", null, "Sounds"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.soundsEnabled ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { soundsEnabled: true })) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.soundsEnabled ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { soundsEnabled: false })) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Gilt f\xFCr Erfolgs-/Jubel-/Klick-T\xF6ne. Der Wecker selbst klingelt immer, unabh\xE4ngig davon."), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Hintergrund"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.theme === "dark" ? " active" : ""), onClick: () => setTheme("dark") }, "Schwarz"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn light" + (appState.theme === "light" ? " active" : ""), onClick: () => setTheme("light") }, "Wei\xDF")), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap", marginTop: 6 } }, (appState.theme === "light" ? [["creme", "Creme"], ["weiss", "Tiefwei\xDF"], ["hellgrau", "Hellgrau"], ["sand", "Sand"]] : [["schwarz", "Tiefschwarz"], ["warm", "Warmbraun"], ["grau", "Anthrazit"], ["marine", "Marine"], ["wald", "Waldgr\xFCn"]]).map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz")) === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { bgChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Farbton"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["amber", "Amber"], ["blau", "Blau"], ["gruen", "Gr\xFCn"], ["lila", "Lila"], ["rot", "Rot"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.accentChoice || "amber") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { accentChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Schriftart"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["elegant", "Elegant"], ["modern", "Modern"], ["rund", "Rund"], ["klassisch", "Klassisch"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.fontChoice || "elegant") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { fontChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Darstellung"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.plainMode ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { plainMode: false })) }, "Gestaltet"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.plainMode ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { plainMode: true })) }, "Schlicht")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Schlicht: normale Schrift, kaum Farbe, minimales Design \u2014 \xFCberschreibt Schriftart und Farbton."), renderPauseCard(), renderRedUnlockCard(), renderGcalCard(), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: () => {
+      } }, savedFlash === "text" ? "\u2713 Text gespeichert" : "Text speichern")), alarmModeDraft !== "none" && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Eigener Wecker-Sound"), customAudioName ? /* @__PURE__ */ import_react.default.createElement("div", { className: "audio-current" }, "\u2713 ", customAudioName) : /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Standard: eigens komponiertes motivierendes Wecker-Riff (in der App erzeugt). Eigene MP3 hochladen \u2014 sie bleibt dauerhaft gespeichert und steht beim n\xE4chsten Start wieder bereit. Spotify-Songs lassen sich technisch nicht einbinden, daf\xFCr br\xE4uchte es einen echten Server + Spotify-Premium-Login."), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Eigener Sound (Musik von deinem Ger\xE4t):")), /* @__PURE__ */ import_react.default.createElement("div", { className: "audio-file-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "file", accept: "audio/*", onChange: handleCustomAudioSelect }), customAudioName && /* @__PURE__ */ import_react.default.createElement("button", { className: "audio-clear-btn", onClick: clearCustomAudio }, "Entfernen")), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: triggerTestAlarm, style: { marginTop: 8 } }, "Wecker jetzt testen"))), showSettings && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-pop" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", onClick: () => setShowSettings(false), "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("label", null, "Sounds"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.soundsEnabled ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { soundsEnabled: true })) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.soundsEnabled ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { soundsEnabled: false })) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Gilt f\xFCr Erfolgs-/Jubel-/Klick-T\xF6ne. Der Wecker selbst klingelt immer, unabh\xE4ngig davon."), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Hintergrund"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.theme === "dark" ? " active" : ""), onClick: () => setTheme("dark") }, "Schwarz"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn light" + (appState.theme === "light" ? " active" : ""), onClick: () => setTheme("light") }, "Wei\xDF")), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap", marginTop: 6 } }, (appState.theme === "light" ? [["creme", "Creme"], ["weiss", "Tiefwei\xDF"], ["hellgrau", "Hellgrau"], ["sand", "Sand"]] : [["schwarz", "Tiefschwarz"], ["warm", "Warmbraun"], ["grau", "Anthrazit"], ["marine", "Marine"], ["wald", "Waldgr\xFCn"]]).map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz")) === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { bgChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Farbton"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["amber", "Amber"], ["blau", "Blau"], ["gruen", "Gr\xFCn"], ["lila", "Lila"], ["rot", "Rot"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.accentChoice || "amber") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { accentChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Schriftart"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["elegant", "Elegant"], ["modern", "Modern"], ["rund", "Rund"], ["klassisch", "Klassisch"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.fontChoice || "elegant") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { fontChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Darstellung"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.plainMode ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { plainMode: false })) }, "Gestaltet"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.plainMode ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { plainMode: true })) }, "Schlicht")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Schlicht: normale Schrift, kaum Farbe, minimales Design \u2014 \xFCberschreibt Schriftart und Farbton."), renderPauseCard(), renderRedUnlockCard(), renderSuccessCard(), renderGcalCard(), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: () => {
       setShowSettings(false);
       setTourPaused(false);
       setActiveTab(TOUR_STEPS[0].tab);
@@ -18538,6 +18671,7 @@ ${stamp}
         setTimelineNewHabitLink("");
         setTimelineNewHabitZiel("");
               setTimelineNewHabitDays([]);
+              setTimelineNewHabitVac(false);
               setTimelineNewHabitLock(false);
               setTimelineNewHabitLabelDone("");
               setTimelineNewHabitLabelMissed("");
@@ -18581,6 +18715,7 @@ ${stamp}
               setTimelineNewHabitLink("");
               setTimelineNewHabitZiel("");
               setTimelineNewHabitDays([]);
+              setTimelineNewHabitVac(false);
               setTimelineNewHabitLock(false);
               setTimelineNewHabitLabelDone("");
               setTimelineNewHabitLabelMissed("");
@@ -18590,7 +18725,7 @@ ${stamp}
           },
           placeholder: "Link (optional): z.B. Bibel-Seite"
         }
-      ), renderNewHabitLabels(), renderDaysChips(timelineNewHabitDays, setTimelineNewHabitDays), renderNewHabitLock(), /* @__PURE__ */ import_react.default.createElement(
+      ), renderNewHabitLabels(), renderDaysChips(timelineNewHabitDays, setTimelineNewHabitDays), timelineNewHabitLock ? null : renderVacOpt(timelineNewHabitVac, setTimelineNewHabitVac), renderNewHabitLock(), /* @__PURE__ */ import_react.default.createElement(
         "button",
         {
           className: "timeline-habit-add-btn",
@@ -18602,6 +18737,7 @@ ${stamp}
               setTimelineNewHabitLink("");
               setTimelineNewHabitZiel("");
               setTimelineNewHabitDays([]);
+              setTimelineNewHabitVac(false);
               setTimelineNewHabitLock(false);
               setTimelineNewHabitLabelDone("");
               setTimelineNewHabitLabelMissed("");
@@ -18933,7 +19069,7 @@ ${stamp}
       const fn = seriesChoice.onAll;
       setSeriesChoice(null);
       fn();
-    } }, "Alle Termine der Serie"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setSeriesChoice(null) }, "Abbrechen")), lockInfo && renderLockInfoBox(), missedForced && (() => {
+    } }, "Alle Termine der Serie"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setSeriesChoice(null) }, "Abbrechen")), lockInfo && renderLockInfoBox(), renderSuccessModals(), missedForced && (() => {
       const words = excuseDraft.trim().split(/\s+/).filter(Boolean).length;
       const ok = words >= 10;
       const prev = excuseLog.length ? excuseLog[excuseLog.length - 1] : null;
