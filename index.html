@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 120 \u2014 15.12.2026";
+  var APP_BUILD = "Aufbau 121 \u2014 15.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13260,6 +13260,38 @@ try {
     const [objDraft, setObjDraft] = (0, import_react.useState)({ id: "", channel: "phone", text: "", customer: "", answer: "", status: "", day: "" });
     const [objFilter, setObjFilter] = (0, import_react.useState)("all");
     const [objQuery, setObjQuery] = (0, import_react.useState)("");
+    const [pop, setPop] = (0, import_react.useState)(null);
+    const [leadWiz, setLeadWiz] = (0, import_react.useState)(null);
+    const [subView, setSubView] = (0, import_react.useState)({ einwaende: null, todos: null, fragen: null, reflexion: null });
+    const [schedTodo, setSchedTodo] = (0, import_react.useState)(null);
+    const [questions, setQuestions] = (0, import_react.useState)([]);
+    const [qDraft, setQDraft] = (0, import_react.useState)({ id: "", text: "", customer: "" });
+    const [qAnswerId, setQAnswerId] = (0, import_react.useState)("");
+    const [qAnswerText, setQAnswerText] = (0, import_react.useState)("");
+    const [qShowDone, setQShowDone] = (0, import_react.useState)(false);
+    const [todoDraft, setTodoDraft] = (0, import_react.useState)({ text: "", duration: "" });
+    const [moveTodoId, setMoveTodoId] = (0, import_react.useState)("");
+    const [clStep, setClStep] = (0, import_react.useState)("");
+    const [clCur, setClCur] = (0, import_react.useState)({ text: "", answer: "" });
+    const [clDraft, setClDraft] = (0, import_react.useState)({ id: "", customer: "", text: "", lost: "", couldWin: "", day: "", objs: [] });
+    (0, import_react.useEffect)(() => {
+      if (!ready) return;
+      (() => __async(null, null, function* () {
+        try {
+          const r = yield window.storage.get("questions", false);
+          if (r && r.value) setQuestions(JSON.parse(r.value));
+        } catch (e) {
+        }
+      }))();
+    }, [ready]);
+    const saveQuestions = (next) => {
+      setQuestions(next);
+      try {
+        window.storage.set("questions", JSON.stringify(next), false);
+      } catch (e) {
+        setStorageWarning(true);
+      }
+    };
     const [showLauncher, setShowLauncher] = (0, import_react.useState)(true);
     (0, import_react.useEffect)(() => {
       if (!ready) return;
@@ -13361,7 +13393,7 @@ try {
       { tab: "daily", icon: "\u{1F551}", title: "Dein erster Termin", body: "Ein Tipp auf eine Uhrzeit in der Zeitleiste gen\u00fcgt, dann f\u00fchrt dich die App durch Start, Name, Ende und Wiederholung. Du kannst auch nur hineinschauen und wieder abbrechen \u2014 das reicht f\u00fcr diesen Schritt.", action: "Termin eintragen", target: "termine", view: "timeline", back: "Zur\u00fcck zur Zeitleiste", check: "appt" },
       { tab: "todos", intro: true, icon: "\u2705", title: "N\u00e4chste Seite: To-Dos", body: "Hier landet alles, was erledigt werden muss \u2014 auf Wunsch in mehreren Listen." },
       { tab: "todos", icon: "\u270F\uFE0F", title: "Dein erstes To-Do", body: "Ein To-Do ist einfach eine Aufgabe: Du schreibst hin, was zu tun ist. Wie wichtig sie ist, wie lange sie dauert und bis wann sie fertig sein soll, kannst du dazuschreiben \u2014 musst du aber nicht. Mit \u201eEinplanen\u201c wandert die Aufgabe als Termin in deinen Kalender.", action: "To-Do anlegen", check: "todo" },
-      { tab: "notizen", intro: true, icon: "\u{1F4DD}", title: "Letzte Seite: Notizen", body: "Platz f\u00fcr Gedanken, Ideen und alles zum Nachlesen. Oben siehst du das Cover deines Buches, darunter die Seite zum Schreiben." },
+      { tab: "notizen", intro: true, icon: "\u{1F4DD}", title: "Letzte Seite: Aufschreiben", body: "Platz f\u00fcr Gedanken, Ideen und alles zum Nachlesen. Oben siehst du das Cover deines Buches, darunter die Seite zum Schreiben." },
       { tab: "notizen", icon: "\u{1F4D3}", title: "Deine erste Notiz", body: "Schreibe etwas auf die Seite \u2014 ganz gleich, was. \u00dcber die Suche oben findest du sp\u00e4ter jedes Wort wieder.", action: "Notiz schreiben", target: "notizen", back: "Zur\u00fcck zum Notizbuch", check: "note" },
       { tab: "notizen", icon: "\u{1F449}", title: "Seiten bl\u00e4ttern", body: "Wische unten auf der beschriebenen Seite nach links \u2014 so bl\u00e4tterst du zur n\u00e4chsten Seite, wie in einem echten Buch. Nach rechts geht es zur\u00fcck. Bist du auf der letzten Seite, bringt dich derselbe Wisch ins n\u00e4chste Buch. F\u00fcr diesen Schritt z\u00e4hlt nur das Wischen, nicht die Pfeile.", action: "Bl\u00e4ttern ausprobieren", target: "notizen", back: "Zur\u00fcck zum Notizbuch", check: "flip" },
       { tab: "notizen", icon: "\u{1F4DA}", title: "Buch wechseln", body: "Ganz oben steht das Cover. Wische dar\u00fcber nach links oder rechts, um zum n\u00e4chsten Buch zu kommen \u2014 oder tippe es an und w\u00e4hle aus. \u00dcber \u201e+ Neues Buch\u201c legst du eines an, etwa ein Tagebuch.", action: "Buch wechseln", back: "Zur\u00fcck zum Cover", check: "book" },
@@ -14273,18 +14305,35 @@ ${stamp}
         const k2 = kgOf(x);
         if (a2.length > 1) setEx(x.id, { setReps: a2.slice(0, -1), setKg: k2.slice(0, -1) });
       };
-      const logEx = (x) => {
-        saveTraining({ ...tl, log: { ...log, [todayKey]: { ...today, [x.id]: { setReps: srOf(x), setKg: kgOf(x), kg: kgOf(x)[0] || "" } } } });
-        playSuccessChime();
-        buzz(22);
-        startRest(x);
-      };
       const prevOf = (x) => {
         for (let i = trainedDays.length - 1; i >= 0; i--) {
           const d = trainedDays[i];
           if (d < todayKey && log[d][x.id]) return { day: d, e: log[d][x.id] };
         }
         return null;
+      };
+      const maxKgOf = (e) => kgOf(e).reduce((m, v) => Math.max(m, kgNum(v)), 0);
+      const totalRepsOf = (e) => srOf(e).reduce((t, r) => t + (Number(r) || 0), 0);
+      const isImprovement = (cur, prev) => {
+        const ck = maxKgOf(cur);
+        const pk = maxKgOf(prev);
+        if (ck > pk) return "kg";
+        if (ck === pk && totalRepsOf(cur) > totalRepsOf(prev)) return "reps";
+        return "";
+      };
+      const logEx = (x) => {
+        const entry = { setReps: srOf(x), setKg: kgOf(x), kg: kgOf(x)[0] || "" };
+        const pv = prevOf(x);
+        const kind = pv ? isImprovement(entry, pv.e) : "";
+        const already = today[x.id] ? isImprovement(entry, today[x.id]) === "" : false;
+        saveTraining({ ...tl, log: { ...log, [todayKey]: { ...today, [x.id]: entry } } });
+        if (kind && !already) {
+          playCelebrationSound();
+          celebrate("\u{1F4AA}", "Gesteigert!", kind === "kg" ? x.name + ": " + maxKgOf(entry) + " kg \u2014 mehr Gewicht als letztes Mal (" + maxKgOf(pv.e) + " kg). St\xE4rker als zuvor!" : x.name + ": mehr Wiederholungen als letztes Mal (" + totalRepsOf(entry) + " statt " + totalRepsOf(pv.e) + "). Weiter so!");
+          buzz([30, 40, 30]);
+        } else playSuccessChime();
+        buzz(22);
+        startRest(x);
       };
       const fmtE = (e) => {
         const r = srOf(e);
@@ -15014,128 +15063,694 @@ ${stamp}
         } }, "Erfolgsjournal öffnen")
       );
     };
-    const OBJ_CH = [{ k: "phone", icon: "📞", label: "Telefon" }, { k: "table", icon: "🪑", label: "Am Tisch" }, { k: "door", icon: "🚪", label: "An der Tür" }];
+    const copyToClip = (text) => {
+      const fallback = () => {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          showNotice(ok ? "Kopiert ✓" : "Kopieren nicht möglich.");
+        } catch (err) {
+          showNotice("Kopieren nicht möglich.");
+        }
+      };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showNotice("Kopiert ✓"), fallback);
+        else fallback();
+      } catch (err) {
+        fallback();
+      }
+    };
+    const NL = String.fromCharCode(10);
+    const tapNav = () => {
+      playPageSound();
+      buzz(6);
+    };
+    const stepFx = () => {
+      if (!appState.soundsEnabled) return;
+      mymTone({ freq: 293.66, dur: 0.12, gain: 0.04, ratio: 2, h: 0.04, attack: 0.006, cutoff: 1700, reverb: false });
+      buzz(6);
+    };
+    const okFx = (txt) => {
+      playApptDoneSound();
+      buzz([10, 36, 14]);
+      const pid = Math.random();
+      setPop({ id: pid, txt: txt || "" });
+      setTimeout(() => setPop((p2) => p2 && p2.id === pid ? null : p2), 1100);
+    };
+    const renderPop = () => pop ? import_react.default.createElement("div", { key: "pop" + pop.id, className: "pop-ok", "aria-hidden": "true" }, import_react.default.createElement("div", { className: "pop-ok-circle" }, "✓"), pop.txt ? import_react.default.createElement("div", { className: "pop-ok-txt" }, pop.txt) : null) : null;
+    const OBJ_CH = [{ k: "door", icon: "🚪", label: "An der Tür" }, { k: "phone", icon: "📞", label: "Telefon" }, { k: "table", icon: "🪑", label: "Am Tisch" }];
+    const isMenu = (a) => !subView[a] || a === "einwaende" && subView.einwaende === "tablemenu";
     const OBJ_ST = [["", "Offen"], ["solved", "✓ Gelöst"], ["lost", "✗ Verloren"]];
+    const QUADS = [
+      { k: "q1", icon: "🔥", label: "Sofort erledigen", sub: "Wichtig & dringend", color: "#FF5A4D", hint: "Mach es jetzt — oder heute noch." },
+      { k: "q2", icon: "📅", label: "Terminieren", sub: "Wichtig, nicht dringend", color: "#3FCF78", hint: "Plane feste Zeit dafür ein — tippe auf „Terminieren“." },
+      { k: "q3", icon: "🤝", label: "Delegieren", sub: "Dringend, nicht wichtig", color: "#F0B93A", hint: "Gib es ab — oder erledige es kurz nebenbei." },
+      { k: "q4", icon: "🗑️", label: "Streichen", sub: "Weder wichtig noch dringend", color: "#9C8B6B", hint: "Lass es weg oder schieb es auf später." }
+    ];
+    const AREAS = {
+      daily: { icon: "📅", label: "Kalender", sub: "Termine, Ziele & Habits" },
+      notizen: { icon: "📝", label: "Aufschreiben", sub: "Bücher & Ideen" },
+      training: { icon: "💪", label: "Training", sub: "Übungen & Fortschritt" },
+      todos: { icon: "✅", label: "To-Dos", sub: "Eisenhower-Matrix" },
+      einwaende: { icon: "🛡️", label: "Einwände", sub: "Tür · Telefon · Tisch · Fragen" },
+      fragen: { icon: "📋", label: "Aufmaß / Fragen", sub: "Aufmaß & offene Kundenfragen" },
+      reflexion: { icon: "🪞", label: "Reflexion", sub: "Anfang & Ende des Zyklus" },
+      business: { icon: "💼", label: "Business", sub: "Umsatz & Ziele" }
+    };
+    const areaInfo = (k) => AREAS[k] || AREAS.daily;
+    const SUB_AREAS = ["einwaende", "todos", "reflexion", "notizen"];
+    const SUB_HEAD = {
+      notizen: { eyebrow: "Aufschreiben", title: "Welches Buch?" },
+      einwaende: { eyebrow: "Einwände", title: "Wo war es?" },
+      tablemenu: { eyebrow: "Am Tisch", title: "Was steht an?" },
+      todos: { eyebrow: "To-Dos", title: "Eisenhower-Matrix" },
+      fragen: { eyebrow: "Aufmaß / Fragen", title: "Was brauchst du?" },
+      reflexion: { eyebrow: "Reflexion", title: "Welche Reflexion?" }
+    };
+    const openQCount = questions.filter((q) => !q.answered).length;
+    const closingList = objections.filter((o) => o.channel === "closing");
+    const unlearnedIn = (list) => list.reduce((n, o) => n + (o.channel === "closing" ? (o.objs || []).filter((x) => !x.learned).length : o.learned ? 0 : 1), 0);
+    const unlearnedCh = (ch) => unlearnedIn(objections.filter((o) => o.channel === ch));
+    const unlearnedAll = unlearnedIn(objections);
+    const missedWinCount = closingList.filter((o) => o.lost === "yes" && o.couldWin === "yes").length;
+    const quadCount = (k) => todos.filter((t) => !t.done && (t.quadrant || "inbox") === k).length;
+    const subTilesFor = (area) => {
+      if (area === "einwaende" && subView.einwaende === "tablemenu") return [{ k: "aufmass", icon: "📐", label: "Aufmaß", sub: "Kommt später" }, { k: "closing", icon: "🤝", label: "Abschlussgespräch", sub: closingList.length + " erfasst", badge: unlearnedCh("closing"), red: true, warn: missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" }];
+      if (area === "einwaende") return OBJ_CH.map((c) => ({ k: c.k, icon: c.icon, label: c.label, sub: c.k === "table" ? "Aufmaß · Abschlussgespräch" : objections.filter((o) => o.channel === c.k).length + " erfasst", badge: c.k === "table" ? unlearnedCh("table") + unlearnedCh("closing") : unlearnedCh(c.k), red: true, warn: c.k === "table" && missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" })).concat([{ k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + (openQCount === 1 ? " unbeantwortete Frage" : " unbeantwortete Fragen") : "Alles beantwortet", badge: openQCount, red: true }]);
+      if (area === "todos") return [...QUADS.map((q) => ({ k: q.k, icon: q.icon, label: q.label, sub: q.sub, badge: quadCount(q.k), color: q.color })), ...quadCount("inbox") > 0 ? [{ k: "inbox", icon: "📥", label: "Nicht eingeordnet", sub: "Noch sortieren", badge: quadCount("inbox"), color: "#BFAE8C" }] : []];
+      if (area === "notizen") return [...notebooks.map((nb) => ({ k: nb.id, icon: nb.icon || "📓", label: nb.name, sub: nb.id === activeNotebookId ? "Zuletzt geöffnet" : "Öffnen" })), { k: "__new", icon: "＋", label: "Neues Buch", sub: "Buch hinzufügen" }];
+      if (area === "fragen") return [{ k: "aufmass", icon: "📐", label: "Aufmaß", sub: "Kommt später" }, { k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + " unbeantwortet" : "Alles beantwortet", badge: openQCount, red: true }];
+      if (area === "reflexion") return [{ k: "anfang", icon: "✍️", label: "Anfangsreflexion", sub: "Wo stehe ich?", warn: showAnfangsPromptBanner ? "Noch nicht ausgefüllt" : "" }, { k: "abschluss", icon: "🏁", label: "Endreflexion", sub: "Jahresrückblick", warn: showYearEndBanner ? "Jetzt fällig" : "" }];
+      return [];
+    };
+    const goArea = (k, sub) => {
+      tapNav();
+      setActiveTab(k);
+      setSubView((v) => __spreadProps(__spreadValues({}, v), { [k]: sub || null }));
+      setShowLauncher(false);
+      try {
+        window.scrollTo(0, 0);
+      } catch (e) {
+      }
+    };
+    const pickSub = (area, k) => {
+      tapNav();
+      if (area === "notizen") {
+        if (k === "__new") {
+          setSubView((v) => __spreadProps(__spreadValues({}, v), { notizen: activeNotebookId }));
+          setAddingNotebook(true);
+        } else {
+          if (k !== activeNotebookId) setActiveNotebookId(k);
+          setNotesSearch("");
+          setSubView((v) => __spreadProps(__spreadValues({}, v), { notizen: k }));
+        }
+        try {
+          window.scrollTo(0, 0);
+        } catch (e) {
+        }
+        return;
+      }
+      setSubView((v) => __spreadProps(__spreadValues({}, v), { [area]: area === "einwaende" && k === "table" && v.einwaende !== "tablemenu" ? "tablemenu" : k }));
+      if (area === "reflexion") {
+        if (k === "anfang") openAnfangsReflexion();
+        else openAbschlussReflexion(false);
+        return;
+      }
+      try {
+        window.scrollTo(0, 0);
+      } catch (e) {
+      }
+    };
+    const renderAreaBack = (area) => import_react.default.createElement("button", { key: "back-" + area, className: "area-back", style: { order: -997 }, onClick: () => setSubView((v) => __spreadProps(__spreadValues({}, v), { [area]: area === "einwaende" && ["table", "closing", "aufmass"].includes(v.einwaende) ? "tablemenu" : null })) }, "‹ Andere Auswahl");
+    const startSchedFromTodo = (t) => {
+      tapNav();
+      setSchedTodo({ id: t.id, text: t.text, duration: t.duration || "", location: t.location || "" });
+      setCalView("timeline");
+      setActiveTab("daily");
+      setShowLauncher(false);
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        try {
+          const el = document.querySelector(".timeline-row");
+          if (el && el.scrollIntoView) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+            clearInterval(timer);
+          }
+        } catch (e) {
+        }
+        if (tries > 30) clearInterval(timer);
+      }, 100);
+    };
     const renderObjections = () => {
       const H = import_react.default.createElement;
+      const ch = subView.einwaende;
+      const cdef = OBJ_CH.find((x) => x.k === ch);
+      if (!cdef) return null;
       const d = objDraft;
       const canSave = d.text.trim().length > 0;
-      const chOf = (k) => OBJ_CH.find((c) => c.k === k) || OBJ_CH[0];
-      const resetDraft = () => setObjDraft({ id: "", channel: d.channel, text: "", customer: "", answer: "", status: "", day: "" });
+      const resetDraft = () => setObjDraft({ id: "", channel: ch, text: "", customer: "", answer: "", status: "", day: "" });
       const save = () => {
         if (!canSave) return;
         const now = new Date();
         const old = d.id ? objections.find((o) => o.id === d.id) : null;
-        const entry = { id: d.id || newId("o"), channel: d.channel, text: d.text.trim(), customer: d.customer.trim(), answer: d.answer.trim(), status: d.status, day: d.day || todayKey, time: old ? old.time : pad(now.getHours()) + ":" + pad(now.getMinutes()) };
+        const entry = { id: d.id || newId("o"), channel: ch, text: d.text.trim(), customer: d.customer.trim(), answer: d.answer.trim(), status: d.status, learned: old ? !!old.learned : false, day: d.day || todayKey, time: old ? old.time : pad(now.getHours()) + ":" + pad(now.getMinutes()) };
         saveObjections(old ? objections.map((o) => o.id === d.id ? entry : o) : [entry, ...objections]);
         resetDraft();
-        showNotice("🛡️ Einwand gespeichert ✓");
-      };
-      const copyOne = (o) => {
-        const text = [chOf(o.channel).icon + " " + chOf(o.channel).label + " · " + fmtDE(o.day) + " " + o.time, o.customer ? "Kunde: " + o.customer : "", "Einwand: " + o.text, o.answer ? "Meine Antwort: " + o.answer : "", "Ergebnis: " + (OBJ_ST.find((x) => x[0] === (o.status || "")) || OBJ_ST[0])[1]].filter(Boolean).join("\n");
-        const fallback = () => {
-          try {
-            const ta = document.createElement("textarea");
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
-            const ok = document.execCommand("copy");
-            document.body.removeChild(ta);
-            showNotice(ok ? "Kopiert ✓" : "Kopieren nicht möglich.");
-          } catch (err) {
-            showNotice("Kopieren nicht möglich.");
-          }
-        };
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showNotice("Kopiert ✓"), fallback);
-          else fallback();
-        } catch (err) {
-          fallback();
-        }
+        okFx("Einwand gespeichert");
       };
       const q = objQuery.trim().toLowerCase();
-      const list = objections.filter((o) => (objFilter === "all" || o.channel === objFilter) && (!q || (o.text + " " + (o.customer || "") + " " + (o.answer || "")).toLowerCase().includes(q))).slice().sort((a, b) => (b.day + b.time).localeCompare(a.day + a.time));
-      const solved = objections.filter((o) => o.status === "solved").length;
-      const lost = objections.filter((o) => o.status === "lost").length;
+      const all = objections.filter((o) => o.channel === ch);
+      const list = all.filter((o) => !q || (o.text + " " + (o.customer || "") + " " + (o.answer || "")).toLowerCase().includes(q)).slice().sort((a, b) => (b.day + b.time).localeCompare(a.day + a.time));
+      const solved = all.filter((o) => o.status === "solved").length;
+      const lost = all.filter((o) => o.status === "lost").length;
+      const set = (patch) => setObjDraft(__spreadProps(__spreadValues({}, d), patch));
       return H(
         "div",
-        { key: "objections", className: "section", style: { display: "flex", flexDirection: "column", gap: 10 } },
-        H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "🛡️ Einwand-Eingeber"),
-        H("div", { className: "settings-note", style: { margin: 0 } }, "Halte fest, welche Einwände Kunden bringen — am Telefon, am Tisch oder an der Tür — und wie du reagiert hast."),
+        { key: "objections", className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
+        H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, cdef.icon + " Einwand " + cdef.label.toLowerCase().replace("am tisch", "am Tisch").replace("an der tür", "an der Tür")),
+        H("div", { className: "settings-note", style: { margin: 0 } }, "Was hat der Kunde gesagt — und was ist die richtige Antwort?"),
         H(
           "div",
-          { id: "obj-form", style: { display: "flex", flexDirection: "column", gap: 8, padding: 12, border: "1px solid var(--hairline)", borderRadius: 12 } },
-          H("div", { className: "train-chips" }, OBJ_CH.map((c) => H("button", { key: c.k, className: "train-chip" + (d.channel === c.k ? " on" : ""), "aria-pressed": d.channel === c.k, onClick: () => setObjDraft(__spreadProps(__spreadValues({}, d), { channel: c.k })) }, c.icon + " " + c.label))),
-          H("textarea", { className: "goal-reward-input", rows: 3, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: d.text, placeholder: "Einwand — was hat der Kunde gesagt?", onChange: (ev) => setObjDraft(__spreadProps(__spreadValues({}, d), { text: ev.target.value })) }),
-          H("input", { className: "goal-reward-input", style: { width: "100%", boxSizing: "border-box" }, value: d.customer, placeholder: "Kunde / Ort (optional)", onChange: (ev) => setObjDraft(__spreadProps(__spreadValues({}, d), { customer: ev.target.value })) }),
-          H("textarea", { className: "goal-reward-input", rows: 3, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: d.answer, placeholder: "Meine Antwort / wie ich reagiert habe (optional)", onChange: (ev) => setObjDraft(__spreadProps(__spreadValues({}, d), { answer: ev.target.value })) }),
-          H("div", { className: "train-chips" }, OBJ_ST.map(([k, l]) => H("button", { key: k || "open", className: "train-chip" + ((d.status || "") === k ? " on" : ""), "aria-pressed": (d.status || "") === k, onClick: () => setObjDraft(__spreadProps(__spreadValues({}, d), { status: k })) }, l))),
-          H("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 13 } }, "Datum", H("input", { type: "date", value: d.day || todayKey, max: todayKey, onChange: (ev) => setObjDraft(__spreadProps(__spreadValues({}, d), { day: ev.target.value })) })),
+          { id: "obj-form", style: { display: "flex", flexDirection: "column", gap: 8, padding: 12, border: "1px solid var(--hairline)", borderRadius: 14 } },
+          H("textarea", { className: "goal-reward-input", rows: 3, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: d.text, placeholder: "Einwand — was hat der Kunde gesagt?", onChange: (ev) => set({ text: ev.target.value }) }),
+          H("textarea", { className: "goal-reward-input", rows: 3, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: d.answer, placeholder: "Richtige Antwort auf den Einwand (optional)", onChange: (ev) => set({ answer: ev.target.value }) }),
+          H("div", { className: "train-chips" }, OBJ_ST.map(([k, l]) => H("button", { key: k || "open", className: "train-chip" + ((d.status || "") === k ? " on" : ""), "aria-pressed": (d.status || "") === k, onClick: () => set({ status: k }) }, l))),
+          H("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 13 } }, "Datum", H("input", { type: "date", value: d.day || todayKey, max: todayKey, onChange: (ev) => set({ day: ev.target.value }) })),
           H("button", { className: "train-btn primary", style: { marginLeft: 0, opacity: canSave ? 1 : 0.45 }, disabled: !canSave, onClick: save }, d.id ? "Änderung speichern" : "Einwand speichern"),
           d.id ? H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: resetDraft }, "Abbrechen") : null
         ),
-        H("div", { className: "biz-summary-row" }, H("span", null, "Erfasst"), H("strong", null, objections.length + " · " + solved + " gelöst · " + lost + " verloren")),
-        H("div", { className: "train-chips" }, [{ k: "all", icon: "", label: "Alle" }, ...OBJ_CH].map((c) => H("button", { key: c.k, className: "train-chip" + (objFilter === c.k ? " on" : ""), onClick: () => setObjFilter(c.k) }, (c.icon ? c.icon + " " : "") + c.label + " (" + (c.k === "all" ? objections.length : objections.filter((o) => o.channel === c.k).length) + ")"))),
-        objections.length > 0 ? H("input", { className: "goal-reward-input", style: { width: "100%", boxSizing: "border-box" }, value: objQuery, placeholder: "🔎 Einwände durchsuchen …", onChange: (ev) => setObjQuery(ev.target.value) }) : null,
-        objections.length === 0 ? H("div", { className: "settings-note" }, "Noch keine Einwände. Trag den ersten ein, sobald du einen gehört hast.") : list.length === 0 ? H("div", { className: "settings-note" }, "Nichts gefunden.") : null,
+        H("div", { className: "biz-summary-row" }, H("span", null, "Erfasst"), H("strong", null, all.length + " · " + solved + " gelöst · " + lost + " verloren")),
+        all.length > 0 ? H("input", { className: "goal-reward-input", style: { width: "100%", boxSizing: "border-box" }, value: objQuery, placeholder: "🔎 Einwände durchsuchen …", onChange: (ev) => setObjQuery(ev.target.value) }) : null,
+        all.length === 0 ? H("div", { className: "settings-note" }, "Noch keine Einwände hier. Trag den ersten ein, sobald du einen gehört hast.") : list.length === 0 ? H("div", { className: "settings-note" }, "Nichts gefunden.") : null,
+        list.map((o) => H(
+          "div",
+          { key: o.id, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 4, borderLeft: o.learned ? void 0 : "3px solid #E5392B" } },
+          H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } }, H("span", { style: { fontSize: 12, opacity: 0.8 } }, fmtDE(o.day) + " " + o.time + (o.learned ? " · ✓ gelernt" : "")), H("span", { style: { fontSize: 12, fontWeight: 700, color: o.status === "solved" ? "#2FBF5B" : o.status === "lost" ? "#FF3B3B" : void 0 } }, (OBJ_ST.find((x) => x[0] === (o.status || "")) || OBJ_ST[0])[1])),
+          o.customer ? H("div", { style: { fontSize: 12, opacity: 0.8 } }, "Kunde: " + o.customer) : null,
+          H("div", { style: { fontWeight: 700, fontSize: 15, whiteSpace: "pre-wrap" } }, "„" + o.text + "“"),
+          o.answer ? H("div", { style: { fontSize: 14, whiteSpace: "pre-wrap" } }, "✅ Richtige Antwort: " + o.answer) : null,
+          H(
+            "div",
+            { style: { display: "flex", gap: 12, marginTop: 2 } },
+            H("button", { className: "prompt-banner-btn todo-schedule-btn", style: o.learned ? { background: "transparent", color: "inherit", border: "1px solid var(--hairline)" } : void 0, onClick: () => {
+              if (!o.learned) okFx("Gelernt");
+              saveObjections(objections.map((x) => x.id === o.id ? __spreadProps(__spreadValues({}, x), { learned: !x.learned }) : x));
+            } }, o.learned ? "↩ Wieder lernen" : "✓ Gelernt"),
+            H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => {
+              setObjDraft({ id: o.id, channel: ch, text: o.text, customer: o.customer || "", answer: o.answer || "", status: o.status || "", day: o.day });
+              setTimeout(() => {
+                const el = document.getElementById("obj-form");
+                if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+              }, 50);
+            } }, "✎ Bearbeiten"),
+            H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => copyToClip([cdef.icon + " " + cdef.label + " · " + fmtDE(o.day) + " " + o.time, o.customer ? "Kunde: " + o.customer : "", "Einwand: " + o.text, o.answer ? "Richtige Antwort: " + o.answer : "", "Ergebnis: " + (OBJ_ST.find((x) => x[0] === (o.status || "")) || OBJ_ST[0])[1]].filter(Boolean).join(NL)) }, "📋 Kopieren"),
+            H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => askConfirm("Diesen Einwand löschen?", () => saveObjections(objections.filter((x) => x.id !== o.id)), "Ja, löschen") }, "× Löschen")
+          )
+        ))
+      );
+    };
+    const renderClosings = () => {
+      const H = import_react.default.createElement;
+      const d = clDraft;
+      const objs = d.objs || [];
+      const set = (patch) => setClDraft(__spreadProps(__spreadValues({}, d), patch));
+      const resetAll = () => {
+        setClDraft({ id: "", customer: "", text: "", lost: "", couldWin: "", day: "", objs: [] });
+        setClCur({ text: "", answer: "" });
+        setClStep("");
+      };
+      const scrollTop = () => setTimeout(() => {
+        try {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (e) {
+        }
+      }, 30);
+      const go = (s) => {
+        stepFx();
+        setClStep(s);
+        scrollTop();
+      };
+      const save = () => {
+        const now = new Date();
+        const old = d.id ? objections.find((o) => o.id === d.id) : null;
+        const entry = { id: d.id || newId("o"), channel: "closing", objs, text: d.text.trim(), customer: d.customer.trim(), lost: d.lost, couldWin: d.lost === "yes" ? d.couldWin : "", answer: "", status: "", day: d.day || todayKey, time: old ? old.time : pad(now.getHours()) + ":" + pad(now.getMinutes()) };
+        saveObjections(old ? objections.map((o) => o.id === d.id ? entry : o) : [entry, ...objections]);
+        resetAll();
+        okFx("Abschlussgespräch gespeichert");
+        scrollTop();
+      };
+      const back = () => {
+        if (clStep === "einwand") return go(objs.length ? "more" : "");
+        if (clStep === "more") {
+          const last = objs[objs.length - 1];
+          if (last) {
+            setClCur({ text: last.text, answer: last.answer || "" });
+            set({ objs: objs.slice(0, -1) });
+          }
+          return go("einwand");
+        }
+        if (clStep === "lost") return go(objs.length ? "more" : "einwand");
+        if (clStep === "could") return go("lost");
+        if (clStep === "note") return go(d.lost === "yes" ? "could" : "lost");
+        go("");
+      };
+      const STEPS = ["einwand", "more", "lost", "could", "note"];
+      const stepNo = STEPS.indexOf(clStep) + 1;
+      const wizTitle = { einwand: objs.length ? "Nächsten Einwand eintragen" : "Einwand eintragen", more: "Weiterer Einwand?", lost: "Kunde verloren?", could: "Hättest du ihn gewinnen können?", note: "Zum Schluss" }[clStep];
+      const bigBtn = (label, onClick, extra) => H("button", { key: label, className: "train-btn primary", style: __spreadValues({ marginLeft: 0, flex: 1, padding: "14px 10px", fontSize: 15 }, extra || {}), onClick }, label);
+      const list = closingList.slice().sort((a, b) => (b.day + b.time).localeCompare(a.day + a.time));
+      const missedNoWin = closingList.filter((o) => o.lost === "yes" && o.couldWin === "no").length;
+      const wonCount = closingList.filter((o) => o.lost === "no").length;
+      if (clStep) {
+        let body = null;
+        if (clStep === "einwand") {
+          const canNext = clCur.text.trim().length > 0;
+          body = H(
+            import_react.default.Fragment,
+            null,
+            H("textarea", { className: "goal-reward-input", rows: 3, autoFocus: true, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: clCur.text, placeholder: "Einwand — was hat der Kunde gesagt?", onChange: (ev) => setClCur(__spreadProps(__spreadValues({}, clCur), { text: ev.target.value })) }),
+            H("textarea", { className: "goal-reward-input", rows: 2, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: clCur.answer, placeholder: "Richtige Antwort (optional)", onChange: (ev) => setClCur(__spreadProps(__spreadValues({}, clCur), { answer: ev.target.value })) }),
+            H("div", { style: { display: "flex", gap: 10 } }, bigBtn("Eintragen & weiter", () => {
+              if (!canNext) return;
+              set({ objs: [...objs, { text: clCur.text.trim(), answer: clCur.answer.trim() }] });
+              setClCur({ text: "", answer: "" });
+              go("more");
+            }, { opacity: canNext ? 1 : 0.45 })),
+            objs.length === 0 ? H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => go("lost") }, "Ohne Einwand weiter ›") : null
+          );
+        } else if (clStep === "more") {
+          body = H(
+            import_react.default.Fragment,
+            null,
+            objs.map((o, k) => H("div", { key: k, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 3 } }, H("div", { style: { fontWeight: 700, fontSize: 14, whiteSpace: "pre-wrap" } }, "„" + o.text + "“"), o.answer ? H("div", { style: { fontSize: 13, whiteSpace: "pre-wrap" } }, "✅ Richtige Antwort: " + o.answer) : null)),
+            H("div", { style: { display: "flex", gap: 10 } }, bigBtn("Ja", () => go("einwand")), bigBtn("Nein", () => go("lost")))
+          );
+        } else if (clStep === "lost") {
+          body = H("div", { style: { display: "flex", gap: 10 } }, bigBtn("Ja", () => {
+            set({ lost: "yes" });
+            go("could");
+          }), bigBtn("Nein", () => {
+            set({ lost: "no", couldWin: "" });
+            go("note");
+          }));
+        } else if (clStep === "could") {
+          body = H("div", { style: { display: "flex", gap: 10 } }, bigBtn("Ja", () => {
+            set({ couldWin: "yes" });
+            go("note");
+          }), bigBtn("Nein", () => {
+            set({ couldWin: "no" });
+            go("note");
+          }));
+        } else if (clStep === "note") {
+          body = H(
+            import_react.default.Fragment,
+            null,
+            H("div", { className: "nudge-item", style: { fontSize: 14, fontWeight: 700, color: d.lost === "no" ? "#2FBF5B" : "#FF3B3B" } }, d.lost === "no" ? "✓ Kunde gewonnen" : d.couldWin === "yes" ? "🔴 Verloren — hätte gewonnen werden können" : d.couldWin === "no" ? "Verloren — nicht gewinnbar" : "Ergebnis offen"),
+            H("textarea", { className: "goal-reward-input", rows: 3, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: d.text, placeholder: "Was nimmst du mit? (optional)", onChange: (ev) => set({ text: ev.target.value }) }),
+            H("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 13 } }, "Datum", H("input", { type: "date", value: d.day || todayKey, max: todayKey, onChange: (ev) => set({ day: ev.target.value }) })),
+            H("div", { style: { display: "flex", gap: 10 } }, bigBtn(d.id ? "Änderung speichern" : "Abschlussgespräch speichern", save))
+          );
+        }
+        return H(
+          "div",
+          { key: "closings", className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 12 } },
+          H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, H("button", { className: "tiny-archive-link", style: { fontSize: 14 }, onClick: back }, "‹ Zurück"), H("span", { style: { fontSize: 12, opacity: 0.7 } }, "Schritt " + stepNo + " von " + STEPS.length)),
+          H("div", { className: "wiz-bar" }, H("div", { className: "wiz-bar-fill", style: { width: stepNo / STEPS.length * 100 + "%" } })),
+          H("div", { key: "wt" + clStep, className: "reflect-label wiz-anim", style: { margin: 0, fontSize: 20, fontFamily: "'Playfair Display', serif", fontWeight: 800 } }, wizTitle),
+          body,
+          H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start", opacity: 0.7 }, onClick: resetAll }, "Abbrechen")
+        );
+      }
+      return H(
+        "div",
+        { key: "closings", className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
+        H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "🤝 Abschlussgespräch"),
+        H(
+          "div",
+          { className: "closing-stats" },
+          H("div", { className: "closing-stat red" }, H("b", null, missedWinCount + "×"), H("span", null, "verloren, obwohl gewinnbar")),
+          H("div", { className: "closing-stat red" }, H("b", null, missedNoWin + "×"), H("span", null, "verloren, nicht gewinnbar")),
+          H("div", { className: "closing-stat green" }, H("b", null, wonCount + "×"), H("span", null, "gewonnen"))
+        ),
+        H("button", { id: "obj-form", className: "train-btn primary", style: { marginLeft: 0, padding: "14px 10px", fontSize: 15 }, onClick: () => {
+          setClDraft({ id: "", customer: "", text: "", lost: "", couldWin: "", day: "", objs: [] });
+          setClCur({ text: "", answer: "" });
+          go("einwand");
+        } }, "＋ Neuer Einwand"),
+        list.length === 0 ? H("div", { className: "settings-note" }, "Noch kein Abschlussgespräch erfasst.") : null,
         list.map((o) => {
-          const c = chOf(o.channel);
+          const missed = o.lost === "yes" && o.couldWin === "yes";
           return H(
             "div",
-            { key: o.id, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 4 } },
-            H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } }, H("span", { style: { fontSize: 12, opacity: 0.8 } }, c.icon + " " + c.label + " · " + fmtDE(o.day) + " " + o.time), H("span", { style: { fontSize: 12, fontWeight: 700, color: o.status === "solved" ? "#2FBF5B" : o.status === "lost" ? "#FF3B3B" : void 0 } }, (OBJ_ST.find((x) => x[0] === (o.status || "")) || OBJ_ST[0])[1])),
-            o.customer ? H("div", { style: { fontSize: 12, opacity: 0.8 } }, "Kunde: " + o.customer) : null,
-            H("div", { style: { fontWeight: 700, fontSize: 15, whiteSpace: "pre-wrap" } }, "„" + o.text + "“"),
-            o.answer ? H("div", { style: { fontSize: 14, whiteSpace: "pre-wrap" } }, "💬 " + o.answer) : null,
+            { key: o.id, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 4, borderColor: missed ? "#FF3B3B" : void 0 } },
+            H("div", { style: { fontSize: 12, opacity: 0.8 } }, "🤝 " + fmtDE(o.day) + " " + o.time + (o.customer ? " · " + o.customer : "")),
+            H("div", { style: { fontWeight: 800, fontSize: 15, color: o.lost === "no" ? "#2FBF5B" : "#FF3B3B" } }, o.lost === "no" ? "✓ Kunde gewonnen" : missed ? "🔴 Verloren — hätte gewonnen werden können" : "Verloren — nicht gewinnbar"),
+            (o.objs || []).map((x, k) => H("div", { key: k, style: { display: "flex", flexDirection: "column", gap: 4, paddingLeft: 8, borderLeft: x.learned ? "3px solid #2FBF5B" : "3px solid #E5392B" } }, H("div", { style: { fontSize: 14, whiteSpace: "pre-wrap" } }, "🛡️ „" + x.text + "“" + (x.answer ? " → " + x.answer : "")), H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start", fontSize: 13, padding: "4px 0" }, onClick: () => (!x.learned && okFx("Gelernt"), saveObjections(objections.map((y) => y.id === o.id ? __spreadProps(__spreadValues({}, y), { objs: (y.objs || []).map((z, i) => i === k ? __spreadProps(__spreadValues({}, z), { learned: !z.learned }) : z) }) : y))) }, x.learned ? "✓ gelernt · ↩ wieder lernen" : "Noch lernen → ✓ Gelernt"))),
+            o.text ? H("div", { style: { fontSize: 14, whiteSpace: "pre-wrap" } }, o.text) : null,
             H(
               "div",
               { style: { display: "flex", gap: 12, marginTop: 2 } },
               H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => {
-                setObjDraft({ id: o.id, channel: o.channel, text: o.text, customer: o.customer || "", answer: o.answer || "", status: o.status || "", day: o.day });
-                setTimeout(() => {
-                  const el = document.getElementById("obj-form");
-                  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
-                }, 50);
+                setClDraft({ id: o.id, customer: o.customer || "", text: o.text || "", lost: o.lost || "", couldWin: o.couldWin || "", day: o.day, objs: o.objs || [] });
+                setClCur({ text: "", answer: "" });
+                go("lost");
               } }, "✎ Bearbeiten"),
-              H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => copyOne(o) }, "📋 Kopieren"),
-              H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => askConfirm("Diesen Einwand löschen?", () => saveObjections(objections.filter((x) => x.id !== o.id)), "Ja, löschen") }, "× Löschen")
+              H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => askConfirm("Dieses Abschlussgespräch löschen?", () => saveObjections(objections.filter((x) => x.id !== o.id)), "Ja, löschen") }, "× Löschen")
             )
           );
         })
       );
     };
-    const AREAS = { daily: { icon: "📅", label: "Kalender" }, notizen: { icon: "📝", label: "Notizen" }, training: { icon: "💪", label: "Training" }, todos: { icon: "✅", label: "To-Dos" }, business: { icon: "💼", label: "Business" }, einwaende: { icon: "🛡️", label: "Einwände" } };
-    const areaInfo = (k) => AREAS[k] || AREAS.daily;
+    const renderEinwaende = () => {
+      const sv = subView.einwaende;
+      if (!sv || sv === "tablemenu") return null;
+      if (sv === "fragen") return renderFragen("einwaende");
+      const placeholder = import_react.default.createElement("div", { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 8 } }, import_react.default.createElement("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📐 Aufmaß"), import_react.default.createElement("div", { className: "settings-note", style: { margin: 0 } }, "Der Aufmaß-Bereich kommt später. Hier ist schon Platz dafür."));
+      return import_react.default.createElement(import_react.default.Fragment, { key: "einw" }, renderAreaBack("einwaende"), sv === "closing" ? renderClosings() : sv === "aufmass" ? placeholder : renderObjections());
+    };
+    const renderFragen = (area) => {
+      const H = import_react.default.createElement;
+      const sv = subView[area];
+      if (!sv) return null;
+      if (sv === "aufmass") return H(import_react.default.Fragment, { key: "fragenA" }, renderAreaBack(area), H("div", { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 8 } }, H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📐 Aufmaß"), H("div", { className: "settings-note", style: { margin: 0 } }, "Der Aufmaß-Bereich kommt später. Hier ist schon Platz dafür.")));
+      const d = qDraft;
+      const canSave = d.text.trim().length > 0;
+      const open = questions.filter((x) => !x.answered).slice().sort((a, b) => (b.day + b.time).localeCompare(a.day + a.time));
+      const done = questions.filter((x) => x.answered).slice().sort((a, b) => (b.answeredDay || "").localeCompare(a.answeredDay || ""));
+      const save = () => {
+        if (!canSave) return;
+        const now = new Date();
+        const old = d.id ? questions.find((x) => x.id === d.id) : null;
+        const entry = old ? __spreadProps(__spreadValues({}, old), { text: d.text.trim(), customer: d.customer.trim() }) : { id: newId("q"), text: d.text.trim(), customer: d.customer.trim(), day: todayKey, time: pad(now.getHours()) + ":" + pad(now.getMinutes()), answered: false, answer: "", answeredDay: "" };
+        saveQuestions(old ? questions.map((x) => x.id === d.id ? entry : x) : [entry, ...questions]);
+        setQDraft({ id: "", text: "", customer: "" });
+        okFx("Frage gespeichert");
+      };
+      const saveAnswer = (q) => {
+        saveQuestions(questions.map((x) => x.id === q.id ? __spreadProps(__spreadValues({}, x), { answered: true, answer: qAnswerText.trim(), answeredDay: todayKey }) : x));
+        setQAnswerId("");
+        setQAnswerText("");
+        okFx("Beantwortet");
+      };
+      return H(
+        import_react.default.Fragment,
+        { key: "fragenF" },
+        renderAreaBack(area),
+        H(
+          "div",
+          { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
+          H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "❓ Fragen vom Kunden"),
+          H("div", { className: "settings-note", style: { margin: 0 } }, "Schreib hier Fragen auf, die du dem Kunden nicht beantworten konntest — damit du sie klären und nachreichen kannst."),
+          H("div", { className: "closing-stats" }, H("div", { className: "closing-stat " + (open.length > 0 ? "red" : "green") }, H("b", null, open.length), H("span", null, open.length === 1 ? "unbeantwortete Frage" : "unbeantwortete Fragen")), H("div", { className: "closing-stat green" }, H("b", null, done.length), H("span", null, "beantwortet"))),
+          H(
+            "div",
+            { id: "q-form", style: { display: "flex", flexDirection: "column", gap: 8, padding: 12, border: "1px solid var(--hairline)", borderRadius: 14 } },
+            H("textarea", { className: "goal-reward-input", rows: 3, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: d.text, placeholder: "Frage des Kunden, die ich nicht beantworten konnte …", onChange: (ev) => setQDraft(__spreadProps(__spreadValues({}, d), { text: ev.target.value })) }),
+            H("input", { className: "goal-reward-input", style: { width: "100%", boxSizing: "border-box" }, value: d.customer, placeholder: "Kunde / Ort (optional)", onChange: (ev) => setQDraft(__spreadProps(__spreadValues({}, d), { customer: ev.target.value })) }),
+            H("button", { className: "train-btn primary", style: { marginLeft: 0, opacity: canSave ? 1 : 0.45 }, disabled: !canSave, onClick: save }, d.id ? "Änderung speichern" : "Frage speichern"),
+            d.id ? H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setQDraft({ id: "", text: "", customer: "" }) }, "Abbrechen") : null
+          ),
+          open.length === 0 ? H("div", { className: "settings-note" }, questions.length ? "Alle Fragen sind beantwortet. 🎉" : "Noch keine Fragen erfasst.") : null,
+          open.map((q) => H(
+            "div",
+            { key: q.id, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 6, borderColor: "#FF3B3B" } },
+            H("div", { style: { fontSize: 12, opacity: 0.8 } }, "❓ " + fmtDE(q.day) + " " + q.time + (q.customer ? " · " + q.customer : "")),
+            H("div", { style: { fontWeight: 700, fontSize: 15, whiteSpace: "pre-wrap" } }, q.text),
+            qAnswerId === q.id ? H(
+              import_react.default.Fragment,
+              null,
+              H("textarea", { className: "goal-reward-input", rows: 3, autoFocus: true, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: qAnswerText, placeholder: "Antwort (optional) …", onChange: (ev) => setQAnswerText(ev.target.value) }),
+              H("div", { style: { display: "flex", gap: 12 } }, H("button", { className: "train-btn primary", style: { marginLeft: 0 }, onClick: () => saveAnswer(q) }, "Als beantwortet speichern"), H("button", { className: "tiny-archive-link", onClick: () => {
+                setQAnswerId("");
+                setQAnswerText("");
+              } }, "Abbrechen"))
+            ) : H(
+              "div",
+              { style: { display: "flex", gap: 12, flexWrap: "wrap" } },
+              H("button", { className: "prompt-banner-btn todo-schedule-btn", onClick: () => {
+                setQAnswerId(q.id);
+                setQAnswerText("");
+              } }, "✓ Beantwortet"),
+              H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => {
+                setQDraft({ id: q.id, text: q.text, customer: q.customer || "" });
+                setTimeout(() => {
+                  const el = document.getElementById("q-form");
+                  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 50);
+              } }, "✎ Bearbeiten"),
+              H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => copyToClip(q.text + (q.customer ? NL + "Kunde: " + q.customer : "")) }, "📋 Kopieren"),
+              H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => askConfirm("Diese Frage löschen?", () => saveQuestions(questions.filter((x) => x.id !== q.id)), "Ja, löschen") }, "× Löschen")
+            )
+          )),
+          done.length > 0 ? H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setQShowDone(!qShowDone) }, (qShowDone ? "▾ " : "▸ ") + "Beantwortet (" + done.length + ")") : null,
+          qShowDone ? done.map((q) => H(
+            "div",
+            { key: q.id, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 4 } },
+            H("div", { style: { fontSize: 12, opacity: 0.8 } }, "✓ " + fmtDE(q.answeredDay || q.day) + (q.customer ? " · " + q.customer : "")),
+            H("div", { style: { fontWeight: 700, fontSize: 14, whiteSpace: "pre-wrap" } }, q.text),
+            q.answer ? H("div", { style: { fontSize: 14, whiteSpace: "pre-wrap" } }, "💡 " + q.answer) : null,
+            H("div", { style: { display: "flex", gap: 12 } }, H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => saveQuestions(questions.map((x) => x.id === q.id ? __spreadProps(__spreadValues({}, x), { answered: false }) : x)) }, "↩ Wieder öffnen"), H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => askConfirm("Diese Frage löschen?", () => saveQuestions(questions.filter((x) => x.id !== q.id)), "Ja, löschen") }, "× Löschen"))
+          )) : null
+        )
+      );
+    };
+    const renderTodosE = () => {
+      const H = import_react.default.createElement;
+      const sv = subView.todos;
+      if (!sv) return null;
+      const q = QUADS.find((x) => x.k === sv) || { k: "inbox", icon: "📥", label: "Nicht eingeordnet", sub: "Noch sortieren", color: "#BFAE8C", hint: "Ordne diese To-Dos einem Feld der Matrix zu." };
+      const list = todos.filter((t) => (t.quadrant || "inbox") === sv).slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
+      const add = () => {
+        const tx = todoDraft.text.trim();
+        if (!tx) return;
+        saveTodos([...todos, { id: newId("t"), text: tx, duration: todoDraft.duration, priority: sv === "q1" ? "hoch" : "mittel", category: "", location: "", deadline: "", done: false, context: "daily", listId: "default", quadrant: sv === "inbox" ? "" : sv }]);
+        setTodoDraft({ text: "", duration: "" });
+      };
+      return H(
+        import_react.default.Fragment,
+        { key: "todosE" },
+        renderAreaBack("todos"),
+        H(
+          "div",
+          { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10, "--qc": q.color } },
+          H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16, color: q.color } }, q.icon + " " + q.label),
+          H("div", { className: "settings-note", style: { margin: 0 } }, q.sub + " — " + q.hint),
+          H(
+            "div",
+            { style: { display: "flex", gap: 8 } },
+            H("input", { className: "goal-reward-input", style: { flex: 1, minWidth: 0 }, value: todoDraft.text, placeholder: "Neues To-Do …", onChange: (ev) => setTodoDraft(__spreadProps(__spreadValues({}, todoDraft), { text: ev.target.value })), onKeyDown: (ev) => {
+              if (ev.key === "Enter") add();
+            } }),
+            H("input", { className: "goal-reward-input", style: { width: 64 }, type: "number", min: "0", value: todoDraft.duration, placeholder: "Min", onChange: (ev) => setTodoDraft(__spreadProps(__spreadValues({}, todoDraft), { duration: ev.target.value })) }),
+            H("button", { className: "train-btn primary", style: { marginLeft: 0, opacity: todoDraft.text.trim() ? 1 : 0.45 }, disabled: !todoDraft.text.trim(), onClick: add, "aria-label": "To-Do hinzufügen" }, "＋")
+          ),
+          list.length === 0 ? H("div", { className: "settings-note" }, "Nichts in diesem Feld.") : null,
+          list.map((t) => H(
+            "div",
+            { key: t.id, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 8 } },
+            H("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, H("button", { className: "habit-check" + (t.done ? " checked" : ""), onClick: () => toggleTodoDone(t.id), "aria-label": "Erledigt umschalten" }, t.done ? "✓" : ""), H("span", { className: "todo-text" + (t.done ? " done" : ""), style: { flex: 1 } }, t.text, t.duration ? H("span", { className: "appt-duration" }, " (" + t.duration + " Min)") : null)),
+            H(
+              "div",
+              { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" } },
+              !t.done ? H("button", { className: "prompt-banner-btn todo-schedule-btn", onClick: () => startSchedFromTodo(t) }, "📅 Terminieren") : null,
+              H("button", { className: "prompt-banner-btn todo-schedule-btn", style: { background: "transparent", color: "inherit", border: "1px solid var(--hairline)" }, onClick: () => setMoveTodoId(moveTodoId === t.id ? "" : t.id) }, "↔ Verschieben"),
+              H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => removeTodo(t.id) }, "× Löschen")
+            ),
+            moveTodoId === t.id ? H("div", { style: { display: "flex", flexDirection: "column", gap: 6 } }, H("div", { style: { fontSize: 12, opacity: 0.75 } }, "Verschieben nach:"), H("div", { className: "train-chips" }, [...QUADS, { k: "", icon: "📥", label: "Nicht eingeordnet" }].filter((x) => x.k !== (t.quadrant || "")).map((x) => H("button", { key: x.k || "inbox", className: "train-chip", onClick: () => {
+              saveTodos(todos.map((y) => y.id === t.id ? __spreadProps(__spreadValues({}, y), { quadrant: x.k }) : y));
+              setMoveTodoId("");
+              playTapSound();
+              buzz([8, 26, 10]);
+              showNotice(x.icon + " Verschoben nach „" + x.label + "“");
+            } }, x.icon + " " + x.label)))) : null
+          ))
+        )
+      );
+    };
+    const renderSubLauncher = () => {
+      const H = import_react.default.createElement;
+      const tourOn = tourStep >= 0 && tourStep < TOUR_STEPS.length;
+      if (!(ready && phase === "dashboard" && appState.onboardingDone && !tourOn && !showLauncher && SUB_AREAS.includes(activeTab) && isMenu(activeTab))) return null;
+      const head = activeTab === "einwaende" && subView.einwaende === "tablemenu" ? SUB_HEAD.tablemenu : SUB_HEAD[activeTab];
+      const tiles = subTilesFor(activeTab);
+      return H(
+        "div",
+        { key: "sublauncher", className: "launcher", style: { zIndex: 880 }, role: "dialog", "aria-label": head.eyebrow },
+        H("button", { className: "launcher-back", onClick: () => activeTab === "einwaende" && subView.einwaende === "tablemenu" ? setSubView((v) => __spreadProps(__spreadValues({}, v), { einwaende: null })) : setShowLauncher(true) }, activeTab === "einwaende" && subView.einwaende === "tablemenu" ? "‹ Zurück" : "‹ Übersicht"),
+        H(
+          "div",
+          { className: "launcher-inner" },
+          H("div", { className: "launcher-eyebrow" }, head.eyebrow),
+          H("div", { className: "launcher-hello", style: { fontSize: 32 } }, head.title),
+          H("div", { className: "launcher-grid stack" }, tiles.map((t, i) => H(
+            "button",
+            { key: t.k, className: "launcher-tile", style: { animationDelay: 0.06 + i * 0.07 + "s" }, onClick: () => pickSub(activeTab, t.k) },
+            H("span", { className: "launcher-badge" }, t.icon),
+            H("span", { className: "launcher-tile-text" }, H("div", { className: "launcher-title", style: { fontSize: 19 } }, t.label), H("div", { className: "launcher-sub" }, t.sub), t.warn ? H("div", { className: "launcher-sub", style: { color: "#FF6B5E", fontWeight: 700 } }, "🔴 " + t.warn) : null),
+            t.badge > 0 ? H("span", { className: "launcher-count" + (t.red ? " red" : "") }, t.badge) : null,
+            H("span", { className: "launcher-row-chev" }, "›")
+          )))
+        )
+      );
+    };
     const renderLauncher = () => {
       const H = import_react.default.createElement;
       const tourOn = tourStep >= 0 && tourStep < TOUR_STEPS.length;
       if (!(showLauncher && ready && phase === "dashboard" && appState.onboardingDone && !tourOn)) return null;
-      const go = (k) => {
-        setActiveTab(k);
-        setShowLauncher(false);
-        try {
-          window.scrollTo(0, 0);
-        } catch (e) {
-        }
-      };
       const hr = new Date().getHours();
       const hello = hr < 11 ? "Morgen" : hr < 18 ? "Tag" : "Abend";
-      const SUB = { daily: "Termine, Ziele & Habits", notizen: "Gedanken & Ideen", training: "Übungen & Fortschritt", todos: "Aufgaben abhaken" };
       const big = ["daily", "notizen", "training", "todos"];
-      const extra = ["einwaende"];
-      if (appState.showBusiness) extra.push("business");
+      const rows = [
+        { k: "einwaende", sub: unlearnedAll + openQCount > 0 ? "🔴 " + unlearnedAll + " lernen · " + openQCount + " Fragen" : "Tür · Telefon · Tisch · Fragen", warn: unlearnedAll + openQCount > 0, count: unlearnedAll + openQCount },
+        { k: "reflexion", sub: showYearEndBanner ? "🔴 Endreflexion fällig" : showAnfangsPromptBanner ? "🔴 Anfangsreflexion offen" : "Anfangs- & Endreflexion", warn: !!(showYearEndBanner || showAnfangsPromptBanner) }
+      ];
       return H(
         "div",
         { key: "launcher", className: "launcher", role: "dialog", "aria-label": "Bereich wählen" },
         H("button", { className: "launcher-x", "aria-label": "Schließen", onClick: () => setShowLauncher(false) }, "✕"),
         H(
           "div",
-          { className: "launcher-inner" },
+          { className: "launcher-inner tall" },
           H("div", { className: "launcher-eyebrow" }, "Master your life"),
           H("div", { className: "launcher-hello" }, "Guten ", H("em", null, hello)),
           H("div", { className: "launcher-date" }, formatLongDate(todayKey)),
-          H("div", { className: "launcher-grid" }, big.map((k, i) => H("button", { key: k, className: "launcher-tile", style: { animationDelay: 0.08 + i * 0.07 + "s" }, onClick: () => go(k) }, H("span", { className: "launcher-badge" }, areaInfo(k).icon), H("span", null, H("div", { className: "launcher-title" }, areaInfo(k).label), H("div", { className: "launcher-sub" }, SUB[k]))))),
-          H("div", { className: "launcher-extras" }, extra.map((k, i) => H("button", { key: k, className: "launcher-extra", style: { animationDelay: 0.4 + i * 0.06 + "s" }, onClick: () => go(k) }, areaInfo(k).icon + " " + areaInfo(k).label)))
+          H("div", { className: "launcher-grid" }, big.map((k, i) => H("button", { key: k, className: "launcher-tile", style: { animationDelay: 0.08 + i * 0.07 + "s" }, onClick: () => goArea(k) }, H("span", { className: "launcher-badge" }, areaInfo(k).icon), H("span", null, H("div", { className: "launcher-title" }, areaInfo(k).label), H("div", { className: "launcher-sub" }, areaInfo(k).sub))))),
+          H(
+            "div",
+            { className: "launcher-mini" },
+            rows.map((r, i) => H(
+              "button",
+              { key: r.k, className: "launcher-mini-btn" + (r.warn ? " warn" : ""), style: { animationDelay: 0.38 + i * 0.07 + "s" }, onClick: () => goArea(r.k), "aria-label": areaInfo(r.k).label + (r.sub ? " – " + r.sub : "") },
+              H("span", { className: "launcher-mini-ic" }, areaInfo(r.k).icon),
+              H("span", null, areaInfo(r.k).label),
+              r.count > 0 ? H("span", { className: "launcher-count red mini" }, r.count) : r.warn ? H("span", { className: "launcher-dot" }) : null
+            )),
+            appState.showBusiness ? H("button", { className: "launcher-mini-btn biz", style: { animationDelay: "0.6s" }, onClick: () => goArea("business") }, H("span", null, areaInfo("business").icon + " " + areaInfo("business").label)) : null
+          )
+        )
+      );
+    };
+    const LEAD_STEPS = [
+      { k: "street", q: "Adresse", ph: "Straße und Hausnummer", type: "address" },
+      { k: "name", q: "Vor- und Nachname", ph: "z.B. Anna Meier", type: "text" },
+      { k: "phone", q: "Telefonnummer", ph: "z.B. 0171 1234567", type: "tel" },
+      { k: "usage", q: "Verbrauch", ph: "z.B. 4500", unit: "kWh pro Jahr", type: "number", tip: "💡 Sag dem Kunden: Bitte beim Aufmaß die Stromabrechnung bereitlegen bzw. beilegen." },
+      { k: "cost", q: "Stromkosten monatlich", ph: "z.B. 120", unit: "€ pro Monat", type: "number", tip: "💡 Erinnere ihn: Stromabrechnung zum Aufmaß bereithalten." },
+      { k: "plan", q: "Was ist geplant?", ph: "z.B. PV-Anlage mit Speicher, Wallbox …", type: "area" },
+      { k: "important", q: "Was ist ihm wichtig?", ph: "z.B. Unabhängigkeit, Preis, Optik …", type: "area" },
+      { k: "quotes", q: "Einschätzung: Holt er Angebote ein?", type: "choice", opts: ["Ja", "Nein"] }
+    ];
+    const telHref = (n) => "tel:" + String(n || "").replace(/[^0-9+]/g, "");
+    const leadName = (l) => l.name || [l.first, l.last].filter(Boolean).join(" ");
+    const leadAddress = (l) => [l.street, l.city].filter(Boolean).join(", ");
+    const mapsHref = (l) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(leadAddress(l));
+    const leadSummaryLine = (l) => [leadName(l), leadAddress(l)].filter(Boolean).join(" · ");
+    const openLeadWiz = () => setLeadWiz({ step: 0, data: __spreadValues({}, apptEdit && apptEdit.lead || {}) });
+    const finishLeadWiz = () => {
+      const data = leadWiz.data;
+      setApptEdit((e) => e ? __spreadProps(__spreadValues({}, e), { lead: data, title: [data.street, leadName(data)].filter(Boolean).join(", ") || e.title, location: e.location && e.location.trim() ? e.location : leadAddress(data) || e.location }) : e);
+      setLeadWiz(null);
+      okFx("Lead übernommen");
+    };
+    const renderLeadRow = () => {
+      const H = import_react.default.createElement;
+      if (!apptEdit) return null;
+      const l = apptEdit.lead;
+      if (!l) return H("button", { key: "leadbtn", className: "train-btn primary", style: { marginTop: 4, marginLeft: 0, width: "100%", padding: "12px 10px" }, onClick: openLeadWiz }, "🎯 Lead anlegen");
+      return H(
+        "div",
+        { key: "leadcard", className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 4 } },
+        H("div", { style: { fontWeight: 800, fontSize: 14 } }, "🎯 Lead"),
+        H("div", { style: { fontSize: 14 } }, leadSummaryLine(l) || "—"),
+        leadAddress(l) ? H("a", { href: mapsHref(l), target: "_blank", rel: "noopener", onClick: (ev) => ev.stopPropagation(), style: { display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "📍 " + leadAddress(l)) : null,
+        l.phone ? H("a", { href: telHref(l.phone), onClick: (ev) => ev.stopPropagation(), style: { display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "📞 " + l.phone) : null,
+        l.quotes ? H("div", { style: { fontSize: 12, opacity: 0.8 } }, "Angebote: " + l.quotes) : null,
+        H("div", { style: { display: "flex", gap: 14 } }, H("button", { className: "tiny-archive-link", onClick: openLeadWiz }, "✎ Bearbeiten"), H("button", { className: "tiny-archive-link", onClick: () => setApptEdit((e) => __spreadProps(__spreadValues({}, e), { lead: null })) }, "× Entfernen"))
+      );
+    };
+    const renderLeadWiz = () => {
+      const H = import_react.default.createElement;
+      if (!leadWiz) return null;
+      const { step, data } = leadWiz;
+      const total = LEAD_STEPS.length;
+      const isSummary = step >= total;
+      const setData = (patch) => setLeadWiz((w) => __spreadProps(__spreadValues({}, w), { data: __spreadValues(__spreadValues({}, w.data), patch) }));
+      const goStep = (n) => {
+        stepFx();
+        setLeadWiz((w) => __spreadProps(__spreadValues({}, w), { step: Math.max(0, Math.min(total, n)) }));
+        setTimeout(() => {
+          try {
+            const el = document.querySelector(".lead-field");
+            if (el) el.focus();
+          } catch (e) {
+          }
+        }, 40);
+      };
+      const keepKb = { onMouseDown: (ev) => ev.preventDefault() };
+      const st = LEAD_STEPS[step];
+      let body = null;
+      if (isSummary) {
+        body = H(
+          import_react.default.Fragment,
+          null,
+          LEAD_STEPS.map((s2, n) => H("button", { key: s2.k, className: "nudge-item", style: { textAlign: "left", display: "flex", flexDirection: "column", gap: 2, color: "inherit", background: "none" }, onClick: () => goStep(n) }, H("span", { style: { fontSize: 11, opacity: 0.7 } }, s2.q), H("span", { style: { fontSize: 14, fontWeight: 700, whiteSpace: "pre-wrap" } }, (s2.k === "street" ? leadAddress(data) || "—" : s2.k === "name" ? leadName(data) || "—" : data[s2.k] ? data[s2.k] + (s2.unit && s2.type === "number" ? " " + s2.unit.split(" ")[0] : "") : "—")))),
+          H("button", { className: "train-btn primary", style: { marginTop: 6, marginLeft: 0, width: "100%", padding: "13px 10px" }, onClick: finishLeadWiz }, "✓ Lead übernehmen")
+        );
+      } else if (st.type === "choice") {
+        body = H("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, st.opts.map((o) => H("button", { key: o, className: "train-btn" + (data[st.k] === o ? " primary" : ""), style: { marginLeft: 0, width: "100%", padding: "13px 10px" }, onClick: () => {
+          setData({ [st.k]: o });
+          goStep(step + 1);
+        } }, o)));
+      } else if (st.type === "address") {
+        body = H(
+          import_react.default.Fragment,
+          null,
+          H("input", { className: "lead-field appt-name-big", autoFocus: true, enterKeyHint: "next", value: data.street || "", placeholder: "Straße und Hausnummer", onChange: (ev) => setData({ street: ev.target.value }), onKeyDown: (ev) => {
+            if (ev.key === "Enter") {
+              ev.preventDefault();
+              const n2 = document.querySelector(".lead-field2");
+              if (n2) n2.focus();
+            }
+          } }),
+          H("input", { className: "lead-field2 appt-name-big", enterKeyHint: "next", value: data.city || "", placeholder: "Stadt", onChange: (ev) => setData({ city: ev.target.value }), onKeyDown: (ev) => {
+            if (ev.key === "Enter") goStep(step + 1);
+          } }),
+          H("button", __spreadProps(__spreadValues({ className: "train-btn primary", style: { marginLeft: 0, width: "100%", padding: "13px 10px" }, onClick: () => goStep(step + 1) }, keepKb), {}), "Weiter ›")
+        );
+      } else {
+        const common = { className: "lead-field", value: data[st.k] || "", placeholder: st.ph, autoFocus: true, enterKeyHint: "next", onChange: (ev) => setData({ [st.k]: ev.target.value }) };
+        body = H(
+          import_react.default.Fragment,
+          null,
+          st.type === "area" ? H("textarea", __spreadProps(__spreadValues({ rows: 3, style: { width: "100%", boxSizing: "border-box" } }, common), { className: "lead-field appt-editor-input", onKeyDown: (ev) => {
+            if (ev.key === "Enter" && !ev.shiftKey) {
+              ev.preventDefault();
+              goStep(step + 1);
+            }
+          } })) : H("input", __spreadProps(__spreadValues({ type: st.type === "number" ? "number" : st.type === "tel" ? "tel" : "text", inputMode: st.type === "number" ? "decimal" : st.type === "tel" ? "tel" : void 0, onKeyDown: (ev) => {
+            if (ev.key === "Enter") goStep(step + 1);
+          } }, common), { className: "lead-field appt-name-big" })),
+          st.unit ? H("div", { className: "settings-note", style: { margin: 0 } }, st.unit) : null,
+          st.tip ? H("div", { style: { padding: "10px 12px", borderRadius: 12, background: "rgba(214,136,78,0.16)", border: "1px solid rgba(214,136,78,0.45)", fontSize: 13, fontWeight: 700, lineHeight: 1.35 } }, st.tip) : null,
+          H("button", __spreadProps(__spreadValues({ className: "train-btn primary", style: { marginLeft: 0, width: "100%", padding: "13px 10px" }, onClick: () => goStep(step + 1) }, keepKb), {}) , step === total - 1 ? "Weiter" : "Weiter ›")
+        );
+      }
+      return H(
+        "div",
+        { key: "leadwiz", className: "day-modal-backdrop", style: { zIndex: 1200 }, onClick: () => setLeadWiz(null) },
+        H(
+          "div",
+          { className: "day-modal", style: { textAlign: "left", display: "flex", flexDirection: "column", gap: 12 }, onClick: (ev) => ev.stopPropagation() },
+          H("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, step > 0 ? H("button", { className: "tiny-archive-link", onClick: () => goStep(step - 1) }, "‹ Zurück") : H("span", null), H("span", { style: { fontSize: 12, opacity: 0.7 } }, isSummary ? "Zusammenfassung" : "Schritt " + (step + 1) + " von " + total)),
+          H("div", { className: "wiz-bar" }, H("div", { className: "wiz-bar-fill", style: { width: Math.min(100, (step + (isSummary ? 0 : 1)) / total * 100) + "%" } })),
+          H("div", { key: "t" + step, className: "day-modal-title wiz-anim", style: { fontSize: 20 } }, "🎯 " + (isSummary ? "Lead prüfen" : st.q)),
+          body,
+          H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start", opacity: 0.7 }, onClick: () => setLeadWiz(null) }, "Abbrechen")
         )
       );
     };
@@ -15406,7 +16021,10 @@ ${stamp}
           if (el.disabled) return;
           lastClickToneRef.current = t;
           if (el.closest(".timeline-add-form")) playSoftBlip();
-          else playTapSound();
+          else {
+            playTapSound();
+            buzz(5);
+          }
         } catch (err) {
         }
       };
@@ -15415,7 +16033,9 @@ ${stamp}
     }, [appState.soundsEnabled, phase]);
     const openAbschlussReflexion = (0, import_react.useCallback)((toEnd) => {
       const goEnd = toEnd === true;
-      setActiveTab("daily");
+      setActiveTab("reflexion");
+      setShowLauncher(false);
+      setSubView((v) => __spreadProps(__spreadValues({}, v), { reflexion: "abschluss" }));
       setAbschlussUnlocked(true);
       setShowAbschlussReflexion(true);
       let tries = 0;
@@ -15433,7 +16053,9 @@ ${stamp}
       }, 100);
     }, []);
     const openAnfangsReflexion = (0, import_react.useCallback)(() => {
-      setActiveTab("daily");
+      setActiveTab("reflexion");
+      setShowLauncher(false);
+      setSubView((v) => __spreadProps(__spreadValues({}, v), { reflexion: "anfang" }));
       setShowAnfangsReflexion(true);
       if (!appState.anfangsPromptDismissed) {
         saveAppState(__spreadProps(__spreadValues({}, appState), { anfangsPromptDismissed: true }));
@@ -15700,8 +16322,8 @@ ${stamp}
     }
     function playPageSound() {
       if (!appState.soundsEnabled) return;
-      mymNoise({ dur: 0.19, from: 700, to: 4200, q: 0.6, gain: 0.085, shape: "swell" });
-      mymTone({ freq: 174.61, dur: 0.14, gain: 0.05, type: "sine", ratio: 2, h: 0.06, attack: 0.005, reverb: false });
+      mymNoise({ dur: 0.2, from: 400, to: 2000, q: 0.5, gain: 0.04, shape: "swell" });
+      mymTone({ freq: 146.83, dur: 0.16, gain: 0.04, type: "sine", ratio: 2, h: 0.03, attack: 0.008, cutoff: 900, reverb: false });
     }    function buzz(ms) {
       try {
         if (appState.soundsEnabled && navigator.vibrate) navigator.vibrate(ms);
@@ -15710,9 +16332,8 @@ ${stamp}
     }
     function playCheckSound() {
       if (!appState.soundsEnabled) return;
-      mymTone({ freq: 783.99, dur: 0.3, gain: 0.085, ratio: 2, h: 0.2, attack: 0.006 });
-      mymTone({ freq: 1174.66, dur: 0.42, gain: 0.07, delay: 0.06, ratio: 2, h: 0.16 });
-      mymTone({ freq: 1567.98, dur: 0.5, gain: 0.035, delay: 0.11, ratio: 2, h: 0.1 });
+      mymTone({ freq: 523.25, dur: 0.5, gain: 0.05, ratio: 2, h: 0.06, attack: 0.012, cutoff: 2600 });
+      mymTone({ freq: 783.99, dur: 0.7, gain: 0.04, delay: 0.07, ratio: 2, h: 0.05, attack: 0.014, cutoff: 2600 });
     }    function exportAllData() {
       try {
         const data = {};
@@ -15761,13 +16382,13 @@ ${stamp}
       mymTone({ freq: 880, dur: 0.34, gain: 0.06, delay: 0.055, ratio: 3, h: 0.12 });
     }    function playApptDoneSound() {
       if (!appState.soundsEnabled) return;
-      [[523.25, 0], [659.25, 0.075], [987.77, 0.15]].forEach(function (n) {
-        mymTone({ freq: n[0], dur: 0.55, gain: 0.075, delay: n[1], ratio: 2, h: 0.2, attack: 0.008 });
+      [[392, 0], [523.25, 0.09], [659.25, 0.18]].forEach(function (n) {
+        mymTone({ freq: n[0], dur: 0.8, gain: 0.045, delay: n[1], ratio: 2, h: 0.05, attack: 0.015, cutoff: 2400 });
       });
     }    function playTapSound() {
       if (!appState.soundsEnabled) return;
-      mymNoise({ dur: 0.022, from: 2200, to: 1500, q: 1.1, gain: 0.075, curve: 6, reverb: false });
-      mymTone({ freq: 1318.51, dur: 0.09, gain: 0.045, ratio: 2, h: 0.1, attack: 0.004, cutoff: 5200 });
+      mymNoise({ dur: 0.02, from: 1100, to: 700, q: 0.8, gain: 0.03, curve: 7, reverb: false });
+      mymTone({ freq: 261.63, dur: 0.11, gain: 0.05, ratio: 2, h: 0.04, attack: 0.003, cutoff: 1500, reverb: false });
     }    function playClickSound() {
       if (!appState.soundsEnabled) return;
       try {
@@ -15789,11 +16410,11 @@ ${stamp}
     }
     function playCelebrationSound() {
       if (!appState.soundsEnabled) return;
-      [[523.25, 0], [659.25, 0.085], [783.99, 0.17], [1046.5, 0.255]].forEach(function (n) {
-        mymTone({ freq: n[0], dur: 0.7, gain: 0.09, delay: n[1], ratio: 2, h: 0.24, attack: 0.006 });
+      [[392, 0], [523.25, 0.1], [659.25, 0.2], [783.99, 0.3]].forEach(function (n) {
+        mymTone({ freq: n[0], dur: 1, gain: 0.055, delay: n[1], ratio: 2, h: 0.06, attack: 0.02, cutoff: 2600 });
       });
-      [523.25, 659.25, 783.99, 1318.51].forEach(function (f) {
-        mymTone({ freq: f, dur: 1.5, gain: 0.055, delay: 0.4, ratio: 2, h: 0.18, attack: 0.05, cutoff: 3600 });
+      [261.63, 392, 523.25].forEach(function (f) {
+        mymTone({ freq: f, dur: 1.8, gain: 0.035, delay: 0.45, ratio: 2, h: 0.05, attack: 0.1, cutoff: 1800 });
       });
     }    function dismissAlarmSimple() {
       saveAppState(__spreadProps(__spreadValues({}, appState), { lastDismissedDate: todayStr() }));
@@ -16323,6 +16944,7 @@ ${stamp}
       const isBirthday = !!opts.isBirthday;
       const effectiveRecurrence = isBirthday ? "yearly" : recurrence;
       const base = { time: opts.allDay ? "ganzt\xE4gig" : time, title: title.trim(), allDay: !!opts.allDay, duration: opts.duration || "", isBirthday, context: opts.context || activeTab, location: opts.location || "", notes: opts.notes || "" };
+      if (opts.lead) base.lead = opts.lead;
       if (opts.lockedUntil) {
         base.lockedUntil = opts.lockedUntil;
         base.lockReason = opts.lockReason || "";
@@ -16376,22 +16998,35 @@ ${stamp}
         lockedUntil: a.lockedUntil || null,
         lockReason: a.lockReason || "",
         lockColor: a.lockColor || "",
+        lead: a.lead || null,
         lock: false
       });
     }
     function openNewApptEditor(hour) {
       const h2 = (hour + 1) % 24;
+      const stT = schedTodo;
+      let endT = `${pad(h2)}:00`;
+      let endD = selectedDay;
+      if (stT && parseInt(stT.duration, 10) > 0) {
+        const tot = hour * 60 + parseInt(stT.duration, 10);
+        const eh = Math.floor(tot / 60);
+        if (eh >= 24) {
+          endT = "23:59";
+        } else endT = `${pad(eh)}:${pad(tot % 60)}`;
+      }
+      if (stT) setSchedTodo(null);
       setApptEdit({
         id: null,
         dayKey: selectedDay,
-        title: "",
+        title: stT ? stT.text : "",
+        fromTodoId: stT ? stT.id : void 0,
         allDay: false,
         startDate: selectedDay,
         startTime: `${pad(hour)}:00`,
-        endDate: selectedDay,
-        endTime: `${pad(h2)}:00`,
+        endDate: endD,
+        endTime: endT,
         recurrence: "none",
-        location: "",
+        location: stT ? stT.location : "",
         notes: "",
         recurring: false,
         seriesId: null,
@@ -16449,7 +17084,7 @@ ${stamp}
           playApptDoneSound();
           setApptEdit(null);
         };
-        const lockPatch = { title: newTitle, lockColor: e.lockColor || "" };
+        const lockPatch = { title: newTitle, lockColor: e.lockColor || "", lead: e.lead || null };
         let lockDur = "";
         if (!e.allDay && e.startTime) {
           const [sy, sm2, sd] = e.startDate.split("-").map(Number);
@@ -16472,7 +17107,7 @@ ${stamp}
           return false;
         };
         if (e.id && e.recurring && e.seriesId) {
-          setSeriesChoice({
+          (e.lead ? (o) => o.onOne() : setSeriesChoice)({
             title: newTitle,
             onOne: () => {
               if (lockConflict("one")) return;
@@ -16520,13 +17155,14 @@ ${stamp}
         allDay: e.allDay,
         duration: durationMin,
         location: e.location.trim(),
-        notes: e.notes.trim()
+        notes: e.notes.trim(),
+        lead: e.lead || null
       };
       if (lockUntil) {
         patch.lockedUntil = lockUntil;
         patch.lockReason = (e.lockReason || "").trim();
       }
-      const extra = { duration: durationMin, allDay: e.allDay, context: activeTab, location: patch.location, notes: patch.notes, lockedUntil: lockUntil, lockReason: (e.lockReason || "").trim(), weekdays, until };
+      const extra = { lead: e.lead || void 0, duration: durationMin, allDay: e.allDay, context: activeTab, location: patch.location, notes: patch.notes, lockedUntil: lockUntil, lockReason: (e.lockReason || "").trim(), weekdays, until };
       const finish = (scope) => {
         const rec = scope === "one" ? "none" : e.recurrence;
         const conflict = slotConflict(e.startDate, e.startTime, e.allDay, durationMin, { recurrence: rec, weekdays, endDate: until }, { id: e.id, seriesId: e.seriesId });
@@ -16579,7 +17215,7 @@ ${stamp}
         }
       };
       if (e.id && e.recurring && e.seriesId) {
-        setSeriesChoice({ title: patch.title, onOne: () => proceed("one"), onFollowing: e.recurrence !== "none" ? () => proceed("following") : void 0, onAll: () => proceed("all") });
+        (e.lead ? (o) => o.onOne() : setSeriesChoice)({ title: patch.title, onOne: () => proceed("one"), onFollowing: e.recurrence !== "none" ? () => proceed("following") : void 0, onAll: () => proceed("all") });
       } else {
         proceed(null);
       }
@@ -16975,6 +17611,73 @@ ${stamp}
     .launcher-extra { padding: 11px 20px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #f6efe6; font-size: 14px; font-weight: 600; animation: tileUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
     @keyframes launcherIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes tileUp { from { opacity: 0; transform: translateY(20px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+    /* ---------- Aufbau 121 ---------- */
+    .launcher-rows { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
+    .launcher-row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 20px; color: #f6efe6; background: linear-gradient(155deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)); border: 1px solid rgba(233,166,107,0.28); box-shadow: 0 10px 26px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08); animation: tileUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .launcher-row:active { transform: scale(0.97); }
+    .launcher-row.warn { border-color: rgba(255,90,77,0.7); box-shadow: 0 10px 26px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,90,77,0.25), 0 0 24px rgba(255,90,77,0.18); }
+    .launcher-row-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: linear-gradient(145deg, #EDAE75, #B5652F); flex-shrink: 0; }
+    .launcher-row-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .launcher-row-title { font-family: 'Playfair Display', serif; font-weight: 800; font-size: 18px; }
+    .launcher-row-sub { font-size: 12px; color: rgba(246,239,230,0.65); }
+    .launcher-row.warn .launcher-row-sub { color: #FF8A7E; font-weight: 700; }
+    .launcher-row-chev { font-size: 24px; color: rgba(246,239,230,0.5); }
+    .launcher-inner.tall { min-height: calc(100vh - 60px); min-height: calc(100dvh - 60px); justify-content: flex-start; padding-top: 40px; }
+    .launcher-mini { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 24px; }
+    .launcher-mini-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; border-radius: 18px; border: 1px solid rgba(233,166,107,0.28); background: linear-gradient(155deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)); color: #f6efe6; font-size: 13px; font-weight: 700; text-align: center; line-height: 1.15; box-shadow: 0 8px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08); animation: tileUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .launcher-mini-btn:active { transform: scale(0.96); }
+    .launcher-mini-ic { font-size: 24px; line-height: 1; }
+    .launcher-mini-btn.warn { }
+    .launcher-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .launcher-grid:not(.stack) .launcher-title { font-size: 20px; }
+    .launcher-mini-btn.biz { grid-column: 1 / -1; min-height: 0; flex-direction: row; padding: 10px; font-size: 13px; }
+    .launcher-mini-btn .launcher-count, .launcher-mini-btn .launcher-dot { position: absolute; top: 8px; right: 8px; }
+    .launcher-count.mini { min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; border-radius: 9px; }
+    .launcher-dot { width: 7px; height: 7px; border-radius: 50%; background: #E5392B; box-shadow: 0 0 8px rgba(229,57,43,0.8); }
+    .launcher-grid.stack { grid-template-columns: 1fr; gap: 12px; }
+    .launcher-grid.stack .launcher-tile { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 0; gap: 14px; padding: 14px 16px; }
+    .launcher-tile-text { flex: 1; min-width: 0; }
+    .wiz-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .wiz-bar-fill { height: 100%; background: linear-gradient(90deg, #EDAE75, #B5652F); transition: width 0.3s ease; }
+    .timeline-call { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; background: linear-gradient(145deg, #EDAE75, #B5652F); box-shadow: 0 3px 8px rgba(0,0,0,0.3); margin-left: 6px; }
+    .wiz-anim { animation: wizIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    @keyframes wizIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .pop-ok { position: fixed; inset: 0; z-index: 1400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none; animation: popFade 1.1s ease both; }
+    .pop-ok-circle { width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 800; color: #1a1206; background: linear-gradient(145deg, #F3BD8A, #B5652F); box-shadow: 0 0 0 0 rgba(237,174,117,0.55), 0 18px 50px rgba(0,0,0,0.45); animation: popCircle 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .pop-ok-txt { padding: 8px 18px; border-radius: 999px; background: rgba(20,14,8,0.82); color: #f6efe6; font-size: 14px; font-weight: 700; backdrop-filter: blur(6px); animation: wizIn 0.5s 0.12s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    @keyframes popCircle { 0% { transform: scale(0.3); opacity: 0; } 40% { transform: scale(1.12); opacity: 1; box-shadow: 0 0 0 26px rgba(237,174,117,0), 0 18px 50px rgba(0,0,0,0.45); } 100% { transform: scale(1); } }
+    @keyframes popFade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+    .train-btn, .prompt-banner-btn, .delete-confirm-btn, .area-back, .launcher-mini-btn, .launcher-row, .train-chip { transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.2s ease; }
+    .train-btn:active, .prompt-banner-btn:active, .delete-confirm-btn:active, .area-back:active, .train-chip:active { transform: scale(0.965); filter: brightness(1.08); }
+    .launcher-tile { transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease; }
+    .launcher-tile:hover { border-color: rgba(233,166,107,0.6); }
+    .nudge-item { animation: wizIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .pop-ok { gap: 12px; }
+    .pop-ok-circle { width: 84px; height: 84px; font-size: 38px; font-weight: 500; color: #F3BD8A; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.12), rgba(20,14,8,0.92) 62%); border: 1.5px solid rgba(237,174,117,0.7); box-shadow: 0 24px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12); backdrop-filter: blur(10px); animation: popCircle2 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes popCircle2 { from { transform: scale(0.86); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .pop-ok-txt { background: rgba(20,14,8,0.7); border: 1px solid rgba(255,255,255,0.1); font-weight: 600; letter-spacing: 0.02em; }
+    .launcher-count { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; background: rgba(255,255,255,0.14); color: #fff; }
+    .launcher-count.red { background: #E5392B; box-shadow: 0 0 14px rgba(229,57,43,0.6); }
+    .launcher-back { position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); left: 14px; height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: rgba(246,239,230,0.85); font-size: 14px; font-weight: 600; }
+    .launcher-tile[style*="--qc"] { border-color: var(--qc); }
+    .area-back { align-self: flex-start; margin-bottom: 10px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--panel); color: var(--fog); font-size: 13px; font-weight: 700; }
+    .area-hero { display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 14px; border-radius: 22px; border: 1px solid rgba(233,166,107,0.3); background: radial-gradient(120% 140% at 0% 0%, rgba(214,136,78,0.3), transparent 60%), linear-gradient(155deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); box-shadow: 0 14px 30px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08); }
+    .area-hero-badge { width: 54px; height: 54px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 28px; background: linear-gradient(145deg, #EDAE75, #B5652F); box-shadow: 0 8px 18px rgba(214,136,78,0.4), inset 0 1px 0 rgba(255,255,255,0.35); flex-shrink: 0; }
+    .area-hero-title { font-family: 'Playfair Display', serif; font-weight: 800; font-size: 26px; line-height: 1.05; }
+    .area-hero-sub { font-size: 12.5px; color: var(--fog); margin-top: 3px; }
+    .premium-card { border-radius: 22px !important; border: 1px solid rgba(233,166,107,0.22) !important; background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015)), var(--panel) !important; box-shadow: 0 14px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
+    .train-card { border-radius: 22px; border: 1px solid rgba(233,166,107,0.25); background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015)), var(--panel); box-shadow: 0 14px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
+    .closing-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .closing-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 12px 6px; border-radius: 14px; border: 1px solid var(--hairline); background: rgba(255,255,255,0.03); }
+    .closing-stat b { font-size: 24px; font-weight: 800; }
+    .closing-stat span { font-size: 11px; line-height: 1.2; opacity: 0.85; }
+    .closing-stat.red { border-color: rgba(255,59,59,0.6); background: rgba(255,59,59,0.1); }
+    .closing-stat.red b { color: #FF4B3E; }
+    .closing-stat.green { border-color: rgba(47,191,91,0.5); background: rgba(47,191,91,0.08); }
+    .closing-stat.green b { color: #2FBF5B; }
+    .sched-banner { position: sticky; top: 8px; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border-radius: 16px; background: linear-gradient(145deg, #EDAE75, #B5652F); color: #1a1206; box-shadow: 0 10px 24px rgba(0,0,0,0.45); }
+    .sched-banner .tiny-archive-link { color: #1a1206; text-decoration: underline; }
     .top-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
     .top-tabs .top-tab { padding: 12px 2px; min-width: 0; font-size: 11px; white-space: nowrap; letter-spacing: -0.01em; }
     .top-tab {
@@ -18412,7 +19115,7 @@ ${stamp}
       }) }, "Alle l\xF6schen")), todaysPriorities.map(
         (p, i) => p.text.trim() ? /* @__PURE__ */ import_react.default.createElement("div", { className: "goal-row", key: i, style: { marginBottom: 8 } }, /* @__PURE__ */ import_react.default.createElement("button", { className: "goal-toggle" + (p.done ? " done" : ""), onClick: () => togglePriorityDone(todayKey, i), "aria-label": `Priorit\xE4t ${i + 1} erledigt umschalten` }, p.done ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement("span", { className: "priority-text" + (p.done ? " done" : "") }, p.text), /* @__PURE__ */ import_react.default.createElement("button", { className: "habit-remove", onClick: () => askConfirm("Diese Priorit\xE4t wirklich l\xF6schen?", () => updatePriority(todayKey, i, "")), "aria-label": `Priorit\xE4t ${i + 1} l\xF6schen` }, "\xD7")) : null
       ));
-    })(), activeTab === "training" && /* @__PURE__ */ import_react.default.createElement("div", { style: { order: -997 } }, renderTraining()), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: appState.sectionOrder.indexOf("monthGoal") } }, /* @__PURE__ */ import_react.default.createElement("div", { "data-tour": "monatsziel", className: "section month-hero" + (calView === "timeline" ? " merged-bottom" : "") }, /* @__PURE__ */ import_react.default.createElement("div", { className: "section-move-row" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "month-hero-title" }, appState.showMonthGoal !== false ? `${secIcon("month")}Monatsziel` : "Meine Ziele"), /* @__PURE__ */ import_react.default.createElement("div", __spreadValues({ className: "move-btns drag-handle" + (draggingId === "monthGoal" ? " dragging" : "") }, makeDragHandlers("monthGoal", moveSection)), /* @__PURE__ */ import_react.default.createElement("span", { className: "drag-dots" }, "\u283F"))), appState.showMonthGoal !== false && /* @__PURE__ */ import_react.default.createElement("div", { className: "goal-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "goal-toggle big" + (monthGoalData && monthGoalData.monthDone ? " done" : ""), onClick: toggleMonthDone, "aria-label": "Monatsziel erledigt umschalten" }, monthGoalData && monthGoalData.monthDone ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement(
+    })(), activeTab !== "daily" && activeTab !== "business" && !(SUB_AREAS.includes(activeTab) && isMenu(activeTab)) && import_react.default.createElement("div", { key: "hero", className: "area-hero", style: { order: -998 } }, import_react.default.createElement("span", { className: "area-hero-badge" }, areaInfo(activeTab).icon), import_react.default.createElement("div", null, import_react.default.createElement("div", { className: "area-hero-title" }, areaInfo(activeTab).label), import_react.default.createElement("div", { className: "area-hero-sub" }, areaInfo(activeTab).sub))), activeTab === "training" && /* @__PURE__ */ import_react.default.createElement("div", { style: { order: -997 } }, renderTraining()), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: appState.sectionOrder.indexOf("monthGoal") } }, /* @__PURE__ */ import_react.default.createElement("div", { "data-tour": "monatsziel", className: "section month-hero" + (calView === "timeline" ? " merged-bottom" : "") }, /* @__PURE__ */ import_react.default.createElement("div", { className: "section-move-row" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "month-hero-title" }, appState.showMonthGoal !== false ? `${secIcon("month")}Monatsziel` : "Meine Ziele"), /* @__PURE__ */ import_react.default.createElement("div", __spreadValues({ className: "move-btns drag-handle" + (draggingId === "monthGoal" ? " dragging" : "") }, makeDragHandlers("monthGoal", moveSection)), /* @__PURE__ */ import_react.default.createElement("span", { className: "drag-dots" }, "\u283F"))), appState.showMonthGoal !== false && /* @__PURE__ */ import_react.default.createElement("div", { className: "goal-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "goal-toggle big" + (monthGoalData && monthGoalData.monthDone ? " done" : ""), onClick: toggleMonthDone, "aria-label": "Monatsziel erledigt umschalten" }, monthGoalData && monthGoalData.monthDone ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement(
       "textarea",
       {
         className: "month-hero-input" + (monthGoalData && monthGoalData.monthDone ? " done" : ""),
@@ -18458,7 +19161,7 @@ ${stamp}
     ), /* @__PURE__ */ import_react.default.createElement("button", { className: "hierarchy-hide", onClick: () => askConfirm("Das Quartalsziel wirklich l\xF6schen?", () => {
       saveAppState(__spreadProps(__spreadValues({}, appState), { showQuartalGoal: false }));
       saveQuartalGoal({ goal: "", done: false });
-    }), "aria-label": "Quartalsziel l\xF6schen" }, "\xD7")), appState.showQuartalGoal && renderRewardRow("quartal", quartalGoalData, saveQuartalGoal), !appState.showQuartalGoal && /* @__PURE__ */ import_react.default.createElement("button", { className: "hierarchy-add", onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showQuartalGoal: true })), "aria-label": "Quartalsziel hinzuf\xFCgen" }, "+ Quartalsziel")), (monthGoalArchive.length > 0 || weekGoalArchive.length > 0 || longGoalArchive.length > 0) && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("button", { className: "tiny-archive-link", onClick: () => setShowGoalArchive((v) => !v) }, showGoalArchive ? "\u25BE" : "\u25B8", " vergangene Ziele \xB7 \u{1F3C6} " + (longGoalArchive.length + monthGoalArchive.filter((e) => e.done).length + weekGoalArchive.filter((e) => e.done).length) + " erreicht"), showGoalArchive && /* @__PURE__ */ import_react.default.createElement("div", { className: "goal-archive" }, longGoalArchive.slice().sort((p, q) => String(q.key).localeCompare(String(p.key))).map((l, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "l" + i, className: "archive-line" }, "\u2713 ", /* @__PURE__ */ import_react.default.createElement("strong", null, l.kind === "year" ? "Jahr " : "Quartal ", l.key), ": ", l.goal, l.achievedAt ? "  \xB7 erreicht am " + fmtDE(l.achievedAt).slice(0, 6) : "")), monthGoalArchive.slice().reverse().map((m, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "m" + i, className: "archive-line" }, m.done ? "\u2713" : "\u2717", " ", /* @__PURE__ */ import_react.default.createElement("strong", null, m.monthKey), ": ", m.goal)), weekGoalArchive.slice().reverse().map((w, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "w" + i, className: "archive-line" }, w.done ? "\u2713" : "\u2717", " ", /* @__PURE__ */ import_react.default.createElement("strong", null, "Woche ", w.weekMonday), ": ", w.goal)))))), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: -999 } }, reflections && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "collapse-header-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "collapse-header", style: { flex: 1 }, onClick: () => setShowAnfangsReflexion((v) => !v) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-arrow" + (showAnfangsReflexion ? " open" : "") }, "\u25B8"), /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-title" }, "Anfangsreflexion"))), showAnfangsReflexion && /* @__PURE__ */ import_react.default.createElement("div", { "data-section": "anfangs", "data-tour": "anfangs", className: "section reflection-box" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "So zufrieden bin ich in diesen Bereichen (1\u20135):"), /* @__PURE__ */ import_react.default.createElement("div", { className: "rating-grid" }, LIFE_AREAS.map((area) => /* @__PURE__ */ import_react.default.createElement("div", { className: "rating-row", key: area }, /* @__PURE__ */ import_react.default.createElement("span", { className: "rating-area" }, area), /* @__PURE__ */ import_react.default.createElement(
+    }), "aria-label": "Quartalsziel l\xF6schen" }, "\xD7")), appState.showQuartalGoal && renderRewardRow("quartal", quartalGoalData, saveQuartalGoal), !appState.showQuartalGoal && /* @__PURE__ */ import_react.default.createElement("button", { className: "hierarchy-add", onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showQuartalGoal: true })), "aria-label": "Quartalsziel hinzuf\xFCgen" }, "+ Quartalsziel")), (monthGoalArchive.length > 0 || weekGoalArchive.length > 0 || longGoalArchive.length > 0) && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("button", { className: "tiny-archive-link", onClick: () => setShowGoalArchive((v) => !v) }, showGoalArchive ? "\u25BE" : "\u25B8", " vergangene Ziele \xB7 \u{1F3C6} " + (longGoalArchive.length + monthGoalArchive.filter((e) => e.done).length + weekGoalArchive.filter((e) => e.done).length) + " erreicht"), showGoalArchive && /* @__PURE__ */ import_react.default.createElement("div", { className: "goal-archive" }, longGoalArchive.slice().sort((p, q) => String(q.key).localeCompare(String(p.key))).map((l, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "l" + i, className: "archive-line" }, "\u2713 ", /* @__PURE__ */ import_react.default.createElement("strong", null, l.kind === "year" ? "Jahr " : "Quartal ", l.key), ": ", l.goal, l.achievedAt ? "  \xB7 erreicht am " + fmtDE(l.achievedAt).slice(0, 6) : "")), monthGoalArchive.slice().reverse().map((m, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "m" + i, className: "archive-line" }, m.done ? "\u2713" : "\u2717", " ", /* @__PURE__ */ import_react.default.createElement("strong", null, m.monthKey), ": ", m.goal)), weekGoalArchive.slice().reverse().map((w, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: "w" + i, className: "archive-line" }, w.done ? "\u2713" : "\u2717", " ", /* @__PURE__ */ import_react.default.createElement("strong", null, "Woche ", w.weekMonday), ": ", w.goal)))))), activeTab === "reflexion" && subView.reflexion === "anfang" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: -996 } }, reflections && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "collapse-header-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "collapse-header", style: { flex: 1 }, onClick: () => setShowAnfangsReflexion((v) => !v) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-arrow" + (showAnfangsReflexion ? " open" : "") }, "\u25B8"), /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-title" }, "Anfangsreflexion"))), showAnfangsReflexion && /* @__PURE__ */ import_react.default.createElement("div", { "data-section": "anfangs", "data-tour": "anfangs", className: "section reflection-box" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "So zufrieden bin ich in diesen Bereichen (1\u20135):"), /* @__PURE__ */ import_react.default.createElement("div", { className: "rating-grid" }, LIFE_AREAS.map((area) => /* @__PURE__ */ import_react.default.createElement("div", { className: "rating-row", key: area }, /* @__PURE__ */ import_react.default.createElement("span", { className: "rating-area" }, area), /* @__PURE__ */ import_react.default.createElement(
       "input",
       {
         type: "number",
@@ -18484,7 +19187,7 @@ ${stamp}
         onChange: (e) => updateReflectionField(["anfangs", key], e.target.value),
         placeholder: "Deine Antwort \u2026"
       }
-    ))), reflections.anfangs.completed ? /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-done" }, "\u2713 Anfangsreflexion abgeschlossen") : /* @__PURE__ */ import_react.default.createElement("button", { className: "reflect-complete-btn", onClick: completeAnfangsReflexion }, "Als abgeschlossen markieren")))), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: 999 } }, reflections && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "collapse-header-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "collapse-header", style: { flex: 1 }, onClick: () => (abschlussDue || abschlussHasArchive) && setShowAbschlussReflexion((v) => !v), disabled: !(abschlussDue || abschlussHasArchive) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-arrow" + (showAbschlussReflexion ? " open" : "") }, "\u25B8"), /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-title" }, "Abschlussreflexion", abschlussDue ? "" : abschlussHasArchive ? " \u2713" : " \u{1F512}"))), !abschlussDue && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginBottom: 10 } }, abschlussHasArchive ? "\u2713 F\xFCr dieses Jahr erledigt \u2014 die n\xE4chste Abschlussreflexion kommt im Dezember " + reflections.cycleYear + "." : "Wird im Dezember freigeschaltet, also am Ende des Zyklus \u2014 und sp\xE4testens dann, wenn ein neues Jahr begonnen hat."), abschlussDue && showAbschlussReflexion && /* @__PURE__ */ import_react.default.createElement("div", { "data-section": "abschluss", className: "section reflection-box" }, [
+    ))), reflections.anfangs.completed ? /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-done" }, "\u2713 Anfangsreflexion abgeschlossen") : /* @__PURE__ */ import_react.default.createElement("button", { className: "reflect-complete-btn", onClick: completeAnfangsReflexion }, "Als abgeschlossen markieren")))), activeTab === "reflexion" && subView.reflexion === "abschluss" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: -996 } }, reflections && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "collapse-header-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "collapse-header", style: { flex: 1 }, onClick: () => (abschlussDue || abschlussHasArchive) && setShowAbschlussReflexion((v) => !v), disabled: !(abschlussDue || abschlussHasArchive) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-arrow" + (showAbschlussReflexion ? " open" : "") }, "\u25B8"), /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-title" }, "Abschlussreflexion", abschlussDue ? "" : abschlussHasArchive ? " \u2713" : " \u{1F512}"))), !abschlussDue && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginBottom: 10 } }, abschlussHasArchive ? "\u2713 F\xFCr dieses Jahr erledigt \u2014 die n\xE4chste Abschlussreflexion kommt im Dezember " + reflections.cycleYear + "." : "Wird im Dezember freigeschaltet, also am Ende des Zyklus \u2014 und sp\xE4testens dann, wenn ein neues Jahr begonnen hat."), abschlussDue && showAbschlussReflexion && /* @__PURE__ */ import_react.default.createElement("div", { "data-section": "abschluss", className: "section reflection-box" }, [
       ["persoenlich", "Pers\xF6nlich"],
       ["beruflich", "Beruflich"],
       ["sozial", "Sozial"]
@@ -18507,7 +19210,7 @@ ${stamp}
         value: reflections.abschluss.zufriedenRatings[area],
         onChange: (e) => updateReflectionField(["abschluss", "zufriedenRatings", area], e.target.value)
       }
-    )))), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Habe ich meine eigenen Erwartungen erf\xFCllt?"), /* @__PURE__ */ import_react.default.createElement("div", { className: "yn-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "yn-btn" + (reflections.abschluss.erwartungenJa === "ja" ? " active" : ""), onClick: () => toggleYesNo(["abschluss", "erwartungenJa"], "ja") }, "Ja"), /* @__PURE__ */ import_react.default.createElement("button", { className: "yn-btn" + (reflections.abschluss.erwartungenJa === "nein" ? " active" : ""), onClick: () => toggleYesNo(["abschluss", "erwartungenJa"], "nein") }, "Nein")), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.erwartungenWarum, onChange: (e) => updateReflectionField(["abschluss", "erwartungenWarum"], e.target.value), placeholder: "Wie/Warum?" })), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Was habe ich in dieser Zeit gelernt?"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.gelernt, onChange: (e) => updateReflectionField(["abschluss", "gelernt"], e.target.value), placeholder: "Deine Antwort \u2026" })), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Was kommt als N\xE4chstes?"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.naechstes, onChange: (e) => updateReflectionField(["abschluss", "naechstes"], e.target.value), placeholder: "Deine Antwort \u2026" })), reflections.abschluss.completed ? /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-done" }, "\u2713 Abschlussreflexion abgeschlossen") : /* @__PURE__ */ import_react.default.createElement("button", { className: "reflect-complete-btn", onClick: completeAbschlussReflexion }, "Reflexion abschlie\xDFen & neuen Zyklus starten")), showAbschlussReflexion && abschlussHasArchive && renderAbschlussArchive())), activeTab === "notizen" && (() => {
+    )))), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Habe ich meine eigenen Erwartungen erf\xFCllt?"), /* @__PURE__ */ import_react.default.createElement("div", { className: "yn-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "yn-btn" + (reflections.abschluss.erwartungenJa === "ja" ? " active" : ""), onClick: () => toggleYesNo(["abschluss", "erwartungenJa"], "ja") }, "Ja"), /* @__PURE__ */ import_react.default.createElement("button", { className: "yn-btn" + (reflections.abschluss.erwartungenJa === "nein" ? " active" : ""), onClick: () => toggleYesNo(["abschluss", "erwartungenJa"], "nein") }, "Nein")), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.erwartungenWarum, onChange: (e) => updateReflectionField(["abschluss", "erwartungenWarum"], e.target.value), placeholder: "Wie/Warum?" })), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Was habe ich in dieser Zeit gelernt?"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.gelernt, onChange: (e) => updateReflectionField(["abschluss", "gelernt"], e.target.value), placeholder: "Deine Antwort \u2026" })), /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-field" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-label" }, "Was kommt als N\xE4chstes?"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "reflect-textarea", rows: 2, value: reflections.abschluss.naechstes, onChange: (e) => updateReflectionField(["abschluss", "naechstes"], e.target.value), placeholder: "Deine Antwort \u2026" })), reflections.abschluss.completed ? /* @__PURE__ */ import_react.default.createElement("div", { className: "reflect-done" }, "\u2713 Abschlussreflexion abgeschlossen") : /* @__PURE__ */ import_react.default.createElement("button", { className: "reflect-complete-btn", onClick: completeAbschlussReflexion }, "Reflexion abschlie\xDFen & neuen Zyklus starten")), showAbschlussReflexion && abschlussHasArchive && renderAbschlussArchive())), activeTab === "notizen" && (subView.notizen || tourStep >= 0 && tourStep < TOUR_STEPS.length) && (() => {
       const query = notesSearch.trim().toLowerCase();
       const matches = query ? notesPages.map((p, i) => ({ i, p })).filter(({ p }) => p.content.toLowerCase().includes(query) || p.title.toLowerCase().includes(query)) : [];
       const currentPage = notesPages[notesPageIndex] || notesPages[0];
@@ -18617,7 +19320,7 @@ ${stamp}
         )),
         /* @__PURE__ */ import_react.default.createElement("div", { className: "notes-page-actions" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "add-plus-btn", onClick: addNotePage }, "+ Neue Seite"), notesPages.length > 1 && /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => removeNotePage(notesPageIndex) }, "Diese Seite l\xF6schen"))
       ));
-    })(), activeTab === "einwaende" && renderObjections(), activeTab === "business" && (() => {
+    })(), activeTab === "einwaende" && renderEinwaende(), activeTab === "todos" && renderTodosE(), activeTab === "reflexion" && renderAreaBack("reflexion"), activeTab === "notizen" && subView.notizen && !(tourStep >= 0 && tourStep < TOUR_STEPS.length) && renderAreaBack("notizen"), activeTab === "business" && (() => {
       const employment = pvData && pvData.employment || "selbstaendig";
       function estimateEinkommensteuer(zvE) {
         if (zvE <= 12348) return 0;
@@ -18740,7 +19443,7 @@ ${stamp}
         const reserved = !!reservedMonths[selMonthKey];
         return /* @__PURE__ */ import_react.default.createElement("div", { className: "biz-reserved-row", onClick: () => savePvData(__spreadProps(__spreadValues({}, pvData), { reservedMonths: __spreadProps(__spreadValues({}, reservedMonths), { [selMonthKey]: !reserved }) })) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "habit-check" + (reserved ? " checked" : "") }, reserved ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement("span", null, "F\xFCr ", MONTH_NAMES[selMonthIdx], " ", selYear, " zur\xFCckgelegt"));
       })(), employment === "angestellt" ? /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: 8 } }, "Als Angestellter zieht dein Arbeitgeber die Lohnsteuer schon direkt vom Gehalt ab \u2014 Umsatzsteuer, Einkommensteuer-R\xFCcklage und Gewerbesteuer betreffen dich hier nicht, deshalb ausgeblendet.") : /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: 8 } }, 'Steuerwerte sind grobe Orientierung \u2014 kein Steuerberater-Ersatz. USt kommt auf den Netto-Umsatz oben drauf. ESt nach echten Progressionszonen 2026 (\xA732a EStG) berechnet. Gewerbesteuer wird bis zum 4-fachen des Steuermessbetrags auf die ESt angerechnet (\xA735 EStG) \u2014 bei deinem Hebesatz hebt sich das ganz oder teilweise auf, deshalb ist "insgesamt zur\xFCcklegen" niedriger als USt + ESt + Gewerbesteuer einzeln zusammengez\xE4hlt.'));
-    })(), activeTab === "todos" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: appState.sectionOrder.indexOf("todos") } }, /* @__PURE__ */ import_react.default.createElement("div", { className: "section slide-fade-in" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "section-move-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "section-title" }, `${secIcon("todos")}To-Dos`), /* @__PURE__ */ import_react.default.createElement("div", __spreadValues({ className: "move-btns drag-handle" + (draggingId === "todos" ? " dragging" : "") }, makeDragHandlers("todos", moveSection)), /* @__PURE__ */ import_react.default.createElement("span", { className: "drag-dots" }, "\u283F"))), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginBottom: 10 } }, "Hier kannst du alle To-Dos eintragen"), /* @__PURE__ */ import_react.default.createElement("div", { className: "todo-list-tabs" }, todoLists.map((l) => /* @__PURE__ */ import_react.default.createElement("button", { key: l.id, className: "todo-list-tab" + (activeTodoList === l.id ? " active" : ""), onClick: () => setActiveTodoList(l.id) }, l.name, l.id !== "default" && /* @__PURE__ */ import_react.default.createElement("span", { className: "todo-list-remove", onClick: (e) => {
+    })(), activeTab === "todos" && tourStep >= 0 && tourStep < TOUR_STEPS.length && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: appState.sectionOrder.indexOf("todos") } }, /* @__PURE__ */ import_react.default.createElement("div", { className: "section slide-fade-in" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "section-move-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "section-title" }, `${secIcon("todos")}To-Dos`), /* @__PURE__ */ import_react.default.createElement("div", __spreadValues({ className: "move-btns drag-handle" + (draggingId === "todos" ? " dragging" : "") }, makeDragHandlers("todos", moveSection)), /* @__PURE__ */ import_react.default.createElement("span", { className: "drag-dots" }, "\u283F"))), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginBottom: 10 } }, "Hier kannst du alle To-Dos eintragen"), /* @__PURE__ */ import_react.default.createElement("div", { className: "todo-list-tabs" }, todoLists.map((l) => /* @__PURE__ */ import_react.default.createElement("button", { key: l.id, className: "todo-list-tab" + (activeTodoList === l.id ? " active" : ""), onClick: () => setActiveTodoList(l.id) }, l.name, l.id !== "default" && /* @__PURE__ */ import_react.default.createElement("span", { className: "todo-list-remove", onClick: (e) => {
       e.stopPropagation();
       removeTodoList(l.id);
     } }, "\xD7"))), /* @__PURE__ */ import_react.default.createElement("button", { className: "todo-list-tab add", onClick: () => setAddingTodoList(true) }, "+ Liste"), movingTodo && /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-step-label" }, "In welche Liste?"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginBottom: 10 } }, movingTodo.text), todoLists.filter((l) => l.id !== activeTodoList).map((l) => /* @__PURE__ */ import_react.default.createElement("button", { key: l.id, className: "nb-pick-btn", style: { width: "100%", marginBottom: 8 }, onClick: () => {
@@ -19178,16 +19881,7 @@ ${stamp}
       endSeriesBefore(deleteConfirm.appt.seriesId, deleteConfirm.dayKey);
       setDeleteConfirm(null);
     } }, "Diesen und alle folgenden"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn danger", onClick: confirmDeleteWholeSeries }, "Ganze Serie (alle Wiederholungen)"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setDeleteConfirm(null) }, "Abbrechen")))
-    ), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: appState.sectionOrder.indexOf("planning") } }, /* @__PURE__ */ import_react.default.createElement("div", { className: "section-move-row planning-header" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "collapse-header", style: { flex: 1 }, onClick: () => setShowTomorrowPlanning((v) => !v) }, /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-arrow" + (showTomorrowPlanning ? " open" : "") }, "\u25B8"), /* @__PURE__ */ import_react.default.createElement("span", { className: "collapse-title" }, "\u{1F319} Planung f\xFCr morgen")), /* @__PURE__ */ import_react.default.createElement("div", __spreadValues({ className: "move-btns drag-handle" + (draggingId === "planning" ? " dragging" : "") }, makeDragHandlers("planning", moveSection)), /* @__PURE__ */ import_react.default.createElement("span", { className: "drag-dots" }, "\u283F"))), showTomorrowPlanning && /* @__PURE__ */ import_react.default.createElement("div", { className: "section" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginBottom: 10 } }, "Abends 3 Priorit\xE4ten f\xFCr ", formatLongDate(shiftDays(todayKey, 1)), ' eintragen \u2014 morgens erscheinen sie oben unter "Heute geplant".'), prioritiesFor(shiftDays(todayKey, 1)).map((p, i) => /* @__PURE__ */ import_react.default.createElement(
-      "input",
-      {
-        key: i,
-        className: "priority-input",
-        value: p.text,
-        onChange: (e) => updatePriority(shiftDays(todayKey, 1), i, e.target.value),
-        placeholder: `Priorit\xE4t ${i + 1} \u2026`
-      }
-    ))))), activeTab === "daily" && selectedDay !== (appState.testDateOverride || todayStr()) && /* @__PURE__ */ import_react.default.createElement("button", { className: "today-pill", onClick: () => {
+    ), activeTab === "daily" && schedTodo && import_react.default.createElement("div", { key: "schedbanner", className: "sched-banner", style: { order: -998 } }, import_react.default.createElement("div", { style: { flex: 1 } }, import_react.default.createElement("div", { style: { fontWeight: 800, fontSize: 14 } }, "📅 Terminieren: „" + schedTodo.text + "“"), import_react.default.createElement("div", { style: { fontSize: 12, opacity: 0.85, marginTop: 2 } }, "Wähle den Tag und tippe in der Zeitleiste auf das gewünschte Zeitfenster.")), import_react.default.createElement("button", { className: "tiny-archive-link", onClick: () => setSchedTodo(null) }, "Abbrechen"))), activeTab === "daily" && selectedDay !== (appState.testDateOverride || todayStr()) && /* @__PURE__ */ import_react.default.createElement("button", { className: "today-pill", onClick: () => {
       playPageSound();
       setSelectedDay(appState.testDateOverride || todayStr());
     } }, "\u21A9 Zur\xFCck zu heute"), false && /* @__PURE__ */ import_react.default.createElement("div", { className: "timeline-add-form", onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", onClick: closeApptForm, "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-step-label" }, apptStep === 1 ? "Wann geht es los?" : apptStep === 2 ? apptAllDay ? "Wie hei\xDFt der ganzt\xE4gige Termin?" : "Wie hei\xDFt der Termin?" : apptStep === 3 ? "Bis wann geht er?" : "Wiederholt er sich?"), apptStep === 1 && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("input", {
@@ -19255,7 +19949,7 @@ ${stamp}
             setTimelineApptEndTime(`${pad(t)}:${pad(tappedMinute)}`);
           }
           setApptStep(4);
-        } }, "Weiter"), /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => setApptStep(2) }, "Zur\xFCck")), apptStep === 4 && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, [["none", "Einmalig"], ["daily", "T\xE4glich"], ["weekly", "W\xF6chentlich"], ["monthly", "Monatlich"], ["yearly", "J\xE4hrlich"]].map(([val, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: val, className: "appt-recur-btn", onClick: () => saveTimelineAppt(tappedHour, tappedMinute, val) }, label)), /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => setApptStep(3) }, "Zur\xFCck"))), apptEdit && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor" + (apptEditLocked ? " locked" : "") }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-head" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", style: { position: "static", padding: 0 }, onClick: () => setApptEdit(null), "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-editor-copy", onClick: copyApptText, "aria-label": "Alles kopieren", title: "Alles kopieren" }, "\u{1F4CB}"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-editor-save", onClick: saveApptEditor }, "Speichern")), apptEditLocked && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-lock-banner", style: apptEdit.lockColor ? { "--lockc": apptEdit.lockColor } : void 0 }, "\u{1F512} Gesperrt bis " + fmtDE(apptEdit.lockedUntil) + " \u2014 in dieser Zeit sind nur Titel und Uhrzeit \xE4nderbar, der Termin ist nicht l\xF6schbar, und niemand legt etwas auf diese Uhrzeit." + (apptEdit.lockReason ? " \u201E" + apptEdit.lockReason + "\u201C" : "")), apptEditLocked && import_react.default.createElement("div", { className: "lock-colors" }, import_react.default.createElement("span", { className: "appt-editor-label" }, "Farbe"), [["", "Rot"], ["#E8590C", "Orange"], ["#D6336C", "Pink"], ["#7048E8", "Lila"], ["#1C7ED6", "Blau"], ["#2B8A3E", "Grün"], ["#495057", "Grau"]].map(([c, n]) => import_react.default.createElement("button", { key: n, type: "button", className: "lock-color-dot" + ((apptEdit.lockColor || "") === c ? " sel" : ""), "aria-label": "Farbe " + n, style: { background: c || "#FF1212" }, onClick: () => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { lockColor: c })) }))), /* @__PURE__ */ import_react.default.createElement("input", { className: "appt-editor-title", value: apptEdit.title, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { title: e.target.value })), placeholder: "Titel" }), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Ganzt\xE4gig"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-toggle" + (apptEdit.allDay ? " on" : ""), onClick: () => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { allDay: !apptEdit.allDay })), "aria-label": "Ganzt\xE4gig umschalten" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-toggle-knob" }))), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.startDate, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { startDate: e.target.value })) }), !apptEdit.allDay && /* @__PURE__ */ import_react.default.createElement("input", { type: "time", step: 300, className: "appt-editor-time", value: apptEdit.startTime, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { startTime: e.target.value })) })), !apptEdit.allDay && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.endDate, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { endDate: e.target.value })) }), /* @__PURE__ */ import_react.default.createElement("input", { type: "time", step: 300, className: "appt-editor-time", value: apptEdit.endTime, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { endTime: e.target.value })) })), (() => {
+        } }, "Weiter"), /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => setApptStep(2) }, "Zur\xFCck")), apptStep === 4 && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, [["none", "Einmalig"], ["daily", "T\xE4glich"], ["weekly", "W\xF6chentlich"], ["monthly", "Monatlich"], ["yearly", "J\xE4hrlich"]].map(([val, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: val, className: "appt-recur-btn", onClick: () => saveTimelineAppt(tappedHour, tappedMinute, val) }, label)), /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => setApptStep(3) }, "Zur\xFCck"))), apptEdit && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor" + (apptEditLocked ? " locked" : "") }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-head" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", style: { position: "static", padding: 0 }, onClick: () => setApptEdit(null), "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-editor-copy", onClick: copyApptText, "aria-label": "Alles kopieren", title: "Alles kopieren" }, "\u{1F4CB}"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-editor-save", onClick: saveApptEditor }, "Speichern")), renderLeadRow(), apptEditLocked && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-lock-banner", style: apptEdit.lockColor ? { "--lockc": apptEdit.lockColor } : void 0 }, "\u{1F512} Gesperrt bis " + fmtDE(apptEdit.lockedUntil) + " \u2014 in dieser Zeit sind nur Titel und Uhrzeit \xE4nderbar, der Termin ist nicht l\xF6schbar, und niemand legt etwas auf diese Uhrzeit." + (apptEdit.lockReason ? " \u201E" + apptEdit.lockReason + "\u201C" : "")), apptEditLocked && import_react.default.createElement("div", { className: "lock-colors" }, import_react.default.createElement("span", { className: "appt-editor-label" }, "Farbe"), [["", "Rot"], ["#E8590C", "Orange"], ["#D6336C", "Pink"], ["#7048E8", "Lila"], ["#1C7ED6", "Blau"], ["#2B8A3E", "Grün"], ["#495057", "Grau"]].map(([c, n]) => import_react.default.createElement("button", { key: n, type: "button", className: "lock-color-dot" + ((apptEdit.lockColor || "") === c ? " sel" : ""), "aria-label": "Farbe " + n, style: { background: c || "#FF1212" }, onClick: () => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { lockColor: c })) }))), /* @__PURE__ */ import_react.default.createElement("input", { className: "appt-editor-title", value: apptEdit.title, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { title: e.target.value })), placeholder: "Titel" }), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Ganzt\xE4gig"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-toggle" + (apptEdit.allDay ? " on" : ""), onClick: () => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { allDay: !apptEdit.allDay })), "aria-label": "Ganzt\xE4gig umschalten" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-toggle-knob" }))), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.startDate, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { startDate: e.target.value })) }), !apptEdit.allDay && /* @__PURE__ */ import_react.default.createElement("input", { type: "time", step: 300, className: "appt-editor-time", value: apptEdit.startTime, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { startTime: e.target.value })) })), !apptEdit.allDay && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.endDate, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { endDate: e.target.value })) }), /* @__PURE__ */ import_react.default.createElement("input", { type: "time", step: 300, className: "appt-editor-time", value: apptEdit.endTime, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { endTime: e.target.value })) })), (() => {
       const list = apptsFor(apptEdit.startDate).filter((a) => a.id !== apptEdit.id && (a.title || "").trim()).sort((a, b) => String(a.time).localeCompare(String(b.time)));
       return /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-day-load" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-day-load-head" }, formatLongDate(apptEdit.startDate), " \u2014 ", list.length === 0 ? "noch nichts geplant" : list.length === 1 ? "1 Termin" : `${list.length} Termine`), list.slice(0, 6).map((a) => /* @__PURE__ */ import_react.default.createElement("div", { key: a.id, className: "appt-day-load-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-day-load-time" }, a.allDay ? "ganzt\xE4gig" : a.time), /* @__PURE__ */ import_react.default.createElement("span", null, a.title))), list.length > 6 && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-day-load-row" }, `\u2026 und ${list.length - 6} weitere`));
     })(), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Wiederholung"), /* @__PURE__ */ import_react.default.createElement("select", { className: "recur-select", value: apptEdit.recurrence, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { recurrence: e.target.value, weekdays: e.target.value === "weekdays" && !(apptEdit.weekdays || []).length ? [dowOf(apptEdit.startDate)] : apptEdit.weekdays })) }, /* @__PURE__ */ import_react.default.createElement("option", { value: "none" }, "Einmalig"), /* @__PURE__ */ import_react.default.createElement("option", { value: "daily" }, "T\xE4glich"), /* @__PURE__ */ import_react.default.createElement("option", { value: "weekly" }, "W\xF6chentlich (am selben Wochentag)"), /* @__PURE__ */ import_react.default.createElement("option", { value: "weekdays" }, "Bestimmte Wochentage"), /* @__PURE__ */ import_react.default.createElement("option", { value: "monthly" }, "Monatlich"), /* @__PURE__ */ import_react.default.createElement("option", { value: "yearly" }, "J\xE4hrlich"))), apptEdit.recurrence === "weekdays" && /* @__PURE__ */ import_react.default.createElement("div", { className: "wd-row" }, WD_SHORT.map((n, i) => /* @__PURE__ */ import_react.default.createElement("button", { key: n, className: "wd-chip" + ((apptEdit.weekdays || []).includes(i) ? " on" : ""), onClick: () => setApptEdit({ ...apptEdit, weekdays: (apptEdit.weekdays || []).includes(i) ? (apptEdit.weekdays || []).filter((x) => x !== i) : [...(apptEdit.weekdays || []), i] }) }, n))), apptEdit.recurrence !== "none" && /* @__PURE__ */ import_react.default.createElement("div", { className: "until-box" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Wiederholen bis"), /* @__PURE__ */ import_react.default.createElement("div", { className: "wd-row" }, [["", "Nie"], ["7", "1 Wo."], ["28", "4 Wo."], ["91", "3 Mon."], ["182", "6 Mon."], ["365", "1 Jahr"]].map(([n, l]) => /* @__PURE__ */ import_react.default.createElement("button", { key: l, className: "wd-chip" + ((n ? apptEdit.until === addDaysKey(apptEdit.startDate, Number(n)) : !apptEdit.until) ? " on" : ""), onClick: () => setApptEdit({ ...apptEdit, until: n ? addDaysKey(apptEdit.startDate, Number(n)) : "" }) }, l))), apptEdit.until ? /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.until, min: apptEdit.startDate, onChange: (e) => setApptEdit({ ...apptEdit, until: e.target.value }) }) : /* @__PURE__ */ import_react.default.createElement("button", { className: "wd-chip", style: { flex: "none", padding: "10px 14px" }, onClick: () => setApptEdit({ ...apptEdit, until: addDaysKey(apptEdit.startDate, 7) }) }, "Eigenes Datum")), apptEdit.recurring && !apptEditLocked && /* @__PURE__ */ import_react.default.createElement("div", { className: "until-box" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Einzelne Tage auslassen"), /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "date", className: "appt-editor-date", value: apptEdit.skipDate || "", onChange: (e) => setApptEdit({ ...apptEdit, skipDate: e.target.value }) }), /* @__PURE__ */ import_react.default.createElement("button", { className: "wd-chip", style: { flex: "none", padding: "10px 14px" }, onClick: () => {
@@ -19293,7 +19987,7 @@ ${stamp}
       const fn = seriesChoice.onAll;
       setSeriesChoice(null);
       fn();
-    } }, "Alle Termine der Serie"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setSeriesChoice(null) }, "Abbrechen")), lockInfo && renderLockInfoBox(), renderSuccessModals(), renderLauncher(), missedForced && (() => {
+    } }, "Alle Termine der Serie"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setSeriesChoice(null) }, "Abbrechen")), lockInfo && renderLockInfoBox(), renderSuccessModals(), renderLauncher(), renderSubLauncher(), renderLeadWiz(), renderPop(), missedForced && (() => {
       const words = excuseDraft.trim().split(/\s+/).filter(Boolean).length;
       const ok = words >= 10;
       const prev = excuseLog.length ? excuseLog[excuseLog.length - 1] : null;
