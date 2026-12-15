@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 121 \u2014 15.12.2026";
+  var APP_BUILD = "Aufbau 122 \u2014 16.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13274,6 +13274,60 @@ try {
     const [clStep, setClStep] = (0, import_react.useState)("");
     const [clCur, setClCur] = (0, import_react.useState)({ text: "", answer: "" });
     const [clDraft, setClDraft] = (0, import_react.useState)({ id: "", customer: "", text: "", lost: "", couldWin: "", day: "", objs: [] });
+    const [customers, setCustomers] = (0, import_react.useState)([]);
+    const custRef = (0, import_react.useRef)([]);
+    const [amCust, setAmCust] = (0, import_react.useState)("");
+    const [amPhotos, setAmPhotos] = (0, import_react.useState)([]);
+    const [amAdd, setAmAdd] = (0, import_react.useState)(false);
+    const [amDraft, setAmDraft] = (0, import_react.useState)("");
+    const [amViewer, setAmViewer] = (0, import_react.useState)("");
+    const [amDel, setAmDel] = (0, import_react.useState)(false);
+    (0, import_react.useEffect)(() => {
+      if (!ready) return;
+      (() => __async(null, null, function* () {
+        try {
+          const r = yield window.storage.get("customers", false);
+          if (r && r.value) {
+            const arr = JSON.parse(r.value);
+            custRef.current = arr;
+            setCustomers(arr);
+          }
+        } catch (e) {
+        }
+      }))();
+    }, [ready]);
+    const saveCustomers = (next) => {
+      custRef.current = next;
+      setCustomers(next);
+      try {
+        window.storage.set("customers", JSON.stringify(next), false);
+      } catch (e) {
+        setStorageWarning(true);
+      }
+    };
+    const updateCustomer = (id, patch) => saveCustomers(custRef.current.map((c) => c.id === id ? __spreadValues(__spreadValues({}, c), patch) : c));
+    (0, import_react.useEffect)(() => {
+      if (!amCust) {
+        setAmPhotos([]);
+        return;
+      }
+      let alive = true;
+      amLoadPhotos(amCust).then((list) => {
+        if (alive) setAmPhotos(list);
+      }).catch(() => {
+      });
+      return () => {
+        alive = false;
+      };
+    }, [amCust]);
+    (0, import_react.useEffect)(() => {
+      if (subView.einwaende !== "aufmass" && subView.fragen !== "aufmass") {
+        setAmCust("");
+        setAmAdd(false);
+        setAmViewer("");
+        setAmDel(false);
+      }
+    }, [subView]);
     (0, import_react.useEffect)(() => {
       if (!ready) return;
       (() => __async(null, null, function* () {
@@ -15139,11 +15193,11 @@ ${stamp}
     const missedWinCount = closingList.filter((o) => o.lost === "yes" && o.couldWin === "yes").length;
     const quadCount = (k) => todos.filter((t) => !t.done && (t.quadrant || "inbox") === k).length;
     const subTilesFor = (area) => {
-      if (area === "einwaende" && subView.einwaende === "tablemenu") return [{ k: "aufmass", icon: "📐", label: "Aufmaß", sub: "Kommt später" }, { k: "closing", icon: "🤝", label: "Abschlussgespräch", sub: closingList.length + " erfasst", badge: unlearnedCh("closing"), red: true, warn: missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" }];
+      if (area === "einwaende" && subView.einwaende === "tablemenu") return [{ k: "aufmass", icon: "📐", label: "Aufmaß", sub: customers.length === 1 ? "1 Kunde" : customers.length + " Kunden", badge: customers.filter((c) => !c.filled).length, red: true }, { k: "closing", icon: "🤝", label: "Abschlussgespräch", sub: closingList.length + " erfasst", badge: unlearnedCh("closing"), red: true, warn: missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" }];
       if (area === "einwaende") return OBJ_CH.map((c) => ({ k: c.k, icon: c.icon, label: c.label, sub: c.k === "table" ? "Aufmaß · Abschlussgespräch" : objections.filter((o) => o.channel === c.k).length + " erfasst", badge: c.k === "table" ? unlearnedCh("table") + unlearnedCh("closing") : unlearnedCh(c.k), red: true, warn: c.k === "table" && missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" })).concat([{ k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + (openQCount === 1 ? " unbeantwortete Frage" : " unbeantwortete Fragen") : "Alles beantwortet", badge: openQCount, red: true }]);
       if (area === "todos") return [...QUADS.map((q) => ({ k: q.k, icon: q.icon, label: q.label, sub: q.sub, badge: quadCount(q.k), color: q.color })), ...quadCount("inbox") > 0 ? [{ k: "inbox", icon: "📥", label: "Nicht eingeordnet", sub: "Noch sortieren", badge: quadCount("inbox"), color: "#BFAE8C" }] : []];
       if (area === "notizen") return [...notebooks.map((nb) => ({ k: nb.id, icon: nb.icon || "📓", label: nb.name, sub: nb.id === activeNotebookId ? "Zuletzt geöffnet" : "Öffnen" })), { k: "__new", icon: "＋", label: "Neues Buch", sub: "Buch hinzufügen" }];
-      if (area === "fragen") return [{ k: "aufmass", icon: "📐", label: "Aufmaß", sub: "Kommt später" }, { k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + " unbeantwortet" : "Alles beantwortet", badge: openQCount, red: true }];
+      if (area === "fragen") return [{ k: "aufmass", icon: "📐", label: "Aufmaß", sub: customers.length === 1 ? "1 Kunde" : customers.length + " Kunden", badge: customers.filter((c) => !c.filled).length, red: true }, { k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + " unbeantwortet" : "Alles beantwortet", badge: openQCount, red: true }];
       if (area === "reflexion") return [{ k: "anfang", icon: "✍️", label: "Anfangsreflexion", sub: "Wo stehe ich?", warn: showAnfangsPromptBanner ? "Noch nicht ausgefüllt" : "" }, { k: "abschluss", icon: "🏁", label: "Endreflexion", sub: "Jahresrückblick", warn: showYearEndBanner ? "Jetzt fällig" : "" }];
       return [];
     };
@@ -15430,14 +15484,332 @@ ${stamp}
       const sv = subView.einwaende;
       if (!sv || sv === "tablemenu") return null;
       if (sv === "fragen") return renderFragen("einwaende");
+      if (sv === "aufmass") return renderAufmass("einwaende");
       const placeholder = import_react.default.createElement("div", { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 8 } }, import_react.default.createElement("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📐 Aufmaß"), import_react.default.createElement("div", { className: "settings-note", style: { margin: 0 } }, "Der Aufmaß-Bereich kommt später. Hier ist schon Platz dafür."));
       return import_react.default.createElement(import_react.default.Fragment, { key: "einw" }, renderAreaBack("einwaende"), sv === "closing" ? renderClosings() : sv === "aufmass" ? placeholder : renderObjections());
+    };
+    const AM_SLOTS = ["Hausansicht", "Dachbelegung 1", "Dachbelegung 2", "Dachbelegung 3", "Dachbelegung 4", "Dachbelegung 5", "Dachbelegung 6", "Dach Foto ohne Belegung 1", "Dach Foto ohne Belegung 2", "Gerüst-Standort", "Ziegeldeckmaß Höhe", "Ziegeldeckmaß Breite", "Traufenhöhe", "Kabelweg 1", "Kabelweg 2", "Kabelweg 3", "Bilder für AC-Planung", "Kabelweg 4", "Kabelweg 5", "Kabelweg 6", "Kabelweg 7", "Kabelweg 8", "Kabelweg 9", "Kabelweg 10", "Zählerschrank", "Foto von Zähler", "Zählerschrank Raumstruktur", "Speicher & Wechselrichter Raumstruktur", "Erdung", "Hausanschlusskasten"];
+    const amDbP = () => window.__mymPhotoDb || (window.__mymPhotoDb = new Promise((res, rej) => {
+      try {
+        const rq = indexedDB.open("mym-photos", 1);
+        rq.onupgradeneeded = () => {
+          const db = rq.result;
+          if (!db.objectStoreNames.contains("photos")) {
+            const st = db.createObjectStore("photos", { keyPath: "id" });
+            st.createIndex("cust", "cust");
+          }
+        };
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => rej(rq.error);
+      } catch (e) {
+        rej(e);
+      }
+    }));
+    const amLoadPhotos = (cid) => amDbP().then((db) => new Promise((res, rej) => {
+      const rq = db.transaction("photos", "readonly").objectStore("photos").index("cust").getAll(cid);
+      rq.onsuccess = () => res((rq.result || []).sort((a, b) => a.ts - b.ts));
+      rq.onerror = () => rej(rq.error);
+    }));
+    const amPutPhoto = (rec) => amDbP().then((db) => new Promise((res, rej) => {
+      const tx = db.transaction("photos", "readwrite");
+      tx.objectStore("photos").put(rec);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error);
+    }));
+    const amDelPhoto = (id) => amDbP().then((db) => new Promise((res, rej) => {
+      const tx = db.transaction("photos", "readwrite");
+      tx.objectStore("photos").delete(id);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    }));
+    const amDelAll = (cid) => amDbP().then((db) => new Promise((res, rej) => {
+      const tx = db.transaction("photos", "readwrite");
+      const st = tx.objectStore("photos");
+      const rq = st.index("cust").getAllKeys(cid);
+      rq.onsuccess = () => (rq.result || []).forEach((k) => st.delete(k));
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    }));
+    const amCompress = (file) => new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        res(c.toDataURL("image/jpeg", 0.75));
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        rej(new Error("img"));
+      };
+      img.src = url;
+    });
+    const amFilled = (list) => new Set(list.filter((p) => p.kind !== "file").map((p) => p.slot)).size;
+    const AM_FILE_SLOT = "Wirtschaftlichkeitsblatt";
+    const amReadFile = (f) => new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => rej(fr.error);
+      fr.readAsDataURL(f);
+    });
+    const amPickFile = () => {
+      if (!amCust) return;
+      const cid = amCust;
+      try {
+        document.querySelectorAll(".am-file-input").forEach((n) => n.remove());
+      } catch (e) {
+      }
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "application/pdf,image/*,.pdf,.doc,.docx,.xls,.xlsx";
+      inp.multiple = true;
+      inp.className = "am-file-input";
+      inp.style.display = "none";
+      inp.onchange = () => {
+        const files = Array.from(inp.files || []);
+        inp.remove();
+        if (!files.length) return;
+        (() => __async(null, null, function* () {
+          let n = 0;
+          for (const f of files) {
+            try {
+              const data = yield amReadFile(f);
+              yield amPutPhoto({ id: newId("fl") + Math.floor(Math.random() * 1e3), cust: cid, slot: AM_FILE_SLOT, kind: "file", name: f.name, mime: f.type || "", data, ts: Date.now() + n });
+              n++;
+            } catch (e) {
+            }
+          }
+          if (n) {
+            const list = yield amLoadPhotos(cid);
+            setAmPhotos((cur) => cur.length && cur[0].cust !== cid ? cur : list);
+            okFx(n === 1 ? "Datei gespeichert" : n + " Dateien gespeichert");
+          } else setStorageWarning(true);
+        }))();
+      };
+      document.body.appendChild(inp);
+      inp.click();
+    };
+    const amOpenFile = (p) => {
+      try {
+        const parts = p.data.split(",");
+        const mime = (parts[0].match(/:(.*?);/) || [])[1] || p.mime || "application/octet-stream";
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([arr], { type: mime }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.download = p.name || "datei";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (e) {
+      }
+    };
+    const amPick = (slot, cam) => {
+      if (!amCust) return;
+      const cid = amCust;
+      try {
+        document.querySelectorAll(".am-file-input").forEach((n) => n.remove());
+      } catch (e) {
+      }
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "image/*";
+      inp.className = "am-file-input";
+      inp.style.display = "none";
+      if (cam) inp.setAttribute("capture", "environment");
+      else inp.multiple = true;
+      inp.onchange = () => {
+        const files = Array.from(inp.files || []);
+        inp.remove();
+        if (!files.length) return;
+        (() => __async(null, null, function* () {
+          let n = 0;
+          for (const f of files) {
+            try {
+              const data = yield amCompress(f);
+              yield amPutPhoto({ id: newId("ph") + Math.floor(Math.random() * 1e3), cust: cid, slot, data, ts: Date.now() + n });
+              n++;
+            } catch (e) {
+            }
+          }
+          if (n) {
+            const list = yield amLoadPhotos(cid);
+            setAmPhotos((cur) => cur.length && cur[0].cust !== cid ? cur : list);
+            updateCustomer(cid, { filled: amFilled(list) });
+            okFx(n === 1 ? "Foto gespeichert" : n + " Fotos gespeichert");
+          } else setStorageWarning(true);
+        }))();
+      };
+      document.body.appendChild(inp);
+      inp.click();
+    };
+    const renderAufmass = (area) => {
+      const H = import_react.default.createElement;
+      const cust = amCust ? customers.find((c) => c.id === amCust) : null;
+      if (!cust) {
+        const createCust = () => {
+          const n = amDraft.trim();
+          if (!n) return;
+          const c = { id: newId("c"), name: n, created: Date.now(), filled: 0, important: "" };
+          saveCustomers([c].concat(custRef.current));
+          setAmDraft("");
+          setAmAdd(false);
+          setAmCust(c.id);
+          okFx("Kunde angelegt");
+        };
+        const sorted = customers.slice().sort((a, b) => (b.created || 0) - (a.created || 0));
+        return H(
+          import_react.default.Fragment,
+          { key: "amL" },
+          renderAreaBack(area),
+          H(
+            "div",
+            { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
+            H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📐 Aufmaß"),
+            H("div", { className: "settings-note", style: { margin: 0 } }, "Kunde auswählen oder neu anlegen. Danach kannst du Fotos aufnehmen oder aus der Galerie hinzufügen."),
+            amAdd ? H(
+              "div",
+              { style: { display: "flex", flexDirection: "column", gap: 8, padding: 12, border: "1px solid var(--hairline)", borderRadius: 14 } },
+              H("input", { className: "goal-reward-input", autoFocus: true, style: { width: "100%", boxSizing: "border-box" }, value: amDraft, placeholder: "Vor- und Nachname", onChange: (ev) => setAmDraft(ev.target.value), onKeyDown: (ev) => {
+                if (ev.key === "Enter") createCust();
+              } }),
+              H("button", { className: "train-btn primary", style: { marginLeft: 0, opacity: amDraft.trim() ? 1 : 0.45 }, disabled: !amDraft.trim(), onClick: createCust }, "Kunde anlegen"),
+              H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => {
+                setAmAdd(false);
+                setAmDraft("");
+              } }, "Abbrechen")
+            ) : H("button", { className: "train-btn primary", style: { marginLeft: 0, width: "100%", padding: "12px 10px" }, onClick: () => {
+              tapNav();
+              setAmAdd(true);
+            } }, "＋ Neuer Kunde"),
+            sorted.length === 0 && !amAdd ? H("div", { className: "settings-note", style: { margin: 0 } }, "Noch kein Kunde angelegt.") : null,
+            sorted.map((c) => H(
+              "button",
+              { key: c.id, className: "am-cust" + ((c.filled || 0) === 0 ? " empty" : ""), onClick: () => {
+                tapNav();
+                setAmCust(c.id);
+              } },
+              H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos")),
+              (c.filled || 0) === 0 ? H("span", { className: "am-cust-flag" }, "Keine Bilder") : null,
+              H("span", { className: "am-cust-chev" }, "›")
+            ))
+          )
+        );
+      }
+      const allRecs = amPhotos.filter((p) => p.cust === cust.id);
+      const photos = allRecs.filter((p) => p.kind !== "file");
+      const files = allRecs.filter((p) => p.kind === "file");
+      const filled = amFilled(photos);
+      const viewer = amViewer ? allRecs.find((p) => p.id === amViewer) : null;
+      const C = 2 * Math.PI * 25;
+      return H(
+        import_react.default.Fragment,
+        { key: "amD" },
+        H(
+          "div",
+          { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 12 } },
+          H(
+            "div",
+            { style: { display: "flex", alignItems: "center", gap: 10 } },
+            H("button", { className: "area-back", style: { margin: 0 }, onClick: () => {
+              tapNav();
+              setAmCust("");
+              setAmDel(false);
+            } }, "‹ Kunden"),
+            H("div", { style: { flex: 1 } }),
+            H("div", { className: "am-ring", "aria-label": filled + " von " + AM_SLOTS.length + " Fotos" }, H("svg", { width: 58, height: 58, viewBox: "0 0 58 58" }, H("circle", { cx: 29, cy: 29, r: 25, fill: "none", stroke: "var(--hairline)", strokeWidth: 5 }), H("circle", { cx: 29, cy: 29, r: 25, fill: "none", stroke: "var(--amber)", strokeWidth: 5, strokeLinecap: "round", strokeDasharray: C, strokeDashoffset: C * (1 - filled / AM_SLOTS.length), transform: "rotate(-90 29 29)" })), H("span", null, filled + "/" + AM_SLOTS.length)),
+            amDel ? H("button", { className: "area-back", style: { margin: 0, color: "#E5392B", borderColor: "#E5392B" }, onClick: () => {
+              amDelAll(cust.id).catch(() => {
+              });
+              saveCustomers(custRef.current.filter((c) => c.id !== cust.id));
+              setAmCust("");
+              setAmDel(false);
+              okFx("Kunde gelöscht");
+            } }, "Wirklich löschen?") : H("button", { className: "area-back", style: { margin: 0 }, "aria-label": "Kunde löschen", onClick: () => setAmDel(true) }, "🗑")
+          ),
+          H("input", { className: "goal-reward-input am-name", style: { width: "100%", boxSizing: "border-box", fontWeight: 700, fontSize: 18 }, value: cust.name, placeholder: "Vor- und Nachname", onChange: (ev) => updateCustomer(cust.id, { name: ev.target.value }) })
+        ),
+        H(
+          "div",
+          { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
+          H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📄 Wirtschaftlichkeit"),
+          H(
+            "div",
+            { className: "am-slot" },
+            H("div", { className: "am-slot-head" }, H("span", { className: "am-dot" + (files.length ? " on" : "") }), H("span", { className: "am-slot-title" }, AM_FILE_SLOT), H("span", { className: "am-slot-count" }, files.length)),
+            H(
+              "div",
+              { style: { display: "flex", flexDirection: "column", gap: 8, marginTop: 10 } },
+              files.map((f) => H("button", { key: f.id, className: "am-file-row", onClick: () => setAmViewer(f.id) }, H("span", null, "📄"), H("span", { className: "am-file-name" }, f.name || "Datei"), H("span", { className: "am-cust-chev", "aria-hidden": true }, "›"))),
+              H("button", { className: "am-add wide", onClick: amPickFile }, "+ Datei hinzufügen")
+            )
+          )
+        ),
+        H(
+          "div",
+          { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
+          H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "🖼️ Fotodokumentation"),
+          AM_SLOTS.map((slot) => {
+            const ph = photos.filter((p) => p.slot === slot);
+            return H(
+              "div",
+              { key: slot, className: "am-slot" },
+              H("div", { className: "am-slot-head" }, H("span", { className: "am-dot" + (ph.length ? " on" : "") }), H("span", { className: "am-slot-title" }, slot), H("span", { className: "am-slot-count" }, ph.length)),
+              H(
+                "div",
+                { className: "am-slot-row" },
+                H("button", { className: "am-add", onClick: () => amPick(slot, true) }, H("span", null, "📷"), H("span", null, "Kamera")),
+                H("button", { className: "am-add", onClick: () => amPick(slot, false) }, H("span", null, "🖼️"), H("span", null, "Galerie")),
+                ph.map((p) => H("img", { key: p.id, className: "am-thumb", src: p.data, alt: slot, onClick: () => setAmViewer(p.id) }))
+              )
+            );
+          })
+        ),
+        H(
+          "div",
+          { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 8 } },
+          H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📝 Was dem Kunden wichtig ist"),
+          H("textarea", { className: "goal-reward-input", rows: 4, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: cust.important || "", placeholder: "z.B. Unabhängigkeit, Optik, Preis …", onChange: (ev) => updateCustomer(cust.id, { important: ev.target.value }) })
+        ),
+        viewer ? H(
+          "div",
+          { className: "am-viewer", onClick: () => setAmViewer("") },
+          H("div", { className: "am-viewer-title" }, viewer.kind === "file" ? viewer.name : viewer.slot),
+          viewer.kind === "file" && !/^image\//.test(viewer.mime || "") ? H("div", { className: "am-viewer-file" }, "📄") : H("img", { src: viewer.data, alt: viewer.slot }),
+          H(
+            "div",
+            { className: "am-viewer-bar", onClick: (ev) => ev.stopPropagation() },
+            H("button", { className: "am-viewer-btn", onClick: () => setAmViewer("") }, "Schließen"),
+            viewer.kind === "file" ? H("button", { className: "am-viewer-btn", onClick: () => amOpenFile(viewer) }, "Öffnen") : null,
+            H("button", { className: "am-viewer-btn danger", onClick: () => {
+              const id = viewer.id;
+              setAmViewer("");
+              amDelPhoto(id).then(() => amLoadPhotos(cust.id)).then((list) => {
+                setAmPhotos(list);
+                updateCustomer(cust.id, { filled: amFilled(list) });
+              }).catch(() => {
+              });
+            } }, viewer.kind === "file" ? "🗑 Datei löschen" : "🗑 Foto löschen")
+          )
+        ) : null
+      );
     };
     const renderFragen = (area) => {
       const H = import_react.default.createElement;
       const sv = subView[area];
       if (!sv) return null;
-      if (sv === "aufmass") return H(import_react.default.Fragment, { key: "fragenA" }, renderAreaBack(area), H("div", { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 8 } }, H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📐 Aufmaß"), H("div", { className: "settings-note", style: { margin: 0 } }, "Der Aufmaß-Bereich kommt später. Hier ist schon Platz dafür.")));
+      if (sv === "aufmass") return renderAufmass(area);
       const d = qDraft;
       const canSave = d.text.trim().length > 0;
       const open = questions.filter((x) => !x.answered).slice().sort((a, b) => (b.day + b.time).localeCompare(a.day + a.time));
@@ -15652,10 +16024,25 @@ ${stamp}
     const leadSummaryLine = (l) => [leadName(l), leadAddress(l)].filter(Boolean).join(" · ");
     const openLeadWiz = () => setLeadWiz({ step: 0, data: __spreadValues({}, apptEdit && apptEdit.lead || {}) });
     const finishLeadWiz = () => {
-      const data = leadWiz.data;
+      let data = leadWiz.data;
+      let createdCust = false;
+      const nm = leadName(data).trim();
+      if (nm) {
+        const list = custRef.current;
+        let cu = data.custId ? list.find((c) => c.id === data.custId) : null;
+        if (!cu) cu = list.find((c) => (c.name || "").trim().toLowerCase() === nm.toLowerCase());
+        if (cu) {
+          if (data.custId === cu.id && cu.name !== nm) updateCustomer(cu.id, { name: nm });
+        } else {
+          cu = { id: newId("c"), name: nm, created: Date.now(), filled: 0, important: data.important || "" };
+          saveCustomers([cu].concat(list));
+          createdCust = true;
+        }
+        data = __spreadProps(__spreadValues({}, data), { custId: cu.id });
+      }
       setApptEdit((e) => e ? __spreadProps(__spreadValues({}, e), { lead: data, title: [data.street, leadName(data)].filter(Boolean).join(", ") || e.title, location: e.location && e.location.trim() ? e.location : leadAddress(data) || e.location }) : e);
       setLeadWiz(null);
-      okFx("Lead übernommen");
+      okFx(createdCust ? "Lead übernommen · Kunde angelegt" : "Lead übernommen");
     };
     const renderLeadRow = () => {
       const H = import_react.default.createElement;
@@ -15669,6 +16056,10 @@ ${stamp}
         H("div", { style: { fontSize: 14 } }, leadSummaryLine(l) || "—"),
         leadAddress(l) ? H("a", { href: mapsHref(l), target: "_blank", rel: "noopener", onClick: (ev) => ev.stopPropagation(), style: { display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "📍 " + leadAddress(l)) : null,
         l.phone ? H("a", { href: telHref(l.phone), onClick: (ev) => ev.stopPropagation(), style: { display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "📞 " + l.phone) : null,
+        H("div", { style: { display: "flex", gap: 8, alignItems: "center" } }, H("input", { className: "goal-reward-input", type: "email", inputMode: "email", autoComplete: "off", autoCapitalize: "off", style: { flex: 1, minWidth: 0, boxSizing: "border-box" }, value: l.email || "", placeholder: "✉ E-Mail hinzufügen", onChange: (ev) => {
+          const v = ev.target.value;
+          setApptEdit((e) => e ? __spreadProps(__spreadValues({}, e), { lead: __spreadProps(__spreadValues({}, e.lead), { email: v }) }) : e);
+        } }), l.email && /\S+@\S+/.test(l.email) ? H("a", { href: "mailto:" + l.email.trim(), onClick: (ev) => ev.stopPropagation(), "aria-label": "E-Mail schreiben", style: { display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "✉") : null),
         l.quotes ? H("div", { style: { fontSize: 12, opacity: 0.8 } }, "Angebote: " + l.quotes) : null,
         H("div", { style: { display: "flex", gap: 14 } }, H("button", { className: "tiny-archive-link", onClick: openLeadWiz }, "✎ Bearbeiten"), H("button", { className: "tiny-archive-link", onClick: () => setApptEdit((e) => __spreadProps(__spreadValues({}, e), { lead: null })) }, "× Entfernen"))
       );
@@ -16334,14 +16725,42 @@ ${stamp}
       if (!appState.soundsEnabled) return;
       mymTone({ freq: 523.25, dur: 0.5, gain: 0.05, ratio: 2, h: 0.06, attack: 0.012, cutoff: 2600 });
       mymTone({ freq: 783.99, dur: 0.7, gain: 0.04, delay: 0.07, ratio: 2, h: 0.05, attack: 0.014, cutoff: 2600 });
-    }    function exportAllData() {
+    }    function mymPhotoDb() {
+      return window.__mymPhotoDb || (window.__mymPhotoDb = new Promise((res, rej) => {
+        try {
+          const rq = indexedDB.open("mym-photos", 1);
+          rq.onupgradeneeded = () => {
+            const db = rq.result;
+            if (!db.objectStoreNames.contains("photos")) {
+              const st = db.createObjectStore("photos", { keyPath: "id" });
+              st.createIndex("cust", "cust");
+            }
+          };
+          rq.onsuccess = () => res(rq.result);
+          rq.onerror = () => rej(rq.error);
+        } catch (e) {
+          rej(e);
+        }
+      }));
+    }
+    async function exportAllData() {
       try {
         const data = {};
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
           if (k && k.indexOf("mym:") === 0) data[k.slice(4)] = localStorage.getItem(k);
         }
-        const payload = { app: "master-your-life", build: APP_BUILD, exported: (/* @__PURE__ */ new Date()).toISOString(), data };
+        let photos = [];
+        try {
+          const db = await mymPhotoDb();
+          photos = await new Promise((res, rej) => {
+            const rq = db.transaction("photos", "readonly").objectStore("photos").getAll();
+            rq.onsuccess = () => res(rq.result || []);
+            rq.onerror = () => rej(rq.error);
+          });
+        } catch (e) {
+        }
+        const payload = { app: "master-your-life", build: APP_BUILD, exported: (/* @__PURE__ */ new Date()).toISOString(), data, photos };
         const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -16368,8 +16787,19 @@ ${stamp}
             return;
           }
           Object.keys(d).forEach((k) => localStorage.setItem("mym:" + k, d[k]));
-          alert("Daten wiederhergestellt. Die App startet neu.");
-          window.location.reload();
+          const finish = () => {
+            alert("Daten wiederhergestellt. Die App startet neu.");
+            window.location.reload();
+          };
+          if (Array.isArray(parsed.photos) && parsed.photos.length) {
+            mymPhotoDb().then((db) => new Promise((res, rej) => {
+              const tx = db.transaction("photos", "readwrite");
+              const st = tx.objectStore("photos");
+              parsed.photos.forEach((ph) => st.put(ph));
+              tx.oncomplete = () => res();
+              tx.onerror = () => rej(tx.error);
+            })).then(finish, finish);
+          } else finish();
         } catch (err) {
           alert("Die Datei konnte nicht gelesen werden.");
         }
@@ -17633,6 +18063,47 @@ ${stamp}
     .launcher-grid:not(.stack) .launcher-title { font-size: 20px; }
     .launcher-mini-btn.biz { grid-column: 1 / -1; min-height: 0; flex-direction: row; padding: 10px; font-size: 13px; }
     .launcher-mini-btn .launcher-count, .launcher-mini-btn .launcher-dot { position: absolute; top: 8px; right: 8px; }
+    /* ---------- Aufbau 122 ---------- */
+    .md-root[data-theme="light"] .launcher { color: var(--paper); background: radial-gradient(120% 65% at 50% -8%, rgba(214,136,78,0.22), transparent 62%), radial-gradient(90% 55% at 100% 100%, rgba(214,136,78,0.12), transparent 58%), linear-gradient(180deg, var(--ink-950) 0%, var(--ink-900) 100%); }
+    .md-root[data-theme="light"] .launcher-x, .md-root[data-theme="light"] .launcher-back, .md-root[data-theme="light"] .launcher-extra { border-color: var(--hairline); background: rgba(0,0,0,0.04); color: var(--paper); }
+    .md-root[data-theme="light"] .launcher-eyebrow, .md-root[data-theme="light"] .launcher-date { color: var(--fog); }
+    .md-root[data-theme="light"] .launcher-hello em { color: #B5652F; }
+    .md-root[data-theme="light"] .launcher-tile, .md-root[data-theme="light"] .launcher-row, .md-root[data-theme="light"] .launcher-mini-btn { color: var(--paper); background: var(--panel); border-color: rgba(181,101,47,0.34); box-shadow: 0 10px 26px rgba(60,40,20,0.10), inset 0 1px 0 rgba(255,255,255,0.9); }
+    .md-root[data-theme="light"] .launcher-tile:active { border-color: rgba(181,101,47,0.8); }
+    .md-root[data-theme="light"] .launcher-sub, .md-root[data-theme="light"] .launcher-row-sub, .md-root[data-theme="light"] .launcher-row-chev { color: var(--fog); }
+    .md-root[data-theme="light"] .launcher-count:not(.red) { background: rgba(0,0,0,0.1); color: var(--paper); }
+    .md-root[data-theme="light"] .launcher-count.red { box-shadow: 0 0 10px rgba(229,57,43,0.35); }
+    .md-root[data-theme="light"] .area-hero { background: radial-gradient(120% 140% at 0% 0%, rgba(214,136,78,0.2), transparent 60%), var(--panel); box-shadow: 0 10px 24px rgba(60,40,20,0.1); border-color: rgba(181,101,47,0.34); }
+    .am-cust { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--hairline); background: var(--panel-2); color: var(--paper); }
+    .am-cust.empty { border-color: #E5392B; }
+    .am-cust-flag { padding: 3px 9px; border-radius: 999px; background: #E5392B; color: #fff; font-size: 11px; font-weight: 800; flex-shrink: 0; }
+    .am-cust:active { transform: scale(0.98); }
+    .am-cust-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .am-cust-name { font-weight: 700; font-size: 16px; }
+    .am-cust-sub { font-size: 12px; color: var(--fog); }
+    .am-cust-chev { font-size: 22px; color: var(--fog); }
+    .am-ring { position: relative; width: 58px; height: 58px; flex-shrink: 0; }
+    .am-ring span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--paper); }
+    .am-slot { padding: 12px; border-radius: 16px; border: 1px solid var(--hairline); background: var(--panel-2); }
+    .am-slot-head { display: flex; align-items: center; gap: 10px; }
+    .am-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--hairline); flex-shrink: 0; }
+    .am-dot.on { background: #3FA66B; }
+    .am-slot-title { flex: 1; font-weight: 700; font-size: 16px; }
+    .am-slot-count { font-size: 13px; color: var(--fog); }
+    .am-slot-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .am-add { width: 78px; height: 78px; border-radius: 14px; border: 1.5px dashed var(--hairline); background: transparent; color: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12.5px; }
+    .am-add:active { transform: scale(0.95); }
+    .am-thumb { width: 78px; height: 78px; border-radius: 14px; object-fit: cover; border: 1px solid var(--hairline); }
+    .am-viewer { position: fixed; inset: 0; z-index: 1300; background: rgba(0,0,0,0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; }
+    .am-viewer img { max-width: 100%; max-height: 68vh; border-radius: 12px; object-fit: contain; }
+    .am-viewer-title { color: #f6efe6; font-weight: 700; }
+    .am-viewer-bar { display: flex; gap: 10px; }
+    .am-add.wide { width: 100%; height: auto; flex-direction: row; padding: 16px 10px; font-size: 14px; }
+    .am-file-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--hairline); background: transparent; color: var(--paper); }
+    .am-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .am-viewer-file { font-size: 72px; }
+    .am-viewer-btn { padding: 12px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #f6efe6; font-weight: 700; font-size: 14px; }
+    .am-viewer-btn.danger { color: #ff8a7e; border-color: rgba(255,90,77,0.6); }
     .launcher-count.mini { min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; border-radius: 9px; }
     .launcher-dot { width: 7px; height: 7px; border-radius: 50%; background: #E5392B; box-shadow: 0 0 8px rgba(229,57,43,0.8); }
     .launcher-grid.stack { grid-template-columns: 1fr; gap: 12px; }
@@ -19096,7 +19567,7 @@ ${stamp}
       setTourPaused(false);
       setActiveTab(TOUR_STEPS[0].tab);
       setTourStep(0);
-    }, style: { marginTop: 6 } }, "\u{1F9ED} Tour nochmal starten"), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Tage des Jahres beim Monatsziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Die Punktereihe mit \u201eTag 210 von 365\u201c \xFCber dem Jahresziel."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showYearStrip !== false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showYearStrip: true })) }, "Anzeigen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showYearStrip === false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showYearStrip: false })) }, "Ausblenden")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Daten sichern"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Speichert alles \u2014 Ziele, Termine, Habits, To-Dos, Notizen und Reflexionen \u2014 in eine Datei. Vor jedem Ger\xE4tewechsel oder neuer Installation zu empfehlen."), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: exportAllData }, "\u{1F4BE} Sicherung herunterladen"), /* @__PURE__ */ import_react.default.createElement("label", { className: "test-btn", style: { marginTop: 6, display: "block", textAlign: "center", cursor: "pointer" } }, "\u{1F4C2} Sicherung einspielen", /* @__PURE__ */ import_react.default.createElement("input", { type: "file", accept: "application/json,.json", onChange: importAllData, style: { display: "none" } })), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Beim \xD6ffnen springen zu"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["none", "Nichts"], ["monthGoal", "Monatsziel"], ["yearGoal", "Jahresziel"], ["weekGoal", "Wochenziel"], ["calendar", "Kalender"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.startSection || "none") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { startSection: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2 } }, "Bei \u201eNichts\u201c bleibt die App oben stehen, wo du sie verlassen hast."), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Mehrere Ziele je Zeitraum"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Normalerweise ein Ziel pro Jahr, Monat und Woche \u2014 das h\xE4lt den Fokus. Wer mehr braucht, schaltet es hier frei."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.multiGoals ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { multiGoals: true })) }, "Erlauben"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.multiGoals ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { multiGoals: false })) }, "Nur ein Ziel")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Wochenziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Jeden Montag fragt die App nach einem neuen Wochenziel. Wer das nicht braucht, schaltet es aus."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showWeekGoal !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, showWeekGoal: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showWeekGoal === false ? " active" : ""), onClick: () => saveAppState({ ...appState, showWeekGoal: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Monatsziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Optional \u2014 ausgeschaltet verschwinden Monatsziel und die Monats-Erinnerung."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showMonthGoal !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, showMonthGoal: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showMonthGoal === false ? " active" : ""), onClick: () => saveAppState({ ...appState, showMonthGoal: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Belohnung & Strafe"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Unter jedem Ziel kannst du eine Belohnung und eine Strafe festlegen."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showRewards !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, showRewards: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showRewards === false ? " active" : ""), onClick: () => saveAppState({ ...appState, showRewards: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Hinweis beim \xD6ffnen"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Wenn der Wecker aus ist, erinnert dich die App beim \xD6ffnen an deine KPIs und Termine."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.openNudge !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, openNudge: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.openNudge === false ? " active" : ""), onClick: () => saveAppState({ ...appState, openNudge: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Pflicht-Begr\xFCndung bei verpassten KPIs"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Hast du gestern deine KPIs nicht gemacht, musst du in mindestens 10 Worten begr\xFCnden, warum \u2014 und was du beim n\xE4chsten Mal anders machst."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.missedExcuse !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, missedExcuse: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.missedExcuse === false ? " active" : ""), onClick: () => saveAppState({ ...appState, missedExcuse: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Symbole in \xDCberschriften"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Tippe ein eigenes Emoji ein oder leere das Feld, wenn du keins willst."), /* @__PURE__ */ import_react.default.createElement("div", { className: "sec-icon-grid" }, [["month", "Monatsziel"], ["today", "Heute geplant"], ["todos", "To-Dos"], ["business", "Business"]].map(([key, label]) => /* @__PURE__ */ import_react.default.createElement("div", { key, className: "sec-icon-row" }, /* @__PURE__ */ import_react.default.createElement("input", { className: "sec-icon-input", maxLength: 2, value: (appState.sectionIcons || {})[key] || "", onChange: (e) => saveAppState(__spreadProps(__spreadValues({}, appState), { sectionIcons: __spreadProps(__spreadValues({}, appState.sectionIcons || {}), { [key]: e.target.value }) })), "aria-label": label }), /* @__PURE__ */ import_react.default.createElement("span", null, label)))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Business-Bereich"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Umsatz, Kosten und Steuer-Orientierung \u2014 vor allem f\xFCr Selbstst\xE4ndige. Als eigener Reiter oben."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showBusiness ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showBusiness: true })) }, "Anzeigen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.showBusiness ? " active" : ""), onClick: () => {
+    }, style: { marginTop: 6 } }, "\u{1F9ED} Tour nochmal starten"), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Tage des Jahres beim Monatsziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Die Punktereihe mit \u201eTag 210 von 365\u201c \xFCber dem Jahresziel."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showYearStrip !== false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showYearStrip: true })) }, "Anzeigen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showYearStrip === false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showYearStrip: false })) }, "Ausblenden")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Daten sichern"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Speichert alles \u2014 Ziele, Termine, Habits, To-Dos, Notizen, Reflexionen, Aufmaß-Kunden und deren Fotos \u2014 in eine Datei. Vor jedem Ger\xE4tewechsel oder neuer Installation zu empfehlen."), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: exportAllData }, "\u{1F4BE} Sicherung herunterladen"), /* @__PURE__ */ import_react.default.createElement("label", { className: "test-btn", style: { marginTop: 6, display: "block", textAlign: "center", cursor: "pointer" } }, "\u{1F4C2} Sicherung einspielen", /* @__PURE__ */ import_react.default.createElement("input", { type: "file", accept: "application/json,.json", onChange: importAllData, style: { display: "none" } })), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Beim \xD6ffnen springen zu"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["none", "Nichts"], ["monthGoal", "Monatsziel"], ["yearGoal", "Jahresziel"], ["weekGoal", "Wochenziel"], ["calendar", "Kalender"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.startSection || "none") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { startSection: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2 } }, "Bei \u201eNichts\u201c bleibt die App oben stehen, wo du sie verlassen hast."), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Mehrere Ziele je Zeitraum"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Normalerweise ein Ziel pro Jahr, Monat und Woche \u2014 das h\xE4lt den Fokus. Wer mehr braucht, schaltet es hier frei."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.multiGoals ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { multiGoals: true })) }, "Erlauben"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.multiGoals ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { multiGoals: false })) }, "Nur ein Ziel")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Wochenziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Jeden Montag fragt die App nach einem neuen Wochenziel. Wer das nicht braucht, schaltet es aus."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showWeekGoal !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, showWeekGoal: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showWeekGoal === false ? " active" : ""), onClick: () => saveAppState({ ...appState, showWeekGoal: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Monatsziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Optional \u2014 ausgeschaltet verschwinden Monatsziel und die Monats-Erinnerung."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showMonthGoal !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, showMonthGoal: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showMonthGoal === false ? " active" : ""), onClick: () => saveAppState({ ...appState, showMonthGoal: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Belohnung & Strafe"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Unter jedem Ziel kannst du eine Belohnung und eine Strafe festlegen."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showRewards !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, showRewards: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showRewards === false ? " active" : ""), onClick: () => saveAppState({ ...appState, showRewards: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Hinweis beim \xD6ffnen"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Wenn der Wecker aus ist, erinnert dich die App beim \xD6ffnen an deine KPIs und Termine."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.openNudge !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, openNudge: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.openNudge === false ? " active" : ""), onClick: () => saveAppState({ ...appState, openNudge: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Pflicht-Begr\xFCndung bei verpassten KPIs"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Hast du gestern deine KPIs nicht gemacht, musst du in mindestens 10 Worten begr\xFCnden, warum \u2014 und was du beim n\xE4chsten Mal anders machst."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.missedExcuse !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, missedExcuse: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.missedExcuse === false ? " active" : ""), onClick: () => saveAppState({ ...appState, missedExcuse: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Symbole in \xDCberschriften"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Tippe ein eigenes Emoji ein oder leere das Feld, wenn du keins willst."), /* @__PURE__ */ import_react.default.createElement("div", { className: "sec-icon-grid" }, [["month", "Monatsziel"], ["today", "Heute geplant"], ["todos", "To-Dos"], ["business", "Business"]].map(([key, label]) => /* @__PURE__ */ import_react.default.createElement("div", { key, className: "sec-icon-row" }, /* @__PURE__ */ import_react.default.createElement("input", { className: "sec-icon-input", maxLength: 2, value: (appState.sectionIcons || {})[key] || "", onChange: (e) => saveAppState(__spreadProps(__spreadValues({}, appState), { sectionIcons: __spreadProps(__spreadValues({}, appState.sectionIcons || {}), { [key]: e.target.value }) })), "aria-label": label }), /* @__PURE__ */ import_react.default.createElement("span", null, label)))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Business-Bereich"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Umsatz, Kosten und Steuer-Orientierung \u2014 vor allem f\xFCr Selbstst\xE4ndige. Als eigener Reiter oben."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showBusiness ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showBusiness: true })) }, "Anzeigen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.showBusiness ? " active" : ""), onClick: () => {
       if (activeTab === "business") setActiveTab("daily");
       saveAppState(__spreadProps(__spreadValues({}, appState), { showBusiness: false }));
     } }, "Ausblenden")), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: () => {
