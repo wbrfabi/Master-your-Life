@@ -13320,14 +13320,9 @@ try {
         alive = false;
       };
     }, [amCust]);
-    (0, import_react.useEffect)(() => {
-      if (subView.einwaende !== "aufmass" && subView.fragen !== "aufmass") {
-        setAmCust("");
-        setAmAdd(false);
-        setAmViewer("");
-        setAmDel(false);
-      }
-    }, [subView]);
+    const [todoOpenId, setTodoOpenId] = (0, import_react.useState)("");
+    const [amLinkAdd, setAmLinkAdd] = (0, import_react.useState)(false);
+    const [amLinkDraft, setAmLinkDraft] = (0, import_react.useState)({ url: "", title: "" });
     (0, import_react.useEffect)(() => {
       if (!ready) return;
       (() => __async(null, null, function* () {
@@ -14584,7 +14579,7 @@ ${stamp}
       return H(
         "div",
         { className: "section train-card", "data-tour": "training" },
-        H("button", { className: "train-head", onClick: () => setTrainingOpen(!trainingOpen) }, H("span", { className: "train-title" }, "\u{1F4AA} Training"), H("span", { className: "train-sum" }, visExs.length === 0 ? "Muskelgruppen anlegen" : (planToday.length ? planToday.map(labelOf).join(" + ") + " \xB7 " : "") + "heute " + doneToday + "/" + planExs.length + " \xB7 " + last30 + " Tage in 30"), H("span", null, trainingOpen ? "▾" : "▸")),
+        H("button", { className: "train-head", onClick: () => setTrainingOpen(!trainingOpen) }, H("span", { className: "train-sum" }, visExs.length === 0 ? "Muskelgruppen anlegen" : (planToday.length ? planToday.map(labelOf).join(" + ") + " \xB7 " : "") + "heute " + doneToday + "/" + planExs.length + " \xB7 " + last30 + " Tage in 30"), H("span", null, trainingOpen ? "▾" : "▸")),
         trainingOpen && H(
           "div",
           { className: "train-body" },
@@ -15173,10 +15168,11 @@ ${stamp}
       einwaende: { icon: "🛡️", label: "Einwände", sub: "Tür · Telefon · Tisch · Fragen" },
       fragen: { icon: "📋", label: "Aufmaß / Fragen", sub: "Aufmaß & offene Kundenfragen" },
       reflexion: { icon: "🪞", label: "Reflexion", sub: "Anfang & Ende des Zyklus" },
+      aufmass: { icon: "📐", label: "Aufmaß", sub: "Kunden & Fotos" },
       business: { icon: "💼", label: "Business", sub: "Umsatz & Ziele" }
     };
     const areaInfo = (k) => AREAS[k] || AREAS.daily;
-    const SUB_AREAS = ["einwaende", "todos", "reflexion", "notizen"];
+    const SUB_AREAS = ["einwaende", "reflexion", "notizen"];
     const SUB_HEAD = {
       notizen: { eyebrow: "Aufschreiben", title: "Welches Buch?" },
       einwaende: { eyebrow: "Einwände", title: "Wo war es?" },
@@ -15193,11 +15189,11 @@ ${stamp}
     const missedWinCount = closingList.filter((o) => o.lost === "yes" && o.couldWin === "yes").length;
     const quadCount = (k) => todos.filter((t) => !t.done && (t.quadrant || "inbox") === k).length;
     const subTilesFor = (area) => {
-      if (area === "einwaende" && subView.einwaende === "tablemenu") return [{ k: "aufmass", icon: "📐", label: "Aufmaß", sub: customers.length === 1 ? "1 Kunde" : customers.length + " Kunden", badge: customers.filter((c) => !c.filled).length, red: true }, { k: "closing", icon: "🤝", label: "Abschlussgespräch", sub: closingList.length + " erfasst", badge: unlearnedCh("closing"), red: true, warn: missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" }];
-      if (area === "einwaende") return OBJ_CH.map((c) => ({ k: c.k, icon: c.icon, label: c.label, sub: c.k === "table" ? "Aufmaß · Abschlussgespräch" : objections.filter((o) => o.channel === c.k).length + " erfasst", badge: c.k === "table" ? unlearnedCh("table") + unlearnedCh("closing") : unlearnedCh(c.k), red: true, warn: c.k === "table" && missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" })).concat([{ k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + (openQCount === 1 ? " unbeantwortete Frage" : " unbeantwortete Fragen") : "Alles beantwortet", badge: openQCount, red: true }]);
+      if (area === "einwaende" && subView.einwaende === "tablemenu") return [{ k: "closing", icon: "🤝", label: "Abschlussgespräch", sub: closingList.length + " erfasst", badge: unlearnedCh("closing"), red: true, warn: missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" }];
+      if (area === "einwaende") return OBJ_CH.map((c) => ({ k: c.k, icon: c.icon, label: c.label, sub: c.k === "table" ? "Abschlussgespräch" : objections.filter((o) => o.channel === c.k).length + " erfasst", badge: c.k === "table" ? unlearnedCh("table") + unlearnedCh("closing") : unlearnedCh(c.k), red: true, warn: c.k === "table" && missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" })).concat([{ k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + (openQCount === 1 ? " unbeantwortete Frage" : " unbeantwortete Fragen") : "Alles beantwortet", badge: openQCount, red: true }]);
       if (area === "todos") return [...QUADS.map((q) => ({ k: q.k, icon: q.icon, label: q.label, sub: q.sub, badge: quadCount(q.k), color: q.color })), ...quadCount("inbox") > 0 ? [{ k: "inbox", icon: "📥", label: "Nicht eingeordnet", sub: "Noch sortieren", badge: quadCount("inbox"), color: "#BFAE8C" }] : []];
       if (area === "notizen") return [...notebooks.map((nb) => ({ k: nb.id, icon: nb.icon || "📓", label: nb.name, sub: nb.id === activeNotebookId ? "Zuletzt geöffnet" : "Öffnen" })), { k: "__new", icon: "＋", label: "Neues Buch", sub: "Buch hinzufügen" }];
-      if (area === "fragen") return [{ k: "aufmass", icon: "📐", label: "Aufmaß", sub: customers.length === 1 ? "1 Kunde" : customers.length + " Kunden", badge: customers.filter((c) => !c.filled).length, red: true }, { k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + " unbeantwortet" : "Alles beantwortet", badge: openQCount, red: true }];
+      if (area === "fragen") return [{ k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + " unbeantwortet" : "Alles beantwortet", badge: openQCount, red: true }];
       if (area === "reflexion") return [{ k: "anfang", icon: "✍️", label: "Anfangsreflexion", sub: "Wo stehe ich?", warn: showAnfangsPromptBanner ? "Noch nicht ausgefüllt" : "" }, { k: "abschluss", icon: "🏁", label: "Endreflexion", sub: "Jahresrückblick", warn: showYearEndBanner ? "Jetzt fällig" : "" }];
       return [];
     };
@@ -15228,7 +15224,7 @@ ${stamp}
         }
         return;
       }
-      setSubView((v) => __spreadProps(__spreadValues({}, v), { [area]: area === "einwaende" && k === "table" && v.einwaende !== "tablemenu" ? "tablemenu" : k }));
+      setSubView((v) => __spreadProps(__spreadValues({}, v), { [area]: area === "einwaende" && k === "table" ? "closing" : k }));
       if (area === "reflexion") {
         if (k === "anfang") openAnfangsReflexion();
         else openAbschlussReflexion(false);
@@ -15239,7 +15235,7 @@ ${stamp}
       } catch (e) {
       }
     };
-    const renderAreaBack = (area) => import_react.default.createElement("button", { key: "back-" + area, className: "area-back", style: { order: -997 }, onClick: () => setSubView((v) => __spreadProps(__spreadValues({}, v), { [area]: area === "einwaende" && ["table", "closing", "aufmass"].includes(v.einwaende) ? "tablemenu" : null })) }, "‹ Andere Auswahl");
+    const renderAreaBack = (area) => import_react.default.createElement("button", { key: "back-" + area, className: "area-back", style: { order: -997 }, onClick: () => setSubView((v) => __spreadProps(__spreadValues({}, v), { [area]: null })) }, "‹ Andere Auswahl");
     const startSchedFromTodo = (t) => {
       tapNav();
       setSchedTodo({ id: t.id, text: t.text, duration: t.duration || "", location: t.location || "" });
@@ -15484,11 +15480,18 @@ ${stamp}
       const sv = subView.einwaende;
       if (!sv || sv === "tablemenu") return null;
       if (sv === "fragen") return renderFragen("einwaende");
-      if (sv === "aufmass") return renderAufmass("einwaende");
       const placeholder = import_react.default.createElement("div", { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 8 } }, import_react.default.createElement("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📐 Aufmaß"), import_react.default.createElement("div", { className: "settings-note", style: { margin: 0 } }, "Der Aufmaß-Bereich kommt später. Hier ist schon Platz dafür."));
       return import_react.default.createElement(import_react.default.Fragment, { key: "einw" }, renderAreaBack("einwaende"), sv === "closing" ? renderClosings() : sv === "aufmass" ? placeholder : renderObjections());
     };
-    const AM_SLOTS = ["Hausansicht", "Dachbelegung 1", "Dachbelegung 2", "Dachbelegung 3", "Dachbelegung 4", "Dachbelegung 5", "Dachbelegung 6", "Dach Foto ohne Belegung 1", "Dach Foto ohne Belegung 2", "Gerüst-Standort", "Ziegeldeckmaß Höhe", "Ziegeldeckmaß Breite", "Traufenhöhe", "Kabelweg 1", "Kabelweg 2", "Kabelweg 3", "Bilder für AC-Planung", "Kabelweg 4", "Kabelweg 5", "Kabelweg 6", "Kabelweg 7", "Kabelweg 8", "Kabelweg 9", "Kabelweg 10", "Zählerschrank", "Foto von Zähler", "Zählerschrank Raumstruktur", "Speicher & Wechselrichter Raumstruktur", "Erdung", "Hausanschlusskasten"];
+    (0, import_react.useEffect)(() => {
+      if (subView.einwaende !== "aufmass" && subView.fragen !== "aufmass" && activeTab !== "aufmass") {
+        setAmCust("");
+        setAmAdd(false);
+        setAmViewer("");
+        setAmDel(false);
+      }
+    }, [subView, activeTab]);
+    const AM_SLOTS = ["Dach Foto ohne Belegung 1", "Dach Foto ohne Belegung 2", "Zählerschrank", "Foto von Zähler", "Erdung", "Hausanschlusskasten", "Speicher & Wechselrichter Raumstruktur", "Hausansicht", "Dachbelegung 1", "Dachbelegung 2", "Dachbelegung 3", "Dachbelegung 4", "Dachbelegung 5", "Dachbelegung 6", "Gerüst-Standort", "Ziegeldeckmaß Höhe", "Ziegeldeckmaß Breite", "Traufenhöhe", "Kabelweg 1", "Kabelweg 2", "Kabelweg 3", "Bilder für AC-Planung", "Kabelweg 4", "Kabelweg 5", "Kabelweg 6", "Kabelweg 7", "Kabelweg 8", "Kabelweg 9", "Kabelweg 10", "Zählerschrank Raumstruktur"];
     const amDbP = () => window.__mymPhotoDb || (window.__mymPhotoDb = new Promise((res, rej) => {
       try {
         const rq = indexedDB.open("mym-photos", 1);
@@ -15589,6 +15592,7 @@ ${stamp}
             const list = yield amLoadPhotos(cid);
             setAmPhotos((cur) => cur.length && cur[0].cust !== cid ? cur : list);
             okFx(n === 1 ? "Datei gespeichert" : n + " Dateien gespeichert");
+            driveAuto();
           } else setStorageWarning(true);
         }))();
       };
@@ -15648,11 +15652,100 @@ ${stamp}
             setAmPhotos((cur) => cur.length && cur[0].cust !== cid ? cur : list);
             updateCustomer(cid, { filled: amFilled(list) });
             okFx(n === 1 ? "Foto gespeichert" : n + " Fotos gespeichert");
+            driveAuto();
           } else setStorageWarning(true);
         }))();
       };
       document.body.appendChild(inp);
       inp.click();
+    };
+    const amCopy = (txt) => {
+      const v = (txt || "").trim();
+      if (!v) return;
+      const fallback = () => {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = v;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          okFx("Kopiert");
+        } catch (e) {
+          showNotice("Kopieren nicht möglich");
+        }
+      };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(() => okFx("Kopiert"), fallback);
+        else fallback();
+      } catch (e) {
+        fallback();
+      }
+    };
+    const amBlob = (p) => {
+      const parts = p.data.split(",");
+      const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/jpeg";
+      const bin = atob(parts[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    };
+    const amFileName = (cu, p, i) => {
+      const clean = (t) => String(t || "").replace(/[^\wäöüÄÖÜß.-]+/g, "_").replace(/^_+|_+$/g, "");
+      return (clean(cu.name) || "Kunde") + "_" + clean(p.slot) + "_" + i + ".jpg";
+    };
+    const amSave = (cu, list) => {
+      if (!list.length) return;
+      list.forEach((p, i) => setTimeout(() => {
+        try {
+          const url = URL.createObjectURL(amBlob(p));
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = amFileName(cu, p, i + 1);
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        } catch (e) {
+        }
+      }, i * 350));
+      okFx(list.length === 1 ? "Foto wird gespeichert" : list.length + " Fotos werden gespeichert");
+    };
+    const amShare = (cu, list) => {
+      if (!list.length) return;
+      try {
+        const files = list.map((p, i) => new File([amBlob(p)], amFileName(cu, p, i + 1), { type: "image/jpeg" }));
+        if (navigator.canShare && navigator.canShare({ files })) navigator.share({ files, title: cu.name || "Aufmaß" }).catch(() => {
+        });
+        else showNotice("Teilen geht hier nicht – bitte „Speichern“ nutzen");
+      } catch (e) {
+        showNotice("Teilen geht hier nicht – bitte „Speichern“ nutzen");
+      }
+    };
+    const amCopyImg = (p) => {
+      const fail = () => showNotice("Kopieren geht hier nicht – bitte Teilen oder Speichern nutzen");
+      try {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          c.getContext("2d").drawImage(img, 0, 0);
+          c.toBlob((b) => {
+            try {
+              navigator.clipboard.write([new ClipboardItem({ "image/png": b })]).then(() => okFx("Bild kopiert"), fail);
+            } catch (e) {
+              fail();
+            }
+          }, "image/png");
+        };
+        img.onerror = fail;
+        img.src = p.data;
+      } catch (e) {
+        fail();
+      }
     };
     const renderAufmass = (area) => {
       const H = import_react.default.createElement;
@@ -15672,12 +15765,13 @@ ${stamp}
         return H(
           import_react.default.Fragment,
           { key: "amL" },
-          renderAreaBack(area),
+          area === "aufmass" ? H("button", { key: "back-am", className: "area-back", style: { order: -997 }, onClick: () => setShowLauncher(true) }, "‹ Übersicht") : renderAreaBack(area),
           H(
             "div",
             { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
             H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📐 Aufmaß"),
             H("div", { className: "settings-note", style: { margin: 0 } }, "Kunde auswählen oder neu anlegen. Danach kannst du Fotos aufnehmen oder aus der Galerie hinzufügen."),
+            renderDriveRow(),
             amAdd ? H(
               "div",
               { style: { display: "flex", flexDirection: "column", gap: 8, padding: 12, border: "1px solid var(--hairline)", borderRadius: 14 } },
@@ -15704,7 +15798,8 @@ ${stamp}
               (c.filled || 0) === 0 ? H("span", { className: "am-cust-flag" }, "Keine Bilder") : null,
               H("span", { className: "am-cust-chev" }, "›")
             ))
-          )
+          ),
+          renderLinksCard()
         );
       }
       const allRecs = amPhotos.filter((p) => p.cust === cust.id);
@@ -15713,6 +15808,8 @@ ${stamp}
       const filled = amFilled(photos);
       const viewer = amViewer ? allRecs.find((p) => p.id === amViewer) : null;
       const C = 2 * Math.PI * 25;
+      const copyBtn = (v) => H("button", { className: "am-copy", disabled: !(v || "").trim(), onClick: () => amCopy(v), "aria-label": "Kopieren" }, "Kopieren");
+      const contactRow = (label, key, props) => H("div", { key, className: "am-field-wrap" }, H("div", { className: "am-field-label" }, label), H("div", { className: "am-field" }, H("input", Object.assign({ className: "goal-reward-input", style: { flex: 1, minWidth: 0, boxSizing: "border-box" }, value: cust[key] || "", placeholder: label, onChange: (ev) => updateCustomer(cust.id, { [key]: ev.target.value }) }, props)), copyBtn(cust[key])));
       return H(
         import_react.default.Fragment,
         { key: "amD" },
@@ -15730,6 +15827,7 @@ ${stamp}
             H("div", { style: { flex: 1 } }),
             H("div", { className: "am-ring", "aria-label": filled + " von " + AM_SLOTS.length + " Fotos" }, H("svg", { width: 58, height: 58, viewBox: "0 0 58 58" }, H("circle", { cx: 29, cy: 29, r: 25, fill: "none", stroke: "var(--hairline)", strokeWidth: 5 }), H("circle", { cx: 29, cy: 29, r: 25, fill: "none", stroke: "var(--amber)", strokeWidth: 5, strokeLinecap: "round", strokeDasharray: C, strokeDashoffset: C * (1 - filled / AM_SLOTS.length), transform: "rotate(-90 29 29)" })), H("span", null, filled + "/" + AM_SLOTS.length)),
             amDel ? H("button", { className: "area-back", style: { margin: 0, color: "#E5392B", borderColor: "#E5392B" }, onClick: () => {
+              driveQueueTrash([(driveCfgRef.current.folders || {})[cust.id]]);
               amDelAll(cust.id).catch(() => {
               });
               saveCustomers(custRef.current.filter((c) => c.id !== cust.id));
@@ -15738,7 +15836,16 @@ ${stamp}
               okFx("Kunde gelöscht");
             } }, "Wirklich löschen?") : H("button", { className: "area-back", style: { margin: 0 }, "aria-label": "Kunde löschen", onClick: () => setAmDel(true) }, "🗑")
           ),
-          H("input", { className: "goal-reward-input am-name", style: { width: "100%", boxSizing: "border-box", fontWeight: 700, fontSize: 18 }, value: cust.name, placeholder: "Vor- und Nachname", onChange: (ev) => updateCustomer(cust.id, { name: ev.target.value }) })
+          H("div", { className: "am-field" }, H("input", { className: "goal-reward-input am-name", style: { flex: 1, minWidth: 0, boxSizing: "border-box", fontWeight: 700, fontSize: 18 }, value: cust.name, placeholder: "Vor- und Nachname", onChange: (ev) => updateCustomer(cust.id, { name: ev.target.value }) }), copyBtn(cust.name)),
+          renderDriveRow()
+        ),
+        H(
+          "div",
+          { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 4 } },
+          H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "👤 Kontakt"),
+          contactRow("E-Mail", "email", { type: "email", inputMode: "email", autoCapitalize: "off", autoComplete: "off" }),
+          contactRow("Telefon", "phone", { type: "tel", inputMode: "tel" }),
+          contactRow("Adresse", "address", {})
         ),
         H(
           "div",
@@ -15760,6 +15867,7 @@ ${stamp}
           "div",
           { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
           H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "🖼️ Fotodokumentation"),
+          photos.length ? H("div", { className: "am-bulk" }, H("button", { className: "am-copy", onClick: () => amShare(cust, photos) }, "📤 Alle teilen"), H("button", { className: "am-copy", onClick: () => amSave(cust, photos) }, "⬇ Alle speichern")) : null,
           AM_SLOTS.map((slot) => {
             const ph = photos.filter((p) => p.slot === slot);
             return H(
@@ -15780,7 +15888,8 @@ ${stamp}
           "div",
           { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 8 } },
           H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📝 Was dem Kunden wichtig ist"),
-          H("textarea", { className: "goal-reward-input", rows: 4, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: cust.important || "", placeholder: "z.B. Unabhängigkeit, Optik, Preis …", onChange: (ev) => updateCustomer(cust.id, { important: ev.target.value }) })
+          H("textarea", { className: "goal-reward-input", rows: 4, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: cust.important || "", placeholder: "z.B. Unabhängigkeit, Optik, Preis …", onChange: (ev) => updateCustomer(cust.id, { important: ev.target.value }) }),
+          H("button", { className: "am-copy", style: { alignSelf: "flex-start" }, disabled: !(cust.important || "").trim(), onClick: () => amCopy(cust.important) }, "Kopieren")
         ),
         viewer ? H(
           "div",
@@ -15792,9 +15901,13 @@ ${stamp}
             { className: "am-viewer-bar", onClick: (ev) => ev.stopPropagation() },
             H("button", { className: "am-viewer-btn", onClick: () => setAmViewer("") }, "Schließen"),
             viewer.kind === "file" ? H("button", { className: "am-viewer-btn", onClick: () => amOpenFile(viewer) }, "Öffnen") : null,
+            viewer.kind !== "file" ? H("button", { className: "am-viewer-btn", onClick: () => amShare(cust, [viewer]) }, "📤 Teilen") : null,
+            viewer.kind !== "file" ? H("button", { className: "am-viewer-btn", onClick: () => amSave(cust, [viewer]) }, "⬇ Speichern") : null,
+            viewer.kind !== "file" ? H("button", { className: "am-viewer-btn", onClick: () => amCopyImg(viewer) }, "📋 Kopieren") : null,
             H("button", { className: "am-viewer-btn danger", onClick: () => {
               const id = viewer.id;
               setAmViewer("");
+              if (viewer.drv) driveQueueTrash([viewer.drv]);
               amDelPhoto(id).then(() => amLoadPhotos(cust.id)).then((list) => {
                 setAmPhotos(list);
                 updateCustomer(cust.id, { filled: amFilled(list) });
@@ -15805,6 +15918,409 @@ ${stamp}
         ) : null
       );
     };
+    const [amLinks, setAmLinks] = (0, import_react.useState)([]);
+    const amLinksRef = (0, import_react.useRef)([]);
+    const saveAmLinks = (next) => {
+      amLinksRef.current = next;
+      setAmLinks(next);
+      try {
+        window.storage.set("am-links", JSON.stringify(next), false);
+      } catch (e) {
+        setStorageWarning(true);
+      }
+    };
+    (0, import_react.useEffect)(() => {
+      if (!ready) return;
+      (() => __async(null, null, function* () {
+        let list = [];
+        try {
+          const r = yield window.storage.get("am-links", false);
+          if (r && r.value) list = JSON.parse(r.value) || [];
+        } catch (e) {
+        }
+        try {
+          const r2 = yield window.storage.get("customers", false);
+          const arr = r2 && r2.value ? JSON.parse(r2.value) : [];
+          if (arr.some((c) => c.links && c.links.length)) {
+            arr.forEach((c) => (c.links || []).forEach((lk) => {
+              if (!list.some((x) => x.url === lk.url)) list.push(lk);
+            }));
+            const cleaned = arr.map((c) => {
+              const n = Object.assign({}, c);
+              delete n.links;
+              return n;
+            });
+            window.storage.set("customers", JSON.stringify(cleaned), false);
+            custRef.current = cleaned;
+            setCustomers(cleaned);
+            window.storage.set("am-links", JSON.stringify(list), false);
+          }
+        } catch (e) {
+        }
+        amLinksRef.current = list;
+        setAmLinks(list);
+      }))();
+    }, [ready]);
+    const addAmLink = () => {
+      let u = amLinkDraft.url.trim();
+      if (!u) return;
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = "https://" + u;
+      saveAmLinks(amLinksRef.current.concat([{ id: newId("l"), url: u, title: amLinkDraft.title.trim() }]));
+      setAmLinkDraft({ url: "", title: "" });
+      setAmLinkAdd(false);
+      okFx("Link gespeichert");
+    };
+    const renderLinksCard = () => {
+      const H = import_react.default.createElement;
+      return H(
+        "div",
+        { key: "am-links-card", className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 8 } },
+        H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "🔗 Links"),
+        amLinks.length === 0 && !amLinkAdd ? H("div", { className: "settings-note", style: { margin: 0 } }, "Links, die du oft brauchst – ein Tipp und die Seite öffnet sich.") : null,
+        amLinks.map((lk) => H(
+          "div",
+          { key: lk.id, className: "am-link-row" },
+          H("a", { className: "am-link", href: lk.url, target: "_blank", rel: "noopener", onClick: (ev) => ev.stopPropagation() }, H("span", { className: "am-link-title" }, lk.title || lk.url), lk.title ? H("span", { className: "am-link-url" }, lk.url) : null),
+          H("button", { className: "am-copy", onClick: () => amCopy(lk.url) }, "Kopieren"),
+          H("button", { className: "am-copy", "aria-label": "Link entfernen", onClick: () => saveAmLinks(amLinksRef.current.filter((x) => x.id !== lk.id)) }, "✕")
+        )),
+        amLinkAdd ? H(
+          "div",
+          { className: "am-link-form" },
+          H("input", { className: "goal-reward-input", style: { width: "100%", boxSizing: "border-box" }, type: "url", inputMode: "url", autoCapitalize: "off", autoComplete: "off", autoFocus: true, value: amLinkDraft.url, placeholder: "Link, z.B. https://…", onChange: (ev) => setAmLinkDraft(Object.assign({}, amLinkDraft, { url: ev.target.value })) }),
+          H("input", { className: "goal-reward-input", style: { width: "100%", boxSizing: "border-box" }, value: amLinkDraft.title, placeholder: "Name (optional)", onChange: (ev) => setAmLinkDraft(Object.assign({}, amLinkDraft, { title: ev.target.value })), onKeyDown: (ev) => {
+            if (ev.key === "Enter") addAmLink();
+          } }),
+          H("button", { className: "train-btn primary", style: { marginLeft: 0, opacity: amLinkDraft.url.trim() ? 1 : 0.45 }, disabled: !amLinkDraft.url.trim(), onClick: addAmLink }, "Link speichern"),
+          H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => {
+            setAmLinkAdd(false);
+            setAmLinkDraft({ url: "", title: "" });
+          } }, "Abbrechen")
+        ) : H("button", { className: "am-add wide", onClick: () => setAmLinkAdd(true) }, "+ Link hinzufügen")
+      );
+    };
+    const driveTokRef = (0, import_react.useRef)({ token: "", exp: 0 });
+    const driveCfgRef = (0, import_react.useRef)({ connected: false, rootId: "", folders: {} });
+    const driveBusyRef = (0, import_react.useRef)(false);
+    const [driveUi, setDriveUi] = (0, import_react.useState)({ connected: false, busy: false, err: "", pending: 0, done: 0, total: 0 });
+    const driveSaveCfg = (patch) => {
+      const v = Object.assign({}, driveCfgRef.current, patch);
+      driveCfgRef.current = v;
+      try {
+        window.storage.set("drive-cfg", JSON.stringify(v), false);
+      } catch (e) {
+      }
+      setDriveUi((u) => Object.assign({}, u, { connected: !!v.connected }));
+    };
+    (0, import_react.useEffect)(() => {
+      if (!ready) return;
+      (() => __async(null, null, function* () {
+        try {
+          const r = yield window.storage.get("drive-cfg", false);
+          if (r && r.value) {
+            const v = Object.assign({ connected: false, rootId: "", folders: {} }, JSON.parse(r.value));
+            driveCfgRef.current = v;
+            setDriveUi((u) => Object.assign({}, u, { connected: !!v.connected }));
+          }
+        } catch (e) {
+        }
+      }))();
+    }, [ready]);
+    const driveQueueTrash = (ids) => {
+      const add = ids.filter(Boolean);
+      if (!add.length || !driveCfgRef.current.connected) return;
+      const nf = Object.assign({}, driveCfgRef.current.folders);
+      Object.keys(nf).forEach((k) => {
+        if (add.includes(nf[k])) delete nf[k];
+      });
+      driveSaveCfg({ trash: (driveCfgRef.current.trash || []).concat(add), folders: nf });
+      setTimeout(driveAuto, 50);
+    };
+    const driveTokenOk = () => !!driveTokRef.current.token && Date.now() < driveTokRef.current.exp;
+    const driveCountPending = () => amDbP().then((db) => new Promise((res) => {
+      let n = 0;
+      const ids = new Set(custRef.current.map((c) => c.id));
+      const rq = db.transaction("photos", "readonly").objectStore("photos").openCursor();
+      rq.onsuccess = () => {
+        const c = rq.result;
+        if (c) {
+          if (!c.value.drv && ids.has(c.value.cust)) n++;
+          c.continue();
+        } else res(n);
+      };
+      rq.onerror = () => res(0);
+    })).then((n) => n + (driveCfgRef.current.trash || []).length).catch(() => 0);
+    const driveRefresh = () => {
+      driveCountPending().then((n) => setDriveUi((u) => Object.assign({}, u, { pending: n })));
+    };
+    const amGetPhoto = (id) => amDbP().then((db) => new Promise((res) => {
+      const rq = db.transaction("photos", "readonly").objectStore("photos").get(id);
+      rq.onsuccess = () => res(rq.result || null);
+      rq.onerror = () => res(null);
+    }));
+    const driveFetch = (url, opt) => __async(null, null, function* () {
+      const o = Object.assign({}, opt || {});
+      o.headers = Object.assign({ Authorization: "Bearer " + driveTokRef.current.token }, o.headers || {});
+      const res = yield fetch(url, o);
+      if (res.status === 401) {
+        driveTokRef.current = { token: "", exp: 0 };
+        const e = new Error("auth");
+        e.code = "auth";
+        throw e;
+      }
+      if (!res.ok) {
+        let msg = "";
+        try {
+          const j = yield res.json();
+          msg = j && j.error && j.error.message || "";
+        } catch (x) {
+        }
+        const e = new Error(msg || "HTTP " + res.status);
+        e.code = /has not been used|accessNotConfigured|is disabled/i.test(msg) ? "api" : res.status === 404 ? "nf" : "http";
+        throw e;
+      }
+      return res.json();
+    });
+    const driveEsc = (t) => String(t).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    const driveFindOrMake = (name, parent) => __async(null, null, function* () {
+      const q = "mimeType='application/vnd.google-apps.folder' and trashed=false and name='" + driveEsc(name) + "'" + (parent ? " and '" + parent + "' in parents" : "");
+      const j = yield driveFetch("https://www.googleapis.com/drive/v3/files?fields=files(id)&pageSize=1&q=" + encodeURIComponent(q));
+      if (j.files && j.files.length) return j.files[0].id;
+      const body = { name, mimeType: "application/vnd.google-apps.folder" };
+      if (parent) body.parents = [parent];
+      const c = yield driveFetch("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return c.id;
+    });
+    const driveEnsureRoot = () => __async(null, null, function* () {
+      const cached = driveCfgRef.current.rootId;
+      if (cached) {
+        try {
+          const f = yield driveFetch("https://www.googleapis.com/drive/v3/files/" + cached + "?fields=id,trashed");
+          if (!f.trashed) return cached;
+        } catch (e) {
+          if (e.code !== "nf") throw e;
+        }
+      }
+      const id = yield driveFindOrMake("Kunden", "");
+      driveSaveCfg({ rootId: id, folders: {} });
+      return id;
+    });
+    const driveCustFolder = (cu, rootId) => __async(null, null, function* () {
+      const want = (cu.name || "").trim() || "Ohne Namen";
+      const cached = (driveCfgRef.current.folders || {})[cu.id];
+      if (cached) {
+        try {
+          const f = yield driveFetch("https://www.googleapis.com/drive/v3/files/" + cached + "?fields=id,name,trashed");
+          if (!f.trashed) {
+            if (f.name !== want) yield driveFetch("https://www.googleapis.com/drive/v3/files/" + cached + "?fields=id", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: want }) });
+            return cached;
+          }
+        } catch (e) {
+          if (e.code !== "nf") throw e;
+        }
+      }
+      const id = yield driveFindOrMake(want, rootId);
+      driveSaveCfg({ folders: Object.assign({}, driveCfgRef.current.folders, { [cu.id]: id }) });
+      return id;
+    });
+    const driveUpload = (parent, name, blob, mime) => __async(null, null, function* () {
+      const b = "mymb" + Math.random().toString(36).slice(2);
+      const body = new Blob(["--" + b + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n", JSON.stringify({ name, parents: [parent] }), "\r\n--" + b + "\r\nContent-Type: " + (mime || "application/octet-stream") + "\r\n\r\n", blob, "\r\n--" + b + "--"]);
+      return driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body });
+    });
+    const driveName = (p, list) => {
+      if (p.kind === "file") return p.name || "Datei";
+      const clean = (t) => String(t || "").replace(/[^\wäöüÄÖÜß.-]+/g, "_").replace(/^_+|_+$/g, "");
+      const same = list.filter((x) => x.kind !== "file" && x.slot === p.slot);
+      const k = same.findIndex((x) => x.id === p.id) + 1;
+      return String(AM_SLOTS.indexOf(p.slot) + 1).padStart(2, "0") + "_" + clean(p.slot) + (same.length > 1 ? "_" + k : "") + ".jpg";
+    };
+    const driveSync = () => __async(null, null, function* () {
+      if (driveBusyRef.current || !driveCfgRef.current.connected) return;
+      if (!driveTokenOk()) {
+        driveRefresh();
+        return;
+      }
+      driveBusyRef.current = true;
+      let done = 0, err = "";
+      try {
+        for (let round = 0; round < 3; round++) {
+          const total = yield driveCountPending();
+          if (!total) break;
+          setDriveUi((u) => Object.assign({}, u, { busy: true, err: "", done, total: done + total }));
+          while ((driveCfgRef.current.trash || []).length) {
+            const tid = driveCfgRef.current.trash[0];
+            try {
+              yield driveFetch("https://www.googleapis.com/drive/v3/files/" + tid + "?fields=id", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }) });
+            } catch (e) {
+              if (e.code !== "nf") throw e;
+            }
+            driveSaveCfg({ trash: driveCfgRef.current.trash.slice(1) });
+            done++;
+            setDriveUi((u) => Object.assign({}, u, { done }));
+          }
+          const rootId = yield driveEnsureRoot();
+          for (const cu of custRef.current.slice()) {
+            const list = yield amLoadPhotos(cu.id);
+            const todo = list.filter((p) => !p.drv);
+            if (!todo.length) continue;
+            const parent = yield driveCustFolder(cu, rootId);
+            for (const p of todo) {
+              const mime = p.kind === "file" ? p.mime || (p.data.split(",")[0].match(/:(.*?);/) || [])[1] : "image/jpeg";
+              const r = yield driveUpload(parent, driveName(p, list), amBlob(p), mime);
+              const cur = yield amGetPhoto(p.id);
+              if (cur) yield amPutPhoto(Object.assign({}, cur, { drv: r.id }));
+              else driveSaveCfg({ trash: (driveCfgRef.current.trash || []).concat([r.id]) });
+              done++;
+              setDriveUi((u) => Object.assign({}, u, { done }));
+            }
+          }
+        }
+      } catch (e) {
+        err = e.code === "api" ? "Die Google Drive API ist im Cloud-Projekt noch nicht aktiviert (console.cloud.google.com → APIs & Dienste → Bibliothek → Google Drive API → Aktivieren)." : e.code === "auth" ? "Anmeldung abgelaufen – bitte neu verbinden." : "Sicherung unterbrochen" + (e && e.message ? " (" + e.message + ")" : "") + ".";
+      }
+      driveBusyRef.current = false;
+      setDriveUi((u) => Object.assign({}, u, { busy: false, err }));
+      driveRefresh();
+      if (done && !err) okFx("Drive aktualisiert");
+    });
+    const driveConnect = (after) => {
+      const cid = gcalCfgRef.current.clientId;
+      if (!cid) return;
+      const fail = (m) => setDriveUi((u) => Object.assign({}, u, { err: m }));
+      try {
+        if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) {
+          fail("Google-Skript ist noch nicht geladen – versuche es in ein paar Sekunden nochmal.");
+          return;
+        }
+        const tc = window.google.accounts.oauth2.initTokenClient({
+          client_id: cid,
+          scope: "https://www.googleapis.com/auth/drive.file",
+          callback: (resp) => {
+            if (resp && resp.access_token) {
+              driveTokRef.current = { token: resp.access_token, exp: Date.now() + (Number(resp.expires_in) || 3600) * 1e3 - 6e4 };
+              driveSaveCfg({ connected: true });
+              setDriveUi((u) => Object.assign({}, u, { err: "" }));
+              if (after) after();
+            } else fail("Anmeldung fehlgeschlagen" + (resp && resp.error ? " (" + resp.error + ")" : "") + ".");
+          },
+          error_callback: (e) => fail("Anmeldung abgebrochen oder blockiert" + (e && e.type ? " (" + e.type + ")" : "") + ".")
+        });
+        tc.requestAccessToken({ prompt: driveCfgRef.current.connected ? "" : "consent" });
+      } catch (e) {
+        fail("Google-Anmeldung nicht verfügbar.");
+      }
+    };
+    const driveGo = () => {
+      if (driveCfgRef.current.connected && driveTokenOk()) driveSync();
+      else driveConnect(driveSync);
+    };
+    const driveAuto = () => {
+      if (driveCfgRef.current.connected && driveTokenOk()) driveSync();
+      else driveRefresh();
+    };
+    (0, import_react.useEffect)(() => {
+      if (activeTab === "aufmass" || subView.einwaende === "aufmass" || subView.fragen === "aufmass" || amCust) driveAuto();
+    }, [amCust, activeTab, driveUi.connected]);
+    const renderDriveRow = () => {
+      const H = import_react.default.createElement;
+      const u = driveUi;
+      let txt = "", btn = "", bad = false;
+      if (!gcalCfg.clientId) txt = "Drive-Sicherung: trage zuerst unter Einstellungen → Google Kalender die Google-Client-ID ein.";
+      else if (!u.connected) {
+        txt = "Fotos automatisch in Google Drive sichern (Ordner „Kunden“).";
+        btn = "Mit Drive verbinden";
+      } else if (u.busy) txt = "Sichere in Drive … " + u.done + "/" + u.total;
+      else if (u.err) {
+        txt = u.err;
+        btn = "Erneut versuchen";
+        bad = true;
+      } else if (u.pending > 0) {
+        txt = u.pending + (u.pending === 1 ? " Änderung" : " Änderungen") + " noch nicht in Drive";
+        btn = "Jetzt sichern";
+      } else txt = "Drive: alles gesichert";
+      return H(
+        "div",
+        { key: "am-drive", className: "am-drive" + (bad ? " bad" : "") },
+        H("span", { className: "am-drive-ic", "aria-hidden": true }, "☁"),
+        H("span", { className: "am-drive-txt" }, txt),
+        btn ? H("button", { className: "am-copy", onClick: driveGo }, btn) : null
+      );
+    };
+    const navStep = (act) => {
+      const go = (fn) => {
+        if (act) fn();
+        return true;
+      };
+      if (amViewer) return go(() => setAmViewer(""));
+      if (amAdd) return go(() => setAmAdd(false));
+      if (amLinkAdd) return go(() => setAmLinkAdd(false));
+      if (bookPickerOpen) return go(() => setBookPickerOpen(false));
+      if (addingNotebook) return go(() => setAddingNotebook(false));
+      if (typeof apptEdit !== "undefined" && apptEdit) return go(() => setApptEdit(null));
+      if (leadWiz) return go(() => setLeadWiz(null));
+      if (showAlarmSettings) return go(() => setShowAlarmSettings(false));
+      if (showSettings) return go(() => setShowSettings(false));
+      if (showLauncher) return false;
+      if (amCust) return go(() => {
+        setAmCust("");
+        setAmDel(false);
+      });
+      if (subView[activeTab]) return go(() => setSubView((v) => Object.assign({}, v, { [activeTab]: null })));
+      return go(() => setShowLauncher(true));
+    };
+    const navStepRef = (0, import_react.useRef)(navStep);
+    navStepRef.current = navStep;
+    const navArmedRef = (0, import_react.useRef)(false);
+    const navSkipRef = (0, import_react.useRef)(false);
+    (0, import_react.useEffect)(() => {
+      const onPop = () => {
+        navArmedRef.current = false;
+        if (navSkipRef.current) {
+          navSkipRef.current = false;
+          return;
+        }
+        let handled = false;
+        try {
+          handled = navStepRef.current(true);
+        } catch (e) {
+        }
+        if (handled) {
+          try {
+            history.pushState({ mym: 1 }, "");
+            navArmedRef.current = true;
+          } catch (e) {
+          }
+        }
+      };
+      window.addEventListener("popstate", onPop);
+      return () => window.removeEventListener("popstate", onPop);
+    }, []);
+    (0, import_react.useEffect)(() => {
+      let can = false;
+      try {
+        can = navStepRef.current(false);
+      } catch (e) {
+      }
+      if (navArmedRef.current) {
+        if (!can) {
+          navSkipRef.current = true;
+          try {
+            history.back();
+          } catch (e) {
+            navSkipRef.current = false;
+          }
+        }
+        return;
+      }
+      if (can) {
+        try {
+          history.pushState({ mym: 1 }, "");
+          navArmedRef.current = true;
+        } catch (e) {
+        }
+      }
+    }, [showLauncher, showSettings, showAlarmSettings, leadWiz, amViewer, amCust, activeTab, subView, bookPickerOpen, addingNotebook, amAdd]);
     const renderFragen = (area) => {
       const H = import_react.default.createElement;
       const sv = subView[area];
@@ -15893,55 +16409,89 @@ ${stamp}
     };
     const renderTodosE = () => {
       const H = import_react.default.createElement;
-      const sv = subView.todos;
-      if (!sv) return null;
-      const q = QUADS.find((x) => x.k === sv) || { k: "inbox", icon: "📥", label: "Nicht eingeordnet", sub: "Noch sortieren", color: "#BFAE8C", hint: "Ordne diese To-Dos einem Feld der Matrix zu." };
-      const list = todos.filter((t) => (t.quadrant || "inbox") === sv).slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
-      const add = () => {
-        const tx = todoDraft.text.trim();
-        if (!tx) return;
-        saveTodos([...todos, { id: newId("t"), text: tx, duration: todoDraft.duration, priority: sv === "q1" ? "hoch" : "mittel", category: "", location: "", deadline: "", done: false, context: "daily", listId: "default", quadrant: sv === "inbox" ? "" : sv }]);
+      const openK = subView.todos;
+      const toggleQ = (k) => {
+        tapNav();
+        setMoveTodoId("");
+        setTodoOpenId("");
         setTodoDraft({ text: "", duration: "" });
+        setSubView((v) => __spreadProps(__spreadValues({}, v), { todos: v.todos === k ? null : k }));
       };
-      return H(
-        import_react.default.Fragment,
-        { key: "todosE" },
-        renderAreaBack("todos"),
-        H(
+      const body = (q) => {
+        const sv = q.k;
+        const list = todos.filter((t) => (t.quadrant || "inbox") === sv).slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
+        const add = () => {
+          const tx = todoDraft.text.trim();
+          if (!tx) return;
+          saveTodos([...todos, { id: newId("t"), text: tx, duration: "", priority: sv === "q1" ? "hoch" : "mittel", category: "", location: "", deadline: "", done: false, context: "daily", listId: "default", quadrant: sv === "inbox" ? "" : sv }]);
+          setTodoDraft({ text: "", duration: "" });
+        };
+        return H(
           "div",
-          { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10, "--qc": q.color } },
-          H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16, color: q.color } }, q.icon + " " + q.label),
-          H("div", { className: "settings-note", style: { margin: 0 } }, q.sub + " — " + q.hint),
+          { className: "quad-body" },
           H(
             "div",
-            { style: { display: "flex", gap: 8 } },
-            H("input", { className: "goal-reward-input", style: { flex: 1, minWidth: 0 }, value: todoDraft.text, placeholder: "Neues To-Do …", onChange: (ev) => setTodoDraft(__spreadProps(__spreadValues({}, todoDraft), { text: ev.target.value })), onKeyDown: (ev) => {
+            { className: "quad-add" },
+            H("input", { className: "goal-reward-input", value: todoDraft.text, placeholder: "Neues To-Do …", onChange: (ev) => setTodoDraft(__spreadProps(__spreadValues({}, todoDraft), { text: ev.target.value })), onKeyDown: (ev) => {
               if (ev.key === "Enter") add();
             } }),
-            H("input", { className: "goal-reward-input", style: { width: 64 }, type: "number", min: "0", value: todoDraft.duration, placeholder: "Min", onChange: (ev) => setTodoDraft(__spreadProps(__spreadValues({}, todoDraft), { duration: ev.target.value })) }),
-            H("button", { className: "train-btn primary", style: { marginLeft: 0, opacity: todoDraft.text.trim() ? 1 : 0.45 }, disabled: !todoDraft.text.trim(), onClick: add, "aria-label": "To-Do hinzufügen" }, "＋")
+            H("button", { className: "quad-add-btn", disabled: !todoDraft.text.trim(), onClick: add, "aria-label": "To-Do hinzufügen" }, "＋")
           ),
-          list.length === 0 ? H("div", { className: "settings-note" }, "Nichts in diesem Feld.") : null,
-          list.map((t) => H(
-            "div",
-            { key: t.id, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 8 } },
-            H("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, H("button", { className: "habit-check" + (t.done ? " checked" : ""), onClick: () => toggleTodoDone(t.id), "aria-label": "Erledigt umschalten" }, t.done ? "✓" : ""), H("span", { className: "todo-text" + (t.done ? " done" : ""), style: { flex: 1 } }, t.text, t.duration ? H("span", { className: "appt-duration" }, " (" + t.duration + " Min)") : null)),
-            H(
+          list.length === 0 ? H("div", { className: "quad-empty" }, "Nichts in diesem Feld.") : null,
+          list.map((t) => {
+            const isOpen = todoOpenId === t.id;
+            return H(
               "div",
-              { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" } },
-              !t.done ? H("button", { className: "prompt-banner-btn todo-schedule-btn", onClick: () => startSchedFromTodo(t) }, "📅 Terminieren") : null,
-              H("button", { className: "prompt-banner-btn todo-schedule-btn", style: { background: "transparent", color: "inherit", border: "1px solid var(--hairline)" }, onClick: () => setMoveTodoId(moveTodoId === t.id ? "" : t.id) }, "↔ Verschieben"),
-              H("button", { className: "tiny-archive-link", style: { fontSize: 13, padding: "6px 2px" }, onClick: () => removeTodo(t.id) }, "× Löschen")
-            ),
-            moveTodoId === t.id ? H("div", { style: { display: "flex", flexDirection: "column", gap: 6 } }, H("div", { style: { fontSize: 12, opacity: 0.75 } }, "Verschieben nach:"), H("div", { className: "train-chips" }, [...QUADS, { k: "", icon: "📥", label: "Nicht eingeordnet" }].filter((x) => x.k !== (t.quadrant || "")).map((x) => H("button", { key: x.k || "inbox", className: "train-chip", onClick: () => {
-              saveTodos(todos.map((y) => y.id === t.id ? __spreadProps(__spreadValues({}, y), { quadrant: x.k }) : y));
-              setMoveTodoId("");
-              playTapSound();
-              buzz([8, 26, 10]);
-              showNotice(x.icon + " Verschoben nach „" + x.label + "“");
-            } }, x.icon + " " + x.label)))) : null
-          ))
-        )
+              { key: t.id, className: "quad-item" + (t.done ? " done" : "") },
+              H(
+                "div",
+                { className: "quad-item-main" },
+                H("button", { className: "habit-check" + (t.done ? " checked" : ""), onClick: () => toggleTodoDone(t.id), "aria-label": "Erledigt umschalten" }, t.done ? "✓" : ""),
+                H("button", { className: "quad-item-text", onClick: () => {
+                  setMoveTodoId("");
+                  setTodoOpenId(isOpen ? "" : t.id);
+                } }, t.text, t.duration ? H("span", { className: "quad-item-dur" }, " · " + t.duration + " Min") : null),
+                H("span", { className: "quad-item-more", "aria-hidden": true }, isOpen ? "▴" : "⋯")
+              ),
+              isOpen ? H(
+                "div",
+                { className: "quad-actions" },
+                !t.done ? H("button", { className: "quad-act", onClick: () => startSchedFromTodo(t) }, "📅 Terminieren") : null,
+                H("button", { className: "quad-act", onClick: () => setMoveTodoId(moveTodoId === t.id ? "" : t.id) }, "↔ Verschieben"),
+                H("button", { className: "quad-act danger", onClick: () => {
+                  removeTodo(t.id);
+                  setTodoOpenId("");
+                } }, "Löschen")
+              ) : null,
+              isOpen && moveTodoId === t.id ? H("div", { className: "quad-actions" }, [...QUADS, { k: "", icon: "📥", label: "Nicht eingeordnet" }].filter((x) => x.k !== (t.quadrant || "")).map((x) => H("button", { key: x.k || "inbox", className: "quad-act", onClick: () => {
+                saveTodos(todos.map((y) => y.id === t.id ? __spreadProps(__spreadValues({}, y), { quadrant: x.k }) : y));
+                setMoveTodoId("");
+                setTodoOpenId("");
+                playTapSound();
+                buzz([8, 26, 10]);
+                showNotice(x.icon + " Verschoben nach „" + x.label + "“");
+              } }, x.icon + " " + x.label))) : null
+            );
+          })
+        );
+      };
+      const rowsQ = QUADS.concat(quadCount("inbox") > 0 ? [{ k: "inbox", icon: "📥", label: "Nicht eingeordnet", sub: "Noch sortieren", color: "#BFAE8C" }] : []);
+      return H(
+        "div",
+        { key: "todosE", className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 8 } },
+        rowsQ.map((q) => H(
+          import_react.default.Fragment,
+          { key: q.k },
+          H(
+            "button",
+            { className: "quad-row" + (openK === q.k ? " open" : ""), style: { "--qc": q.color }, "aria-expanded": openK === q.k, onClick: () => toggleQ(q.k) },
+            H("span", { className: "quad-row-ic" }, q.icon),
+            H("span", { className: "quad-row-text" }, H("span", { className: "quad-row-title" }, q.label), H("span", { className: "quad-row-sub" }, q.sub)),
+            quadCount(q.k) > 0 ? H("span", { className: "quad-row-count" }, quadCount(q.k)) : null,
+            H("span", { className: "quad-row-chev" }, "›")
+          ),
+          openK === q.k ? body(q) : null
+        ))
       );
     };
     const renderSubLauncher = () => {
@@ -15953,7 +16503,10 @@ ${stamp}
       return H(
         "div",
         { key: "sublauncher", className: "launcher", style: { zIndex: 880 }, role: "dialog", "aria-label": head.eyebrow },
-        H("button", { className: "launcher-back", onClick: () => activeTab === "einwaende" && subView.einwaende === "tablemenu" ? setSubView((v) => __spreadProps(__spreadValues({}, v), { einwaende: null })) : setShowLauncher(true) }, activeTab === "einwaende" && subView.einwaende === "tablemenu" ? "‹ Zurück" : "‹ Übersicht"),
+        H("button", { className: "home-fab", "aria-label": "Zur Startseite", onClick: () => {
+          tapNav();
+          setShowLauncher(true);
+        } }, H("span", null, "🏠"), H("span", null, "Start")),
         H(
           "div",
           { className: "launcher-inner" },
@@ -15970,6 +16523,34 @@ ${stamp}
         )
       );
     };
+    const launcherIcon = (k) => {
+      const H = import_react.default.createElement;
+      const IC = {
+        notizen: [["path", { d: "M12 20h9" }], ["path", { d: "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" }]],
+        training: [["path", { d: "M6.5 6.5v11" }], ["path", { d: "M17.5 6.5v11" }], ["path", { d: "M3.5 9v6" }], ["path", { d: "M20.5 9v6" }], ["path", { d: "M6.5 12h11" }]],
+        todos: [["path", { d: "M9 11l3 3L22 4" }], ["path", { d: "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" }]],
+        aufmass: [["path", { d: "M4 15.5L15.5 4a1.4 1.4 0 0 1 2 0L20 6.5a1.4 1.4 0 0 1 0 2L8.5 20a1.4 1.4 0 0 1-2 0L4 17.5a1.4 1.4 0 0 1 0-2z" }], ["path", { d: "M8 12l2 2" }], ["path", { d: "M11 9l1.5 1.5" }], ["path", { d: "M14 6.5l2 2" }]],
+        einwaende: [["path", { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" }]],
+        reflexion: [["ellipse", { cx: 12, cy: 9.5, rx: 6, ry: 7.5 }], ["path", { d: "M12 17v5" }], ["path", { d: "M8.5 22h7" }], ["path", { d: "M9 7.5a3.5 3.5 0 0 1 2-2" }]],
+        business: [["rect", { x: 2, y: 7, width: 20, height: 14, rx: 2, ry: 2 }], ["path", { d: "M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" }]]
+      };
+      const parts = IC[k];
+      if (!parts) return areaInfo(k).icon;
+      return H("svg", { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true }, parts.map((p, i) => H(p[0], Object.assign({ key: i }, p[1]))));
+    };
+    const renderHomeFab = () => {
+      const H = import_react.default.createElement;
+      const tourOn = tourStep >= 0 && tourStep < TOUR_STEPS.length;
+      if (showLauncher || SUB_AREAS.includes(activeTab) && !subView[activeTab] || !ready || phase !== "dashboard" || !appState.onboardingDone || tourOn) return null;
+      return H("button", { key: "homefab", className: "home-fab", "aria-label": "Zur Startseite", onClick: () => {
+        tapNav();
+        setShowLauncher(true);
+        try {
+          window.scrollTo(0, 0);
+        } catch (e) {
+        }
+      } }, H("span", null, "🏠"), H("span", null, "Start"));
+    };
     const renderLauncher = () => {
       const H = import_react.default.createElement;
       const tourOn = tourStep >= 0 && tourStep < TOUR_STEPS.length;
@@ -15978,6 +16559,10 @@ ${stamp}
       const hello = hr < 11 ? "Morgen" : hr < 18 ? "Tag" : "Abend";
       const big = ["daily", "notizen", "training", "todos"];
       const rows = [
+        { k: "notizen" },
+        { k: "training" },
+        { k: "todos" },
+        { k: "aufmass", sub: "Kunden & Fotos", count: customers.filter((c) => !(c.filled > 0)).length },
         { k: "einwaende", sub: unlearnedAll + openQCount > 0 ? "🔴 " + unlearnedAll + " lernen · " + openQCount + " Fragen" : "Tür · Telefon · Tisch · Fragen", warn: unlearnedAll + openQCount > 0, count: unlearnedAll + openQCount },
         { k: "reflexion", sub: showYearEndBanner ? "🔴 Endreflexion fällig" : showAnfangsPromptBanner ? "🔴 Anfangsreflexion offen" : "Anfangs- & Endreflexion", warn: !!(showYearEndBanner || showAnfangsPromptBanner) }
       ];
@@ -15991,18 +16576,24 @@ ${stamp}
           H("div", { className: "launcher-eyebrow" }, "Master your life"),
           H("div", { className: "launcher-hello" }, "Guten ", H("em", null, hello)),
           H("div", { className: "launcher-date" }, formatLongDate(todayKey)),
-          H("div", { className: "launcher-grid" }, big.map((k, i) => H("button", { key: k, className: "launcher-tile", style: { animationDelay: 0.08 + i * 0.07 + "s" }, onClick: () => goArea(k) }, H("span", { className: "launcher-badge" }, areaInfo(k).icon), H("span", null, H("div", { className: "launcher-title" }, areaInfo(k).label), H("div", { className: "launcher-sub" }, areaInfo(k).sub))))),
+          H(
+            "button",
+            { className: "launcher-tile launcher-hero", style: { animationDelay: "0.08s" }, onClick: () => goArea("daily") },
+            H("span", { className: "launcher-hero-sun", "aria-hidden": true }),
+            H("span", { className: "launcher-hero-ic" }, areaInfo("daily").icon),
+            H("span", { className: "launcher-hero-text" }, H("div", { className: "launcher-hero-title" }, areaInfo("daily").label), H("div", { className: "launcher-hero-sub" }, areaInfo("daily").sub))
+          ),
           H(
             "div",
             { className: "launcher-mini" },
             rows.map((r, i) => H(
               "button",
-              { key: r.k, className: "launcher-mini-btn" + (r.warn ? " warn" : ""), style: { animationDelay: 0.38 + i * 0.07 + "s" }, onClick: () => goArea(r.k), "aria-label": areaInfo(r.k).label + (r.sub ? " – " + r.sub : "") },
-              H("span", { className: "launcher-mini-ic" }, areaInfo(r.k).icon),
+              { key: r.k, className: "launcher-mini-btn" + (r.warn ? " warn" : ""), style: { animationDelay: 0.18 + i * 0.06 + "s" }, onClick: () => goArea(r.k), "aria-label": areaInfo(r.k).label + (r.sub ? " – " + r.sub : "") },
+              H("span", { className: "launcher-mini-ic" }, launcherIcon(r.k)),
               H("span", null, areaInfo(r.k).label),
               r.count > 0 ? H("span", { className: "launcher-count red mini" }, r.count) : r.warn ? H("span", { className: "launcher-dot" }) : null
             )),
-            appState.showBusiness ? H("button", { className: "launcher-mini-btn biz", style: { animationDelay: "0.6s" }, onClick: () => goArea("business") }, H("span", null, areaInfo("business").icon + " " + areaInfo("business").label)) : null
+            appState.showBusiness ? H("button", { className: "launcher-mini-btn biz", style: { animationDelay: "0.6s" }, onClick: () => goArea("business") }, H("span", { className: "launcher-mini-ic" }, launcherIcon("business")), H("span", null, areaInfo("business").label)) : null
           )
         )
       );
@@ -16032,9 +16623,14 @@ ${stamp}
         let cu = data.custId ? list.find((c) => c.id === data.custId) : null;
         if (!cu) cu = list.find((c) => (c.name || "").trim().toLowerCase() === nm.toLowerCase());
         if (cu) {
-          if (data.custId === cu.id && cu.name !== nm) updateCustomer(cu.id, { name: nm });
+          const fill = {};
+          if (!cu.phone && data.phone) fill.phone = data.phone;
+          if (!cu.email && data.email) fill.email = data.email;
+          if (!cu.address && leadAddress(data)) fill.address = leadAddress(data);
+          if (data.custId === cu.id && cu.name !== nm) fill.name = nm;
+          if (Object.keys(fill).length) updateCustomer(cu.id, fill);
         } else {
-          cu = { id: newId("c"), name: nm, created: Date.now(), filled: 0, important: data.important || "" };
+          cu = { id: newId("c"), name: nm, created: Date.now(), filled: 0, important: data.important || "", phone: data.phone || "", email: data.email || "", address: leadAddress(data) };
           saveCustomers([cu].concat(list));
           createdCust = true;
         }
@@ -16058,6 +16654,9 @@ ${stamp}
         l.phone ? H("a", { href: telHref(l.phone), onClick: (ev) => ev.stopPropagation(), style: { display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "📞 " + l.phone) : null,
         H("div", { style: { display: "flex", gap: 8, alignItems: "center" } }, H("input", { className: "goal-reward-input", type: "email", inputMode: "email", autoComplete: "off", autoCapitalize: "off", style: { flex: 1, minWidth: 0, boxSizing: "border-box" }, value: l.email || "", placeholder: "✉ E-Mail hinzufügen", onChange: (ev) => {
           const v = ev.target.value;
+          const nmL = leadName(l).trim().toLowerCase();
+          const cu0 = l.custId ? custRef.current.find((c) => c.id === l.custId) : nmL ? custRef.current.find((c) => (c.name || "").trim().toLowerCase() === nmL) : null;
+          if (cu0) updateCustomer(cu0.id, { email: v });
           setApptEdit((e) => e ? __spreadProps(__spreadValues({}, e), { lead: __spreadProps(__spreadValues({}, e.lead), { email: v }) }) : e);
         } }), l.email && /\S+@\S+/.test(l.email) ? H("a", { href: "mailto:" + l.email.trim(), onClick: (ev) => ev.stopPropagation(), "aria-label": "E-Mail schreiben", style: { display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "✉") : null),
         l.quotes ? H("div", { style: { fontSize: 12, opacity: 0.8 } }, "Angebote: " + l.quotes) : null,
@@ -18054,7 +18653,7 @@ ${stamp}
     .launcher-row.warn .launcher-row-sub { color: #FF8A7E; font-weight: 700; }
     .launcher-row-chev { font-size: 24px; color: rgba(246,239,230,0.5); }
     .launcher-inner.tall { min-height: calc(100vh - 60px); min-height: calc(100dvh - 60px); justify-content: flex-start; padding-top: 40px; }
-    .launcher-mini { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 24px; }
+    .launcher-mini { margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 24px; }
     .launcher-mini-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; border-radius: 18px; border: 1px solid rgba(233,166,107,0.28); background: linear-gradient(155deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)); color: #f6efe6; font-size: 13px; font-weight: 700; text-align: center; line-height: 1.15; box-shadow: 0 8px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08); animation: tileUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .launcher-mini-btn:active { transform: scale(0.96); }
     .launcher-mini-ic { font-size: 24px; line-height: 1; }
@@ -18104,6 +18703,68 @@ ${stamp}
     .am-viewer-file { font-size: 72px; }
     .am-viewer-btn { padding: 12px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #f6efe6; font-weight: 700; font-size: 14px; }
     .am-viewer-btn.danger { color: #ff8a7e; border-color: rgba(255,90,77,0.6); }
+    .launcher-mini { margin-top: 4px; padding-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .launcher-mini-btn { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 62px; padding: 11px 14px; border-radius: 18px; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 15.5px; letter-spacing: 0.01em; text-align: left; border: 1px solid rgba(233,166,107,0.22); background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.012)); box-shadow: 0 6px 18px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
+    .launcher-mini-ic { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #E9A66B; border: 1px solid rgba(233,166,107,0.38); background: radial-gradient(circle at 30% 25%, rgba(233,166,107,0.2), rgba(233,166,107,0.03)); }
+    .md-root[data-theme="light"] .launcher-mini-ic { color: #B5652F; border-color: rgba(181,101,47,0.38); background: radial-gradient(circle at 30% 25%, rgba(214,136,78,0.2), rgba(214,136,78,0.04)); }
+    .launcher-mini-btn.biz { justify-content: center; min-height: 54px; font-size: 15.5px; padding: 10px; }
+    .launcher-badge, .area-hero-badge, .launcher-row-icon { background: radial-gradient(circle at 30% 25%, rgba(233,166,107,0.24), rgba(233,166,107,0.05)); border: 1px solid rgba(233,166,107,0.42); box-shadow: none; }
+    .md-root .launcher-tile.launcher-hero { position: relative; overflow: hidden; flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; min-height: 150px; padding: 22px 20px; border-radius: 28px; margin-top: 6px; color: #2a1703; border: 1px solid rgba(255,230,170,0.85); background: radial-gradient(90% 120% at 100% 0%, #FFE59A 0%, rgba(255,214,120,0) 60%), linear-gradient(135deg, #FFC85C 0%, #F59A3B 55%, #E6772B 100%); box-shadow: 0 18px 40px rgba(230,119,43,0.35), inset 0 1px 0 rgba(255,255,255,0.55); }
+    .launcher-hero-sun { position: absolute; right: -34px; top: -34px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, #FFF6CF 0%, #FFE08A 45%, rgba(255,224,138,0) 70%); opacity: 0.9; pointer-events: none; }
+    .launcher-hero-ic { position: relative; width: 64px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 34px; background: rgba(255,255,255,0.55); box-shadow: 0 8px 18px rgba(150,70,10,0.25), inset 0 1px 0 rgba(255,255,255,0.8); flex-shrink: 0; }
+    .launcher-hero-text { position: relative; }
+    .launcher-hero-title { font-family: 'Playfair Display', serif; font-weight: 800; font-size: 34px; line-height: 1.05; }
+    .launcher-hero-sub { font-size: 13.5px; margin-top: 4px; color: rgba(42,23,3,0.75); font-weight: 600; }
+    .home-fab { position: fixed; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 700; display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px; border-radius: 23px; border: 1px solid rgba(255,230,170,0.85); background: linear-gradient(135deg, #FFC85C, #F59A3B); color: #2a1703; font-weight: 800; font-size: 14px; box-shadow: 0 10px 24px rgba(230,119,43,0.4); }
+    .home-fab:active { transform: scale(0.95); }
+    .am-drive { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 14px; font-size: 13px; }
+    .am-drive-ic { font-size: 16px; opacity: 0.7; flex-shrink: 0; }
+    .am-drive-txt { flex: 1; min-width: 0; line-height: 1.35; opacity: 0.8; }
+    .am-drive.bad .am-drive-txt { color: #E5392B; opacity: 1; }
+    button.area-hero { width: 100%; text-align: left; color: var(--paper); font: inherit; cursor: pointer; }
+    .area-hero-home { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--fog); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--hairline); white-space: nowrap; }
+    .train-head .train-sum { flex: 1; text-align: left; }
+    .quad-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--hairline); border-left: 3px solid var(--qc, var(--amber)); background: var(--panel-2); color: var(--paper); }
+    .quad-row:active { transform: scale(0.985); }
+    .quad-row-ic { font-size: 22px; flex-shrink: 0; }
+    .quad-row-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .quad-row-title { font-weight: 700; font-size: 16px; }
+    .quad-row-sub { font-size: 12px; color: var(--fog); }
+    .quad-row-count { min-width: 24px; height: 24px; padding: 0 8px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 800; background: var(--hairline); color: var(--paper); }
+    .quad-row-chev { font-size: 22px; color: var(--fog); transition: transform 0.2s ease; }
+    .quad-row.open .quad-row-chev { transform: rotate(90deg); }
+    .quad-body { padding: 4px 2px 10px; }
+    .nb-mini-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .nb-mini-btn { flex: 1 1 auto; min-width: 0; text-align: left; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--panel-2); color: var(--paper); font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nb-mini-add { width: 40px; height: 40px; border-radius: 50%; border: 1px dashed var(--hairline); background: transparent; color: var(--amber); font-size: 20px; flex-shrink: 0; }
+    .quad-body { display: flex; flex-direction: column; gap: 6px; padding: 6px 2px 12px; }
+    .quad-add { display: flex; gap: 8px; margin-bottom: 4px; }
+    .quad-add .goal-reward-input { flex: 1; min-width: 0; box-sizing: border-box; }
+    .quad-add-btn { width: 46px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--panel-2); color: var(--amber); font-size: 22px; flex-shrink: 0; }
+    .quad-add-btn:disabled { opacity: 0.4; }
+    .quad-empty { font-size: 13px; color: var(--fog); padding: 4px 2px; }
+    .quad-item { border-bottom: 1px solid var(--hairline); padding: 4px 0; }
+    .quad-item:last-child { border-bottom: none; }
+    .quad-item-main { display: flex; align-items: center; gap: 12px; }
+    .quad-item-text { flex: 1; min-width: 0; text-align: left; background: none; border: none; color: var(--paper); font-size: 16px; padding: 10px 0; line-height: 1.3; }
+    .quad-item.done .quad-item-text { color: var(--fog); text-decoration: line-through; }
+    .quad-item-dur { color: var(--fog); font-size: 13px; }
+    .quad-item-more { color: var(--fog); font-size: 18px; padding: 0 4px; }
+    .quad-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 0 8px 40px; }
+    .quad-act { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--paper); font-size: 13.5px; font-weight: 600; }
+    .quad-act.danger { color: #E5392B; }
+    .am-field { display: flex; align-items: center; gap: 8px; }
+    .am-field-wrap { display: flex; flex-direction: column; }
+    .am-field-label { font-size: 12px; color: var(--fog); margin: 6px 0 4px; }
+    .am-copy { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--hairline); background: transparent; color: var(--paper); font-size: 13.5px; font-weight: 600; flex-shrink: 0; white-space: nowrap; }
+    .am-copy:disabled { opacity: 0.4; }
+    .am-bulk { display: flex; gap: 8px; flex-wrap: wrap; }
+    .am-viewer-bar { flex-wrap: wrap; justify-content: center; }
+    .am-link-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+    .am-link { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: var(--amber); text-decoration: none; font-weight: 700; }
+    .am-link-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15.5px; }
+    .am-link-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--fog); font-weight: 500; }
+    .am-link-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--hairline); border-radius: 14px; }
     .launcher-count.mini { min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; border-radius: 9px; }
     .launcher-dot { width: 7px; height: 7px; border-radius: 50%; background: #E5392B; box-shadow: 0 0 8px rgba(229,57,43,0.8); }
     .launcher-grid.stack { grid-template-columns: 1fr; gap: 12px; }
@@ -19522,7 +20183,7 @@ ${stamp}
       }
       return /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-row", key: a.id }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-time" }, a.isBirthday ? "\u{1F382}" : a.allDay ? "ganzt\xE4gig" : a.time), a.recurring && /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-recur", title: a.recurrence }, "\u{1F501} ", recurLabel(a)), /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-title", onClick: () => startEditAppt(a) }, a.title, a.duration ? /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-duration" }, "(", a.duration, " Min)") : null), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-edit-btn", onClick: () => startEditAppt(a), "aria-label": `${a.title} bearbeiten` }, "\u270E"), /* @__PURE__ */ import_react.default.createElement("button", { className: "habit-remove", onClick: () => requestRemoveAppointment(dayKey, a), "aria-label": `${a.title} entfernen` }, "\xD7"));
     };
-    return /* @__PURE__ */ import_react.default.createElement("div", { className: "md-root", "data-theme": appState.theme, "data-bg": appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz"), "data-plain": appState.plainMode ? "true" : "false", "data-font": appState.fontChoice || "elegant", "data-accent": appState.accentChoice || "amber" }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), /* @__PURE__ */ import_react.default.createElement("div", { className: "app-col" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "top-tabs", style: { order: -1001 } }, /* @__PURE__ */ import_react.default.createElement("button", { className: "top-tab active", "aria-label": "Bereich wechseln", style: { fontSize: 15, padding: "12px 14px" }, onClick: () => setShowLauncher(true) }, areaInfo(activeTab).icon + " " + areaInfo(activeTab).label + "  ▾")), /* @__PURE__ */ import_react.default.createElement("div", { style: { order: -999 } }, storageWarning && /* @__PURE__ */ import_react.default.createElement("div", { className: "warn-banner" }, "Das Speichern hat gerade nicht funktioniert \u2014 versuche es gleich noch einmal."), activeTab !== "business" && showYearEndBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F56F} Jahresende \u2014 Zeit f\xFCr die Abschlussreflexion"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, abschlussStarted ? "Du hast schon etwas eingetragen. Zum Fertigmachen tippe unten auf \u201EReflexion abschlie\xDFen & neuen Zyklus starten\u201C \u2014 erst dann ist sie abgeschlossen und dieses Feld verschwindet." : "Ein Jahr ist fast vorbei. Ein guter Moment zur\xFCckzuschauen, bevor der n\xE4chste Zyklus beginnt \u2014 was hat funktioniert, was nicht?"), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => openAbschlussReflexion(abschlussStarted) }, abschlussStarted ? "Zum Abschlie\xDFen" : "Jetzt ausf\xFCllen")), renderGcalBanner(), showMonthlyGoalBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F3AF} Neuer Monat \u2014 neue Ziele"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, "Hier kannst du dein Monatsziel setzen f\xFCr ", MONTH_NAMES[todayDate.getMonth()], " und die Wochenziele f\xFCr die n\xE4chsten 4 Wochen."), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: openMonthlyPlan }, "Jetzt planen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "tiny-archive-link", style: { display: "block", marginTop: 8 }, onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { monthPromptDismissed: todayKey.slice(0, 7) })) }, "Sp\xE4ter / schon erledigt")), monthlyPlanOpen && monthlyPlanWeeks && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F4C5} Wochenziele f\xFCr die n\xE4chsten 4 Wochen"), monthlyPlanWeeks.map((w, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: w.monday, className: "monthly-plan-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "monthly-plan-label" }, w.rangeLabel), /* @__PURE__ */ import_react.default.createElement(
+    return /* @__PURE__ */ import_react.default.createElement("div", { className: "md-root", "data-theme": appState.theme, "data-bg": appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz"), "data-plain": appState.plainMode ? "true" : "false", "data-font": appState.fontChoice || "elegant", "data-accent": appState.accentChoice || "amber" }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), /* @__PURE__ */ import_react.default.createElement("div", { className: "app-col" }, /* @__PURE__ */ import_react.default.createElement("div", { style: { order: -999 } }, storageWarning && /* @__PURE__ */ import_react.default.createElement("div", { className: "warn-banner" }, "Das Speichern hat gerade nicht funktioniert \u2014 versuche es gleich noch einmal."), activeTab !== "business" && showYearEndBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F56F} Jahresende \u2014 Zeit f\xFCr die Abschlussreflexion"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, abschlussStarted ? "Du hast schon etwas eingetragen. Zum Fertigmachen tippe unten auf \u201EReflexion abschlie\xDFen & neuen Zyklus starten\u201C \u2014 erst dann ist sie abgeschlossen und dieses Feld verschwindet." : "Ein Jahr ist fast vorbei. Ein guter Moment zur\xFCckzuschauen, bevor der n\xE4chste Zyklus beginnt \u2014 was hat funktioniert, was nicht?"), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => openAbschlussReflexion(abschlussStarted) }, abschlussStarted ? "Zum Abschlie\xDFen" : "Jetzt ausf\xFCllen")), renderGcalBanner(), showMonthlyGoalBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F3AF} Neuer Monat \u2014 neue Ziele"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, "Hier kannst du dein Monatsziel setzen f\xFCr ", MONTH_NAMES[todayDate.getMonth()], " und die Wochenziele f\xFCr die n\xE4chsten 4 Wochen."), /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: openMonthlyPlan }, "Jetzt planen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "tiny-archive-link", style: { display: "block", marginTop: 8 }, onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { monthPromptDismissed: todayKey.slice(0, 7) })) }, "Sp\xE4ter / schon erledigt")), monthlyPlanOpen && monthlyPlanWeeks && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F4C5} Wochenziele f\xFCr die n\xE4chsten 4 Wochen"), monthlyPlanWeeks.map((w, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: w.monday, className: "monthly-plan-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "monthly-plan-label" }, w.rangeLabel), /* @__PURE__ */ import_react.default.createElement(
       "input",
       {
         className: "monthly-plan-input",
@@ -19586,7 +20247,7 @@ ${stamp}
       }) }, "Alle l\xF6schen")), todaysPriorities.map(
         (p, i) => p.text.trim() ? /* @__PURE__ */ import_react.default.createElement("div", { className: "goal-row", key: i, style: { marginBottom: 8 } }, /* @__PURE__ */ import_react.default.createElement("button", { className: "goal-toggle" + (p.done ? " done" : ""), onClick: () => togglePriorityDone(todayKey, i), "aria-label": `Priorit\xE4t ${i + 1} erledigt umschalten` }, p.done ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement("span", { className: "priority-text" + (p.done ? " done" : "") }, p.text), /* @__PURE__ */ import_react.default.createElement("button", { className: "habit-remove", onClick: () => askConfirm("Diese Priorit\xE4t wirklich l\xF6schen?", () => updatePriority(todayKey, i, "")), "aria-label": `Priorit\xE4t ${i + 1} l\xF6schen` }, "\xD7")) : null
       ));
-    })(), activeTab !== "daily" && activeTab !== "business" && !(SUB_AREAS.includes(activeTab) && isMenu(activeTab)) && import_react.default.createElement("div", { key: "hero", className: "area-hero", style: { order: -998 } }, import_react.default.createElement("span", { className: "area-hero-badge" }, areaInfo(activeTab).icon), import_react.default.createElement("div", null, import_react.default.createElement("div", { className: "area-hero-title" }, areaInfo(activeTab).label), import_react.default.createElement("div", { className: "area-hero-sub" }, areaInfo(activeTab).sub))), activeTab === "training" && /* @__PURE__ */ import_react.default.createElement("div", { style: { order: -997 } }, renderTraining()), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: appState.sectionOrder.indexOf("monthGoal") } }, /* @__PURE__ */ import_react.default.createElement("div", { "data-tour": "monatsziel", className: "section month-hero" + (calView === "timeline" ? " merged-bottom" : "") }, /* @__PURE__ */ import_react.default.createElement("div", { className: "section-move-row" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "month-hero-title" }, appState.showMonthGoal !== false ? `${secIcon("month")}Monatsziel` : "Meine Ziele"), /* @__PURE__ */ import_react.default.createElement("div", __spreadValues({ className: "move-btns drag-handle" + (draggingId === "monthGoal" ? " dragging" : "") }, makeDragHandlers("monthGoal", moveSection)), /* @__PURE__ */ import_react.default.createElement("span", { className: "drag-dots" }, "\u283F"))), appState.showMonthGoal !== false && /* @__PURE__ */ import_react.default.createElement("div", { className: "goal-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "goal-toggle big" + (monthGoalData && monthGoalData.monthDone ? " done" : ""), onClick: toggleMonthDone, "aria-label": "Monatsziel erledigt umschalten" }, monthGoalData && monthGoalData.monthDone ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement(
+    })(), activeTab === "training" && /* @__PURE__ */ import_react.default.createElement("div", { style: { order: -997 } }, renderTraining()), activeTab === "daily" && /* @__PURE__ */ import_react.default.createElement("div", { className: "reorder-block", style: { order: appState.sectionOrder.indexOf("monthGoal") } }, /* @__PURE__ */ import_react.default.createElement("div", { "data-tour": "monatsziel", className: "section month-hero" + (calView === "timeline" ? " merged-bottom" : "") }, /* @__PURE__ */ import_react.default.createElement("div", { className: "section-move-row" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "month-hero-title" }, appState.showMonthGoal !== false ? `${secIcon("month")}Monatsziel` : "Meine Ziele"), /* @__PURE__ */ import_react.default.createElement("div", __spreadValues({ className: "move-btns drag-handle" + (draggingId === "monthGoal" ? " dragging" : "") }, makeDragHandlers("monthGoal", moveSection)), /* @__PURE__ */ import_react.default.createElement("span", { className: "drag-dots" }, "\u283F"))), appState.showMonthGoal !== false && /* @__PURE__ */ import_react.default.createElement("div", { className: "goal-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "goal-toggle big" + (monthGoalData && monthGoalData.monthDone ? " done" : ""), onClick: toggleMonthDone, "aria-label": "Monatsziel erledigt umschalten" }, monthGoalData && monthGoalData.monthDone ? "\u2713" : ""), /* @__PURE__ */ import_react.default.createElement(
       "textarea",
       {
         className: "month-hero-input" + (monthGoalData && monthGoalData.monthDone ? " done" : ""),
@@ -19685,25 +20346,10 @@ ${stamp}
       const query = notesSearch.trim().toLowerCase();
       const matches = query ? notesPages.map((p, i) => ({ i, p })).filter(({ p }) => p.content.toLowerCase().includes(query) || p.title.toLowerCase().includes(query)) : [];
       const currentPage = notesPages[notesPageIndex] || notesPages[0];
-      return /* @__PURE__ */ import_react.default.createElement("div", { className: "section slide-fade-in" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "nb-cover-row" }, (() => {
-        const idx = Math.max(0, notebooks.findIndex((n) => n.id === activeNotebookId));
-        const nb = notebooks[idx] || notebooks[0];
-        return /* @__PURE__ */ import_react.default.createElement("div", { className: "nb-cover", onTouchStart: (e) => {
-          nbTabsXRef.current = e.touches[0].clientX;
-          nbTabsYRef.current = e.touches[0].clientY;
-        }, onTouchEnd: (e) => {
-          if (nbTabsXRef.current == null) return;
-          const dx = e.changedTouches[0].clientX - nbTabsXRef.current;
-          const dy = e.changedTouches[0].clientY - (nbTabsYRef.current || 0);
-          nbTabsXRef.current = null;
-          nbTabsYRef.current = null;
-          if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-          const next = dx < 0 ? idx + 1 : idx - 1;
-          if (next < 0 || next >= notebooks.length) return;
-          playPageSound();
-          setActiveNotebookId(notebooks[next].id);
-        }, onClick: () => setBookPickerOpen(true) }, /* @__PURE__ */ import_react.default.createElement("div", { className: "nb-cover-spine" }), /* @__PURE__ */ import_react.default.createElement("div", { className: "nb-cover-inner" }, nb.icon && /* @__PURE__ */ import_react.default.createElement("div", { className: "nb-cover-icon" }, nb.icon), /* @__PURE__ */ import_react.default.createElement("div", { className: "nb-cover-name" }, nb.name), notebooks.length > 1 && /* @__PURE__ */ import_react.default.createElement("div", { className: "nb-cover-count" }, `${idx + 1} von ${notebooks.length} \u2014 wischen zum Wechseln`)));
-      })(), /* @__PURE__ */ import_react.default.createElement("button", { className: "nb-cover-add", onClick: () => setAddingNotebook(true), "aria-label": "Neues Buch" }, "+")), bookPickerOpen && /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-step-label" }, "Welches Buch?"), notebooks.map((nb) => /* @__PURE__ */ import_react.default.createElement("div", { key: nb.id, className: "nb-pick-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "nb-pick-btn" + (nb.id === activeNotebookId ? " active" : ""), onClick: () => {
+      return /* @__PURE__ */ import_react.default.createElement("div", { className: "section slide-fade-in" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "nb-mini-row" }, (() => {
+        const nbc = notebooks.find((n) => n.id === activeNotebookId) || notebooks[0];
+        return import_react.default.createElement("button", { className: "nb-mini-btn", onClick: () => setSubView((v) => __spreadProps(__spreadValues({}, v), { notizen: null })) }, "‹ Bücher" + (nbc ? " · " + nbc.name : ""));
+      })(), import_react.default.createElement("button", { className: "nb-mini-add", onClick: () => setAddingNotebook(true), "aria-label": "Neues Buch" }, "+")), bookPickerOpen && /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-step-label" }, "Welches Buch?"), notebooks.map((nb) => /* @__PURE__ */ import_react.default.createElement("div", { key: nb.id, className: "nb-pick-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "nb-pick-btn" + (nb.id === activeNotebookId ? " active" : ""), onClick: () => {
       if (nb.id !== activeNotebookId) {
         playPageSound();
         setActiveNotebookId(nb.id);
@@ -19791,7 +20437,7 @@ ${stamp}
         )),
         /* @__PURE__ */ import_react.default.createElement("div", { className: "notes-page-actions" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "add-plus-btn", onClick: addNotePage }, "+ Neue Seite"), notesPages.length > 1 && /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => removeNotePage(notesPageIndex) }, "Diese Seite l\xF6schen"))
       ));
-    })(), activeTab === "einwaende" && renderEinwaende(), activeTab === "todos" && renderTodosE(), activeTab === "reflexion" && renderAreaBack("reflexion"), activeTab === "notizen" && subView.notizen && !(tourStep >= 0 && tourStep < TOUR_STEPS.length) && renderAreaBack("notizen"), activeTab === "business" && (() => {
+    })(), activeTab === "einwaende" && renderEinwaende(), activeTab === "todos" && renderTodosE(), activeTab === "aufmass" && renderAufmass("aufmass"), activeTab === "reflexion" && renderAreaBack("reflexion"), activeTab === "business" && (() => {
       const employment = pvData && pvData.employment || "selbstaendig";
       function estimateEinkommensteuer(zvE) {
         if (zvE <= 12348) return 0;
@@ -20458,7 +21104,7 @@ ${stamp}
       const fn = seriesChoice.onAll;
       setSeriesChoice(null);
       fn();
-    } }, "Alle Termine der Serie"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setSeriesChoice(null) }, "Abbrechen")), lockInfo && renderLockInfoBox(), renderSuccessModals(), renderLauncher(), renderSubLauncher(), renderLeadWiz(), renderPop(), missedForced && (() => {
+    } }, "Alle Termine der Serie"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setSeriesChoice(null) }, "Abbrechen")), lockInfo && renderLockInfoBox(), renderSuccessModals(), renderLauncher(), renderHomeFab(), renderSubLauncher(), renderLeadWiz(), renderPop(), missedForced && (() => {
       const words = excuseDraft.trim().split(/\s+/).filter(Boolean).length;
       const ok = words >= 10;
       const prev = excuseLog.length ? excuseLog[excuseLog.length - 1] : null;
