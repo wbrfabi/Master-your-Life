@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 131 \u2014 16.12.2026";
+  var APP_BUILD = "Aufbau 134 \u2014 16.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -15689,6 +15689,20 @@ ${stamp}
             setAmPhotos((cur) => cur.length && cur[0].cust !== cid ? cur : list);
             updateCustomer(cid, { filled: amFilled(list) });
             okFx(n === 1 ? "Foto gespeichert" : n + " Fotos gespeichert");
+            if (cam) {
+              try {
+                const cu = custRef.current.find((c) => c.id === cid) || { name: "" };
+                const url = URL.createObjectURL(files[0]);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = amFileName(cu, { slot }, "");
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+              } catch (e) {
+              }
+            }
             driveAuto();
           } else setStorageWarning(true);
         }))();
@@ -15731,7 +15745,8 @@ ${stamp}
     };
     const amFileName = (cu, p, i) => {
       const clean = (t) => String(t || "").replace(/[^\wäöüÄÖÜß.-]+/g, "_").replace(/^_+|_+$/g, "");
-      return (clean(cu.name) || "Kunde") + "_" + clean(p.slot) + "_" + i + ".jpg";
+      const ad = clean(cu.address);
+      return (clean(cu.name) || "Kunde") + "_" + clean(p.slot) + (ad ? "_" + ad : "") + (i !== "" && i != null ? "_" + i : "") + ".jpg";
     };
     const amSave = (cu, list) => {
       if (!list.length) return;
@@ -15925,9 +15940,9 @@ ${stamp}
                 { className: "am-slot-row" },
                 H("button", { className: "am-add", onClick: () => amPick(slot, true) }, H("span", null, "📷"), H("span", null, "Kamera")),
                 H("button", { className: "am-add", onClick: () => amPick(slot, false) }, H("span", null, "🖼️"), H("span", null, "Galerie")),
-                ph.map((p) => AM_CM_SLOTS[slot] ? H("div", { key: p.id + "|" + (p.cm || ""), className: "am-cm-wrap" }, H("img", { className: "am-thumb", src: p.data, alt: slot, onClick: () => setAmViewer(p.id) }), H("div", { className: "am-cm-row" }, H("input", { className: "goal-reward-input am-cm-in", inputMode: "decimal", placeholder: "Ma\u00DF", defaultValue: p.cm || "", "aria-label": slot + " in cm", onBlur: (ev) => amApplyCm(p, ev.target.value), onKeyDown: (ev) => {
+                ph.map((p) => AM_CM_SLOTS[slot] ? H("div", { key: p.id + "|" + (p.cm || "") + "|" + (p.unit || ""), className: "am-cm-wrap" }, H("img", { className: "am-thumb", src: p.data, alt: slot, onClick: () => setAmViewer(p.id) }), H("div", { className: "am-cm-row" }, H("input", { className: "goal-reward-input am-cm-in", inputMode: "decimal", placeholder: "Ma\u00DF", defaultValue: p.cm || "", "aria-label": slot + " in cm", onBlur: (ev) => amApplyCm(p, ev.target.value), onKeyDown: (ev) => {
                   if (ev.key === "Enter") ev.target.blur();
-                } }), H("span", { className: "am-cm-unit" }, "cm"))) : H("img", { key: p.id, className: "am-thumb", src: p.data, alt: slot, onClick: () => setAmViewer(p.id) }))
+                } }), H("select", { className: "goal-reward-input am-cm-sel", defaultValue: p.unit || "cm", "aria-label": "Einheit", onChange: (ev) => amApplyCm(p, ev.target.closest(".am-cm-row").querySelector("input").value, ev.target.value) }, H("option", { value: "cm" }, "cm"), H("option", { value: "m" }, "m")))) : H("img", { key: p.id, className: "am-thumb", src: p.data, alt: slot, onClick: () => setAmViewer(p.id) }))
               )
             );
             const subHead = slot === "4. Kabelweg" ? "Bilder für die AC Planung" : slot === "Zusatz Foto 1" ? "Zusatz Fotos" : "";
@@ -16964,21 +16979,25 @@ ${stamp}
       driveAuto();
     });
     const AM_CM_SLOTS = { "Traufenh\u00F6he": "v", "Ziegeldeckma\u00DF H\u00F6he": "v", "Ziegeldeckma\u00DF Breite": "h" };
-    const amApplyCm = (p, raw) => __async(null, null, function* () {
-      const val = String(raw || "").replace(/\s*cm\s*$/i, "").trim();
+    const amApplyCm = (p, raw, unitArg) => __async(null, null, function* () {
       const rec = yield amGetPhoto(p.id);
-      if (!rec || (rec.cm || "") === val) return;
+      if (!rec) return;
+      const um = String(raw || "").match(/\s*(cm|m)\s*$/i);
+      const unit = unitArg || (um ? um[1].toLowerCase() : rec.unit || "cm");
+      const val = String(raw || "").replace(/\s*(cm|m)\s*$/i, "").trim();
+      if ((rec.cm || "") === val && (rec.unit || "cm") === unit) return;
       const base = rec.orig || rec.data;
       let objs = (rec.ann || []).slice();
       const old = objs.find((o) => o.auto);
       objs = objs.filter((o) => !o.auto);
       if (val) {
         const horiz = AM_CM_SLOTS[rec.slot] === "h";
-        objs.push(old ? Object.assign({}, old, { txt: val + " cm" }) : horiz ? { id: newId("a"), auto: true, t: "a", x: 0.15, y: 0.85, dx: 0.7, dy: 0, c: "#E5392B", txt: val + " cm" } : { id: newId("a"), auto: true, t: "a", x: 0.12, y: 0.15, dx: 0, dy: 0.7, c: "#E5392B", txt: val + " cm" });
+        objs.push(old ? Object.assign({}, old, { txt: val + " " + unit }) : horiz ? { id: newId("a"), auto: true, t: "a", x: 0.15, y: 0.85, dx: 0.7, dy: 0, c: "#E5392B", txt: val + " " + unit } : { id: newId("a"), auto: true, t: "a", x: 0.12, y: 0.15, dx: 0, dy: 0.7, c: "#E5392B", txt: val + " " + unit });
       }
       const next = Object.assign({}, rec);
       if (val) next.cm = val;
       else delete next.cm;
+      next.unit = unit;
       if (objs.length) {
         const img = yield new Promise((res, rej) => {
           const im = new Image();
@@ -19909,6 +19928,9 @@ window.__mymPlan || (window.__mymPlan = (function () {
     label.am-confirm { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 14px; border: 1px solid var(--hairline); background: var(--panel-2); font-size: 15px; line-height: 1.35; }
     label.am-confirm.req { border-color: rgba(229, 57, 43, 0.5); background: rgba(229, 57, 43, 0.06); }
     label.am-confirm input { width: 22px; height: 22px; flex: none; margin-top: 1px; }
+    .goal-reward-input.am-cm-sel { width: 54px; min-width: 54px; padding: 6px 2px; font-size: 14px; text-align: center; border-radius: 10px; flex: none; }
+    .am-cm-row { width: 120px !important; }
+    .am-cm-wrap { align-items: flex-start; }
     button.area-hero { width: 100%; text-align: left; color: var(--paper); font: inherit; cursor: pointer; }
     .area-hero-home { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--fog); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--hairline); white-space: nowrap; }
     .train-head .train-sum { flex: 1; text-align: left; }
