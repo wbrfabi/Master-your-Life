@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 129 \u2014 16.12.2026";
+  var APP_BUILD = "Aufbau 131 \u2014 16.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -15497,7 +15497,11 @@ ${stamp}
     (0, import_react.useEffect)(() => {
       if (!amCust) setAmEdit(null);
     }, [amCust]);
-    const AM_SLOTS = ["Dach Foto ohne Belegung 1", "Dach Foto ohne Belegung 2", "Zählerschrank", "Foto von Zähler", "Erdung", "Hausanschlusskasten", "Speicher & Wechselrichter Raumstruktur", "Hausansicht", "Dachbelegung 1", "Dachbelegung 2", "Dachbelegung 3", "Dachbelegung 4", "Dachbelegung 5", "Dachbelegung 6", "Gerüst-Standort", "Ziegeldeckmaß Höhe", "Ziegeldeckmaß Breite", "Traufenhöhe", "Kabelweg 1", "Kabelweg 2", "Kabelweg 3", "Bilder für AC-Planung", "Kabelweg 4", "Kabelweg 5", "Kabelweg 6", "Kabelweg 7", "Kabelweg 8", "Kabelweg 9", "Kabelweg 10", "Zählerschrank Raumstruktur"];
+    const AM_SLOTS = ["Dach Foto ohne Belegung", "Zählerschrank", "Zähler", "Erdung", "Hausanschlusskasten", "Speicher & Wechselrichter Raum Struktur", "Hausansicht", "Dachbelegung 1", "Dachbelegung 2", "Dachbelegung 3", "Dachbelegung 4", "Eventueller Gerüst Standort", "Ziegeldeckmaß Höhe", "Ziegeldeckmaß Breite", "Traufenhöhe", "1. Kabelweg", "2. Kabelweg", "3. Kabelweg", "4. Kabelweg", "5. Kabelweg", "6. Kabelweg", "7. Kabelweg", "8. Kabelweg", "9. Kabelweg", "10. Kabelweg", "Zählerschrank Raum Struktur", "Zusatz Foto 1", "Zusatz Foto 2", "Zusatz Foto 3", "Zusatz Foto 4", "Zusatz Foto 5"];
+    const AM_REQ = ["Hausansicht", "Dachbelegung 1", "Dach Foto ohne Belegung", "Eventueller Gerüst Standort", "Ziegeldeckmaß Höhe", "Ziegeldeckmaß Breite", "Traufenhöhe", "1. Kabelweg", "2. Kabelweg", "3. Kabelweg", "4. Kabelweg", "Zählerschrank", "Zähler", "Zählerschrank Raum Struktur", "Speicher & Wechselrichter Raum Struktur", "Erdung", "Hausanschlusskasten"];
+    const AM_RENAME = { "Dach Foto ohne Belegung 1": "Dach Foto ohne Belegung", "Gerüst-Standort": "Eventueller Gerüst Standort", "Foto von Zähler": "Zähler", "Zählerschrank Raumstruktur": "Zählerschrank Raum Struktur", "Speicher & Wechselrichter Raumstruktur": "Speicher & Wechselrichter Raum Struktur" };
+    for (let kn = 1; kn <= 10; kn++) AM_RENAME["Kabelweg " + kn] = kn + ". Kabelweg";
+    const AM_OLD_EXTRA = ["Dach Foto ohne Belegung 2", "Dachbelegung 5", "Dachbelegung 6", "Bilder für AC-Planung"];
     const amDbP = () => window.__mymPhotoDb || (window.__mymPhotoDb = new Promise((res, rej) => {
       try {
         const rq = indexedDB.open("mym-photos", 1);
@@ -15516,7 +15520,33 @@ ${stamp}
     }));
     const amLoadPhotos = (cid) => amDbP().then((db) => new Promise((res, rej) => {
       const rq = db.transaction("photos", "readonly").objectStore("photos").index("cust").getAll(cid);
-      rq.onsuccess = () => res((rq.result || []).sort((a, b) => a.ts - b.ts));
+      rq.onsuccess = () => {
+        const out = (rq.result || []).sort((a, b) => a.ts - b.ts);
+        const changed = [];
+        const used = new Set(out.filter((r) => r.kind !== "file" && /^Zusatz Foto /.test(r.slot)).map((r) => r.slot));
+        out.forEach((r) => {
+          if (r.kind === "file") return;
+          if (AM_RENAME[r.slot]) {
+            r.slot = AM_RENAME[r.slot];
+            changed.push(r);
+          } else if (AM_OLD_EXTRA.indexOf(r.slot) >= 0) {
+            let tgt = "";
+            for (let z = 1; z <= 5 && !tgt; z++) if (!used.has("Zusatz Foto " + z)) tgt = "Zusatz Foto " + z;
+            r.slot = tgt || "Zusatz Foto 5";
+            used.add(r.slot);
+            changed.push(r);
+          }
+        });
+        if (!changed.length) {
+          res(out);
+          return;
+        }
+        const tx2 = db.transaction("photos", "readwrite");
+        changed.forEach((r) => tx2.objectStore("photos").put(r));
+        tx2.oncomplete = () => res(out);
+        tx2.onerror = () => res(out);
+        tx2.onabort = () => res(out);
+      };
       rq.onerror = () => rej(rq.error);
     }));
     const amPutPhoto = (rec) => amDbP().then((db) => new Promise((res, rej) => {
@@ -15885,10 +15915,11 @@ ${stamp}
           photos.length ? H("div", { className: "am-bulk" }, H("button", { className: "am-copy", onClick: () => amShare(cust, photos) }, "📤 Alle teilen"), H("button", { className: "am-copy", onClick: () => amSave(cust, photos) }, "⬇ Alle speichern")) : null,
           AM_SLOTS.map((slot) => {
             const ph = photos.filter((p) => p.slot === slot);
-            return H(
+            const isReq = AM_REQ.indexOf(slot) >= 0;
+            const slotEl = H(
               "div",
-              { key: slot, className: "am-slot" },
-              H("div", { className: "am-slot-head" }, H("span", { className: "am-dot" + (ph.length ? " on" : "") }), H("span", { className: "am-slot-title" }, slot), H("span", { className: "am-slot-count" }, ph.length)),
+              { key: slot, className: "am-slot" + (isReq && !ph.length ? " req" : "") },
+              H("div", { className: "am-slot-head" }, H("span", { className: "am-dot" + (ph.length ? " on" : "") }), H("span", { className: "am-slot-title" }, slot, isReq ? H("span", { className: "am-req" }, " *") : null), H("span", { className: "am-slot-count" }, ph.length)),
               H(
                 "div",
                 { className: "am-slot-row" },
@@ -15899,6 +15930,8 @@ ${stamp}
                 } }), H("span", { className: "am-cm-unit" }, "cm"))) : H("img", { key: p.id, className: "am-thumb", src: p.data, alt: slot, onClick: () => setAmViewer(p.id) }))
               )
             );
+            const subHead = slot === "4. Kabelweg" ? "Bilder für die AC Planung" : slot === "Zusatz Foto 1" ? "Zusatz Fotos" : "";
+            return subHead ? H(import_react.default.Fragment, { key: slot }, H("div", { className: "am-sub-head" }, subHead), slotEl) : slotEl;
           })
         ),
         H(
@@ -15922,6 +15955,7 @@ ${stamp}
             { className: "am-viewer-bar", onClick: (ev) => ev.stopPropagation() },
             H("button", { className: "am-viewer-btn", onClick: () => setAmViewer("") }, "Schließen"),
             viewer.kind === "file" ? H("button", { className: "am-viewer-btn", onClick: () => amOpenFile(viewer) }, "Öffnen") : null,
+            viewer.kind === "file" ? H("button", { className: "am-viewer-btn", onClick: () => amShareFile(viewer) }, "\uD83D\uDCE4 Teilen") : null,
             viewer.kind !== "file" ? H("button", { className: "am-viewer-btn", onClick: () => {
               setAmEdit({ id: viewer.id, base: viewer.orig || viewer.data, objs: viewer.ann || [] });
               setAmViewer("");
@@ -17124,6 +17158,20 @@ window.__mymPlan || (window.__mymPlan = (function () {
       var y = nextCell();
       if (it.heading) {
         text(cur, it.heading, 56.6929, y, 18, "0.", -1.0205);
+        if (it.text) {
+          var lines = [];
+          String(it.text).split(/\r?\n/).forEach(function (para) {
+            var cu = "";
+            para.split(/\s+/).forEach(function (wd) {
+              if (!wd) return;
+              var tryl = cu ? cu + " " + wd : wd;
+              if (tw(enc(tryl), 13, 0) > 482 && cu) { lines.push(cu); cu = wd; } else cu = tryl;
+            });
+            lines.push(cu);
+          });
+          if (lines.length > 12) { lines = lines.slice(0, 12); lines[11] = lines[11] + " \u2026"; }
+          lines.forEach(function (l, li) { text(cur, l, 56.6929, y - 34.0157 - li * 14.95, 13, "0.", 0); });
+        }
         return;
       }
       text(cur, it.title, 56.6929, y, 10, "0.235", 0.4252);
@@ -17181,13 +17229,32 @@ window.__mymPlan || (window.__mymPlan = (function () {
   }
   return { build: build, enc: enc, tw: tw };
 })());
+    const amShareFile = (rec) => {
+      try {
+        const parts = rec.data.split(",");
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const f = new File([arr], rec.name || "Datei", { type: rec.mime || "application/pdf" });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: rec.name || "Datei" }).catch(() => {
+        });
+        else amOpenFile(rec);
+      } catch (e) {
+        showNotice("Teilen geht hier nicht");
+      }
+    };
+    (0, import_react.useEffect)(() => {
+      if (!driveUi.busy && amCust) amLoadPhotos(amCust).then((list) => setAmPhotos((cur) => cur.length && cur[0].cust !== amCust ? cur : list)).catch(() => {
+      });
+    }, [driveUi.busy]);
     const AM_PLAN_SLOT = "Planung";
     const AM_OFFER_SLOT = "Angebot unterschrieben";
-    const PLAN_MAP = [["Hausansicht", "HAUSANSICHT"], ["Dachbelegung 1", "DACHBELEGUNG 1"], ["Dachbelegung 2", "DACHBELEGUNG 2"], ["Dachbelegung 3", "DACHBELEGUNG 3"], ["Dachbelegung 4", "DACHBELEGUNG 4"], ["Dachbelegung 5", "DACHBELEGUNG 5"], ["Dachbelegung 6", "DACHBELEGUNG 6"], ["Dach Foto ohne Belegung 1", "DACH FOTO OHNE BELEGUNG"], ["Dach Foto ohne Belegung 2", "DACH FOTO OHNE BELEGUNG 2"], ["Gerüst-Standort", "EVENTUELLER GERÜST STANDORT"], ["Ziegeldeckmaß Höhe", "ZIEGELDECKMASS HÖHE"], ["Ziegeldeckmaß Breite", "ZIEGELDECKMASS BREITE"], ["Traufenhöhe", "TRAUFENHÖHE"], ["Kabelweg 1", "1. KABELWEG"], ["Kabelweg 2", "2. KABELWEG"], ["Kabelweg 3", "3. KABELWEG"], ["@AC", ""], ["Bilder für AC-Planung", "BILDER FÜR AC-PLANUNG"], ["Kabelweg 4", "4. KABELWEG"], ["Kabelweg 5", "5. KABELWEG"], ["Kabelweg 6", "6. KABELWEG"], ["Kabelweg 7", "7. KABELWEG"], ["Kabelweg 8", "8. KABELWEG"], ["Kabelweg 9", "9. KABELWEG"], ["Kabelweg 10", "10. KABELWEG"], ["Zählerschrank", "ZÄHLERSCHRANK"], ["Foto von Zähler", "ZÄHLER"], ["Zählerschrank Raumstruktur", "ZÄHLERSCHRANK RAUM STRUKTUR"], ["Speicher & Wechselrichter Raumstruktur", "SPEICHER & WECHSELRICHTER RAUM STRUKTUR"], ["Erdung", "ERDUNG"], ["Hausanschlusskasten", "HAUSANSCHLUSSKASTEN"]];
+    const PLAN_MAP = [["Hausansicht", "HAUSANSICHT"], ["Dachbelegung 1", "DACHBELEGUNG 1"], ["Dachbelegung 2", "DACHBELEGUNG 2"], ["Dachbelegung 3", "DACHBELEGUNG 3"], ["Dachbelegung 4", "DACHBELEGUNG 4"], ["Dach Foto ohne Belegung", "DACH FOTO OHNE BELEGUNG"], ["Eventueller Gerüst Standort", "EVENTUELLER GERÜST STANDORT"], ["Ziegeldeckmaß Höhe", "ZIEGELDECKMASS HÖHE"], ["Ziegeldeckmaß Breite", "ZIEGELDECKMASS BREITE"], ["Traufenhöhe", "TRAUFENHÖHE"], ["1. Kabelweg", "1. KABELWEG"], ["2. Kabelweg", "2. KABELWEG"], ["3. Kabelweg", "3. KABELWEG"], ["@AC", ""], ["4. Kabelweg", "4. KABELWEG"], ["5. Kabelweg", "5. KABELWEG"], ["6. Kabelweg", "6. KABELWEG"], ["7. Kabelweg", "7. KABELWEG"], ["8. Kabelweg", "8. KABELWEG"], ["9. Kabelweg", "9. KABELWEG"], ["10. Kabelweg", "10. KABELWEG"], ["Zählerschrank", "ZÄHLERSCHRANK"], ["Zähler", "ZÄHLER"], ["Zählerschrank Raum Struktur", "ZÄHLERSCHRANK RAUM STRUKTUR"], ["Speicher & Wechselrichter Raum Struktur", "SPEICHER & WECHSELRICHTER RAUM STRUKTUR"], ["Erdung", "ERDUNG"], ["Hausanschlusskasten", "HAUSANSCHLUSSKASTEN"], ["@ZUSATZ", ""], ["Zusatz Foto 1", "ZUSATZ FOTO 1"], ["Zusatz Foto 2", "ZUSATZ FOTO 2"], ["Zusatz Foto 3", "ZUSATZ FOTO 3"], ["Zusatz Foto 4", "ZUSATZ FOTO 4"], ["Zusatz Foto 5", "ZUSATZ FOTO 5"]];
     const [planCfg, setPlanCfg] = (0, import_react.useState)({ berater: "Fabian Weber", email: "f.weber@bessereerde.solar" });
     const [planBusy, setPlanBusy] = (0, import_react.useState)(false);
     const [planMsg, setPlanMsg] = (0, import_react.useState)("");
     const [sigHas, setSigHas] = (0, import_react.useState)(false);
+    const [planOk, setPlanOk] = (0, import_react.useState)(false);
     const sigRef = (0, import_react.useRef)(null);
     const sigLastRef = (0, import_react.useRef)(null);
     (0, import_react.useEffect)(() => {
@@ -17202,6 +17269,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     }, [ready]);
     (0, import_react.useEffect)(() => {
       setSigHas(false);
+      setPlanOk(false);
       setPlanMsg("");
     }, [amCust]);
     const savePlanCfg = (patch) => {
@@ -17251,11 +17319,11 @@ window.__mymPlan || (window.__mymPlan = (function () {
       const ctx = sigRef.current.getContext("2d"), p = sigPos(ev);
       ctx.strokeStyle = "#000";
       ctx.fillStyle = "#000";
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 8;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
-      ctx.arc(p[0], p[1], 3, 0, 7);
+      ctx.arc(p[0], p[1], 4, 0, 7);
       ctx.fill();
       sigLastRef.current = p;
     };
@@ -17264,7 +17332,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
       ev.preventDefault();
       const ctx = sigRef.current.getContext("2d"), p = sigPos(ev), l = sigLastRef.current;
       ctx.strokeStyle = "#000";
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 8;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
@@ -17293,21 +17361,32 @@ window.__mymPlan || (window.__mymPlan = (function () {
         setPlanMsg("Bitte zuerst unterschreiben.");
         return;
       }
+      if (!planOk) {
+        setPlanMsg("Bitte die Bestätigung ankreuzen.");
+        return;
+      }
       setPlanBusy(true);
       setPlanMsg("");
       try {
         const list = yield amLoadPhotos(cust.id);
         const photos = list.filter((p) => p.kind !== "file");
         const acIdx = PLAN_MAP.findIndex((m) => m[0] === "@AC");
-        const hasAc = PLAN_MAP.slice(acIdx + 1).some((m) => photos.some((p) => p.slot === m[0]));
+        const zIdx = PLAN_MAP.findIndex((m) => m[0] === "@ZUSATZ");
+        const hasAc = PLAN_MAP.slice(acIdx + 1, zIdx).some((m) => photos.some((p) => p.slot === m[0]));
+        const hasZus = PLAN_MAP.slice(zIdx + 1).some((m) => photos.some((p) => p.slot === m[0]));
         const items = [];
         for (const m of PLAN_MAP) {
           if (m[0] === "@AC") {
             if (hasAc) items.push({ heading: "Bilder für die AC Planung" });
             continue;
           }
+          if (m[0] === "@ZUSATZ") {
+            if (hasZus) items.push({ heading: "Zusatz Fotos" });
+            continue;
+          }
           for (const p of photos.filter((x) => x.slot === m[0])) items.push({ title: m[1], jpg: yield amJpgBytes(p.data) });
         }
+        if ((cust.hinweise || "").trim()) items.push({ heading: "Besondere Hinweise", text: cust.hinweise.trim() });
         const sc = document.createElement("canvas");
         sc.width = sigRef.current.width;
         sc.height = sigRef.current.height;
@@ -17342,6 +17421,8 @@ window.__mymPlan || (window.__mymPlan = (function () {
       const H = import_react.default.createElement;
       const planFiles = allRecs.filter((f) => f.kind === "file" && f.slot === AM_PLAN_SLOT);
       const offerFiles = allRecs.filter((f) => f.kind === "file" && f.slot === AM_OFFER_SLOT);
+      const reqMark = H("span", { className: "am-req" }, " *");
+      const missing = AM_REQ.filter((sl) => !allRecs.some((r) => r.kind !== "file" && r.slot === sl));
       const fld = (label, value, onCh, props) => H("div", { className: "am-field-wrap" }, H("div", { className: "am-field-label" }, label), H("div", { className: "am-field" }, H("input", Object.assign({ className: "goal-reward-input", style: { flex: 1, minWidth: 0, boxSizing: "border-box" }, value, onChange: (ev) => onCh(ev.target.value) }, props || {}))));
       const row = (f) => H("button", { key: f.id, className: "am-file-row", onClick: () => setAmViewer(f.id) }, H("span", null, "📄"), H("span", { className: "am-file-name" }, f.name || "Datei"), H("span", { className: "am-cust-chev", "aria-hidden": true }, "›"));
       return H(
@@ -17349,13 +17430,18 @@ window.__mymPlan || (window.__mymPlan = (function () {
         { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
         H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📑 Planung"),
         fld("Datum der Aufnahme", cust.aufnahme != null ? cust.aufnahme : amDateDE(new Date()), (v) => updateCustomer(cust.id, { aufnahme: v })),
-        fld("Berater", planCfg.berater, (v) => savePlanCfg({ berater: v })),
-        fld("E-Mail Berater", planCfg.email, (v) => savePlanCfg({ email: v }), { type: "email", autoCapitalize: "off" }),
+        H("div", { className: "am-field-wrap" }, H("div", { className: "am-field-label" }, "Besondere Hinweise"), H("textarea", { className: "goal-reward-input", rows: 3, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: cust.hinweise || "", placeholder: "Besondere Hinweise zum Projekt\u2026", onChange: (ev) => updateCustomer(cust.id, { hinweise: ev.target.value }) })),
+        fld(H("span", null, "Berater Name", reqMark), planCfg.berater, (v) => savePlanCfg({ berater: v })),
+        fld(H("span", null, "Berater Email", reqMark), planCfg.email, (v) => savePlanCfg({ email: v }), { type: "email", autoCapitalize: "off" }),
+        H("label", { className: "am-confirm" + (planOk ? "" : " req") }, H("input", { type: "checkbox", checked: planOk, onChange: (ev) => setPlanOk(ev.target.checked) }), H("span", null, "Ich bestätige, dass alle Bilder und Angaben korrekt sind.", reqMark)),
         H("div", { className: "am-field-label" }, "Unterschrift Projektleiter"),
         H("canvas", { ref: sigRef, className: "am-sig", width: 1e3, height: 400, onPointerDown: sigDown, onPointerMove: sigMove, onPointerUp: sigUp, onPointerCancel: sigUp }),
         H("div", { style: { display: "flex", gap: 10 } }, H("button", { className: "am-add wide", disabled: !sigHas, onClick: sigClear }, "Unterschrift löschen"), H("button", { className: "am-add wide", disabled: planBusy, onClick: amMakePlan }, planBusy ? "Wird erstellt …" : "Planung erstellen")),
         planMsg ? H("div", { className: "am-plan-msg" }, planMsg) : null,
+        missing.length ? H("div", { className: "am-plan-msg" }, "Pflichtfotos fehlen noch: " + missing.join(", ")) : null,
         planFiles.length ? H("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, planFiles.map(row)) : null,
+        planFiles.length ? H("div", { style: { display: "flex", gap: 10 } }, H("button", { className: "am-add wide", disabled: !!planFiles[0].drv || driveUi.busy || !gcalCfg.clientId, onClick: driveGo }, planFiles[0].drv ? "\u2713 In Drive gespeichert" : driveUi.busy ? "Wird gesichert \u2026" : "\u2601\uFE0F In Drive speichern"), H("button", { className: "am-add wide", onClick: () => amShareFile(planFiles[0]) }, "\uD83D\uDCE4 Teilen")) : null,
+        planFiles.length && !gcalCfg.clientId ? H("div", { className: "am-field-label" }, "F\u00FCr Drive zuerst unter Einstellungen \u2192 Google Kalender die Client-ID eintragen.") : null,
         H("div", { className: "am-field-label", style: { marginTop: 6 } }, "Unterschriebenes Angebot"),
         offerFiles.length ? H("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, offerFiles.map(row)) : null,
         H("button", { className: "am-add wide", onClick: () => amPickFile(AM_OFFER_SLOT, "application/pdf,.pdf") }, "+ Unterschriebenes Angebot (PDF) hinzufügen")
@@ -19817,6 +19903,12 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .am-plan-msg { color: #E5392B; font-size: 14px; }
     a.am-link-btn { text-decoration: none; text-align: center; justify-content: center; font-size: 14px; }
     a.launcher-leads { align-self: center; margin: auto auto 6px; padding: 4px 12px; font-size: 11px; line-height: 1.2; color: var(--fog); text-decoration: none; border: 1px solid var(--hairline); border-radius: 999px; opacity: 0.75; }
+    .am-slot.req { border: 1.5px dashed rgba(229, 57, 43, 0.5); background: rgba(229, 57, 43, 0.06); }
+    .am-req { color: #E5392B; font-weight: 700; }
+    .am-sub-head { font-weight: 700; font-size: 17px; margin: 12px 2px 0; padding-bottom: 6px; border-bottom: 2px solid #F5C518; }
+    label.am-confirm { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 14px; border: 1px solid var(--hairline); background: var(--panel-2); font-size: 15px; line-height: 1.35; }
+    label.am-confirm.req { border-color: rgba(229, 57, 43, 0.5); background: rgba(229, 57, 43, 0.06); }
+    label.am-confirm input { width: 22px; height: 22px; flex: none; margin-top: 1px; }
     button.area-hero { width: 100%; text-align: left; color: var(--paper); font: inherit; cursor: pointer; }
     .area-hero-home { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--fog); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--hairline); white-space: nowrap; }
     .train-head .train-sum { flex: 1; text-align: left; }
