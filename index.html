@@ -13323,6 +13323,7 @@ try {
     const [todoOpenId, setTodoOpenId] = (0, import_react.useState)("");
     const [amLinkAdd, setAmLinkAdd] = (0, import_react.useState)(false);
     const [amLinkDraft, setAmLinkDraft] = (0, import_react.useState)({ url: "", title: "" });
+    const [editNotebookCover, setEditNotebookCover] = (0, import_react.useState)("");
     (0, import_react.useEffect)(() => {
       if (!ready) return;
       (() => __async(null, null, function* () {
@@ -13830,7 +13831,7 @@ try {
     }
     function removeNotebook(id) {
       if (notebooks.length <= 1) return;
-      askConfirm("Dieses Notizbuch mit allen Seiten wirklich l\xF6schen?", () => {
+      askConfirm("Das Buch \u201E" + ((notebooks.find((n) => n.id === id) || {}).name || "") + "\u201C mit allen Seiten wirklich l\xF6schen?", () => {
         const rest = notebooks.filter((n) => n.id !== id);
         saveNotebooks(rest);
         setActiveNotebookId(rest[0].id);
@@ -13842,10 +13843,11 @@ try {
       setEditingNotebookId(nb.id);
       setEditNotebookName(nb.name);
       setEditNotebookIcon(nb.icon || "");
+      setEditNotebookCover(nb.cover || "");
     }
     function saveEditNotebook() {
       if (!editNotebookName.trim()) return;
-      saveNotebooks(notebooks.map((n) => n.id === editingNotebookId ? __spreadProps(__spreadValues({}, n), { name: editNotebookName.trim(), icon: editNotebookIcon }) : n));
+      saveNotebooks(notebooks.map((n) => n.id === editingNotebookId ? __spreadProps(__spreadValues({}, n), { name: editNotebookName.trim(), icon: editNotebookIcon, cover: editNotebookCover.trim() }) : n));
       setEditingNotebookId(null);
     }
     (0, import_react.useEffect)(() => {
@@ -15193,7 +15195,7 @@ ${stamp}
       if (area === "einwaende" && subView.einwaende === "tablemenu") return [{ k: "closing", icon: "🤝", label: "Abschlussgespräch", sub: closingList.length + " erfasst", badge: unlearnedCh("closing"), red: true, warn: missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" }];
       if (area === "einwaende") return OBJ_CH.map((c) => ({ k: c.k, icon: c.icon, label: c.label, sub: c.k === "table" ? "Abschlussgespräch" : objections.filter((o) => o.channel === c.k).length + " erfasst", badge: c.k === "table" ? unlearnedCh("table") + unlearnedCh("closing") : unlearnedCh(c.k), red: true, warn: c.k === "table" && missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" }));
       if (area === "todos") return [...QUADS.map((q) => ({ k: q.k, icon: q.icon, label: q.label, sub: q.sub, badge: quadCount(q.k), color: q.color })), ...quadCount("inbox") > 0 ? [{ k: "inbox", icon: "📥", label: "Nicht eingeordnet", sub: "Noch sortieren", badge: quadCount("inbox"), color: "#BFAE8C" }] : []];
-      if (area === "notizen") return [...notebooks.map((nb) => ({ k: nb.id, icon: nb.icon || "📓", label: nb.name, sub: nb.id === activeNotebookId ? "Zuletzt geöffnet" : "Öffnen" })), { k: "__new", icon: "＋", label: "Neues Buch", sub: "Buch hinzufügen" }];
+      if (area === "notizen") return [...notebooks.map((nb) => ({ k: nb.id, icon: nb.icon || "📓", cover: nb.cover || "", label: nb.name, sub: nb.id === activeNotebookId ? "Zuletzt geöffnet" : "Öffnen" })), { k: "__new", icon: "＋", label: "Neues Buch", sub: "Buch hinzufügen" }];
       if (area === "fragen") return [{ k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + " unbeantwortet" : "Alles beantwortet", badge: openQCount, red: true }];
       if (area === "reflexion") return [{ k: "anfang", icon: "✍️", label: "Anfangsreflexion", sub: "Wo stehe ich?", warn: showAnfangsPromptBanner ? "Noch nicht ausgefüllt" : "" }, { k: "abschluss", icon: "🏁", label: "Endreflexion", sub: "Jahresrückblick", warn: showYearEndBanner ? "Jetzt fällig" : "" }];
       return [];
@@ -16523,6 +16525,37 @@ ${stamp}
         H("div", { style: { display: "flex", gap: 8 } }, H("button", { className: "train-btn primary", style: { marginLeft: 0, flex: 1, opacity: t ? 1 : 0.45 }, disabled: !t, onClick: () => amCopy(t) }, "Alles kopieren"), H("a", { className: "train-btn primary am-wa", style: { marginLeft: 0, flex: 1, opacity: t ? 1 : 0.45, pointerEvents: t ? "auto" : "none" }, href: t ? amWaLink(t, "") : void 0, target: "_blank", rel: "noopener" }, "WhatsApp Business"))
       );
     };
+    const NB_ICONS = ["\ud83d\udcd3", "\ud83d\udcd4", "\ud83d\udcd5", "\ud83d\udcd7", "\ud83d\udcd8", "\ud83d\udcd9", "\ud83d\udcd6", "\ud83d\udcda", "\u271d\ufe0f", "\ud83d\ude4f", "\u270d\ufe0f", "\ud83d\udca1", "\ud83c\udfaf", "\ud83d\udcbc", "\ud83c\udfcb\ufe0f", "\ud83e\udde0", "\u2764\ufe0f", "\ud83d\udc65", "\ud83d\udcb0", "\u2600\ufe0f", "\ud83c\udf31", "\u2708\ufe0f", "\ud83c\udfe0", "\u2b50", "\ud83c\udfb5", "\ud83c\udf7d\ufe0f", "\ud83d\udecc", "\ud83d\udcc5"];
+    const renderBookEdit = () => {
+      const H = import_react.default.createElement;
+      if (!editingNotebookId) return null;
+      return H(
+        "div",
+        { key: "nb-edit", className: "delete-confirm", style: { textAlign: "left" } },
+        H("div", { className: "appt-step-label" }, "Notizbuch bearbeiten"),
+        H("input", { className: "appt-name-big", value: editNotebookName, placeholder: "Name des Buchs", onChange: (e) => setEditNotebookName(e.target.value), onKeyDown: (e) => e.key === "Enter" && saveEditNotebook() }),
+        H("div", { className: "settings-note", style: { margin: "6px 0 4px" } }, "Symbol"),
+        H("div", { className: "nb-ic-grid" }, NB_ICONS.map((ic) => H("button", { key: ic, className: "nb-ic-btn" + (editNotebookIcon === ic ? " sel" : ""), onClick: () => setEditNotebookIcon(ic) }, ic))),
+        H("div", { className: "settings-note", style: { margin: "6px 0 4px" } }, "Eigenes Symbol (Emoji von der Tastatur)"),
+        H("input", { className: "nb-icon-input", value: editNotebookIcon, maxLength: 4, onChange: (e) => setEditNotebookIcon(e.target.value), placeholder: "\ud83d\udcd3", "aria-label": "Symbol" }),
+        H("div", { className: "settings-note", style: { margin: "10px 0 4px" } }, "Aufschrift auf dem Buch (kurz, z. B. Bibel)"),
+        H("input", { className: "appt-name-big", value: editNotebookCover, maxLength: 9, placeholder: "z. B. Bibel", onChange: (e) => setEditNotebookCover(e.target.value) }),
+        H("button", { className: "delete-confirm-btn", onClick: saveEditNotebook }, "Speichern"),
+        notebooks.length > 1 && H("button", { className: "delete-confirm-btn danger", onClick: () => removeNotebook(editingNotebookId) }, "Notizbuch löschen"),
+        H("button", { className: "delete-confirm-btn cancel", onClick: () => setEditingNotebookId(null) }, "Abbrechen")
+      );
+    };
+    const subTileWrap = (t, el) => {
+      if (activeTab !== "notizen" || t.k === "__new") return el;
+      const nb = notebooks.find((n) => n.id === t.k);
+      return import_react.default.createElement(
+        "div",
+        { key: t.k, className: "nb-tile-wrap" },
+        el,
+        import_react.default.createElement("button", { className: "nb-tile-edit", "aria-label": "Buch bearbeiten", onClick: () => nb && startEditNotebook(nb) }, "\u270e"),
+        notebooks.length > 1 ? import_react.default.createElement("button", { className: "nb-tile-del", "aria-label": "Buch l\u00f6schen", onClick: () => removeNotebook(t.k) }, "\u2715") : null
+      );
+    };
     const renderFragen = (area) => {
       const H = import_react.default.createElement;
       const sv = subView[area];
@@ -16705,6 +16738,7 @@ ${stamp}
       return H(
         "div",
         { key: "sublauncher", className: "launcher", style: { zIndex: 880 }, role: "dialog", "aria-label": head.eyebrow },
+        renderBookEdit(),
         H("button", { className: "home-fab", "aria-label": "Zur Startseite", onClick: () => {
           tapNav();
           setShowLauncher(true);
@@ -16714,14 +16748,14 @@ ${stamp}
           { className: "launcher-inner" },
           H("div", { className: "launcher-eyebrow" }, head.eyebrow),
           H("div", { className: "launcher-hello", style: { fontSize: 32 } }, head.title),
-          H("div", { className: "launcher-grid stack" }, tiles.map((t, i) => H(
+          H("div", { className: "launcher-grid stack" }, tiles.map((t, i) => subTileWrap(t, H(
             "button",
             { key: t.k, className: "launcher-tile", style: { animationDelay: 0.06 + i * 0.07 + "s" }, onClick: () => pickSub(activeTab, t.k) },
-            H("span", { className: "launcher-badge" }, t.icon),
+            t.cover ? H("span", { className: "launcher-badge has-cover" }, H("span", { className: "lb-ic" }, t.icon), H("span", { className: "lb-cover" }, t.cover)) : H("span", { className: "launcher-badge" }, t.icon),
             H("span", { className: "launcher-tile-text" }, H("div", { className: "launcher-title", style: { fontSize: 19 } }, t.label), H("div", { className: "launcher-sub" }, t.sub), t.warn ? H("div", { className: "launcher-sub", style: { color: "#FF6B5E", fontWeight: 700 } }, "🔴 " + t.warn) : null),
             t.badge > 0 ? H("span", { className: "launcher-count" + (t.red ? " red" : "") }, t.badge) : null,
             H("span", { className: "launcher-row-chev" }, "›")
-          )))
+          ))))
         )
       );
     };
@@ -18987,6 +19021,17 @@ ${stamp}
     .delete-confirm.succ-form textarea.goal-reward-input { min-height: 150px; line-height: 1.45; }
     .delete-confirm.succ-form .delete-confirm-btn { padding: 16px; font-size: 16px; border-radius: 14px; }
     .delete-confirm.succ-form .tiny-archive-link { font-size: 15px; padding: 10px 2px; }
+    .nb-tile-wrap { position: relative; }
+    .nb-tile-wrap .launcher-tile { width: 100%; padding-right: 108px; box-sizing: border-box; }
+    .nb-tile-edit { position: absolute; right: 62px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--hairline); background: transparent; font-size: 14px; line-height: 1; z-index: 2; cursor: pointer; color: inherit; opacity: 0.75; }
+    .launcher-badge.has-cover { flex-direction: column; gap: 0; padding: 2px; }
+    .launcher-badge .lb-ic { font-size: 20px; line-height: 1; }
+    .launcher-badge .lb-cover { font-size: 9.5px; font-weight: 800; line-height: 1.15; max-width: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Playfair Display', serif; }
+    .nb-ic-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .nb-ic-btn { height: 40px; font-size: 20px; border: 1px solid var(--hairline); border-radius: 12px; background: transparent; cursor: pointer; padding: 0; }
+    .nb-ic-btn.sel { border-color: #D6884E; background: rgba(214,136,78,0.18); }
+    .nb-tile-wrap .launcher-row-chev { display: none; }
+    .nb-tile-del { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--hairline); background: transparent; font-size: 13px; line-height: 1; z-index: 2; cursor: pointer; color: inherit; opacity: 0.75; }
     .launcher-count.mini { min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; border-radius: 9px; }
     .launcher-dot { width: 7px; height: 7px; border-radius: 50%; background: #E5392B; box-shadow: 0 0 8px rgba(229,57,43,0.8); }
     .launcher-grid.stack { grid-template-columns: 1fr; gap: 12px; }
@@ -20587,7 +20632,7 @@ ${stamp}
     } }, "+ Neues Buch"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setBookPickerOpen(false) }, "Abbrechen")), addingNotebook && /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-step-label" }, "Neues Notizbuch"), /* @__PURE__ */ import_react.default.createElement("input", { className: "appt-name-big", autoFocus: true, value: newNotebookName, onChange: (e) => setNewNotebookName(e.target.value), placeholder: "z.B. Tagebuch oder Trainings-Tracker", onKeyDown: (e) => e.key === "Enter" && addNotebook() }), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginBottom: 6 } }, "Tippe ein Emoji \u00fcber deine Tastatur ein, wenn du m\u00f6chtest \u2014 es geht auch ohne."), /* @__PURE__ */ import_react.default.createElement("input", { className: "nb-icon-input", value: newNotebookIcon, maxLength: 2, onChange: (e) => setNewNotebookIcon(e.target.value), placeholder: "\u{1F4D3}", "aria-label": "Symbol" }), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn", onClick: addNotebook }, "Anlegen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => {
       setAddingNotebook(false);
       setNewNotebookName("");
-    } }, "Abbrechen")), editingNotebookId && /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-step-label" }, "Notizbuch bearbeiten"), /* @__PURE__ */ import_react.default.createElement("input", { className: "appt-name-big", autoFocus: true, value: editNotebookName, onChange: (e) => setEditNotebookName(e.target.value), onKeyDown: (e) => e.key === "Enter" && saveEditNotebook() }), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginBottom: 6 } }, "Tippe ein Emoji \u00fcber deine Tastatur ein, wenn du m\u00f6chtest \u2014 es geht auch ohne."), /* @__PURE__ */ import_react.default.createElement("input", { className: "nb-icon-input", value: editNotebookIcon, maxLength: 2, onChange: (e) => setEditNotebookIcon(e.target.value), placeholder: "\u{1F4D3}", "aria-label": "Symbol" }), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn", onClick: saveEditNotebook }, "Speichern"), notebooks.length > 1 && /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn danger", onClick: () => removeNotebook(editingNotebookId) }, "Notizbuch l\xF6schen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setEditingNotebookId(null) }, "Abbrechen")), /* @__PURE__ */ import_react.default.createElement(
+    } }, "Abbrechen")), renderBookEdit(), /* @__PURE__ */ import_react.default.createElement(
         "input",
         {
           className: "notes-search",
