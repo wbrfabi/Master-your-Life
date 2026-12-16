@@ -16500,9 +16500,18 @@ ${stamp}
     const amFinText = (cu) => {
       const v = (cu.finance || "").trim();
       if (!v) return "";
+      const c = v.replace(/\s/g, "");
+      if (/^(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(c)) {
+        const n = parseFloat(c.replace(/\./g, "").replace(",", "."));
+        if (isFinite(n)) return n.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " €";
+      }
       return /^[\d.,\s]+$/.test(v) ? v + " €" : v;
     };
-    const amSummaryText = (cu) => [["Telefon", cu.phone], ["Name", cu.name], ["Finanzierungssumme", amFinText(cu)], ["E-Mail", cu.email], ["Adresse", cu.address], ["Wichtig", cu.important]].filter((r) => r[1] && String(r[1]).trim()).map((r) => r[0] + ": " + String(r[1]).trim().replace(/\s*\n\s*/g, " ")).join("\n");
+    const amSummaryText = (cu) => {
+      const rows = [["Telefon", cu.phone], ["Name", cu.name], ["Finanzierungssumme", amFinText(cu)], ["E-Mail", cu.email], ["Anschrift", cu.address]].filter((r) => r[1] && String(r[1]).trim()).map((r) => r[0] + ": " + String(r[1]).trim().replace(/\s*\n\s*/g, " "));
+      if (!rows.length) return "";
+      return "Finanzierungswunsch \u2013 Auftrag unterschrieben\n\n" + rows.join("\n");
+    };
     const renderCustSummary = (cu) => {
       const H = import_react.default.createElement;
       const t = amSummaryText(cu);
@@ -16510,7 +16519,7 @@ ${stamp}
         "div",
         { key: "am-sum", className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
         H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📋 Alles zusammen"),
-        H("div", { className: "am-sum" }, t || "Sobald du Telefon, Name, Finanzierungssumme usw. einträgst, steht hier alles in einem Text."),
+        H("div", { className: "am-sum" }, t || "Sobald du Telefon, Name, Finanzierungssumme usw. einträgst, steht hier alles in einem Text zum Verschicken."),
         H("div", { style: { display: "flex", gap: 8 } }, H("button", { className: "train-btn primary", style: { marginLeft: 0, flex: 1, opacity: t ? 1 : 0.45 }, disabled: !t, onClick: () => amCopy(t) }, "Alles kopieren"), H("a", { className: "train-btn primary am-wa", style: { marginLeft: 0, flex: 1, opacity: t ? 1 : 0.45, pointerEvents: t ? "auto" : "none" }, href: t ? amWaLink(t, "") : void 0, target: "_blank", rel: "noopener" }, "WhatsApp Business"))
       );
     };
