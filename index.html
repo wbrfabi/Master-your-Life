@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 122 \u2014 16.12.2026";
+  var APP_BUILD = "Aufbau 123 \u2014 16.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -13835,6 +13835,7 @@ try {
         saveNotebooks(rest);
         setActiveNotebookId(rest[0].id);
         setEditingNotebookId(null);
+        setSubView((v) => __spreadProps(__spreadValues({}, v), { notizen: null }));
       });
     }
     function startEditNotebook(nb) {
@@ -15036,7 +15037,7 @@ ${stamp}
         H("div", { className: "excuse-blocker", style: { zIndex: f.manual ? 1001 : 993 } }),
         H(
           "div",
-          { className: "delete-confirm", style: { zIndex: f.manual ? 1002 : 994, textAlign: "left", width: "min(420px, calc(100vw - 28px))" } },
+          { className: "delete-confirm succ-form", style: { zIndex: f.manual ? 1002 : 994, textAlign: "left" } },
           H("div", { className: "delete-confirm-text", style: { fontWeight: 800, fontSize: 18 } }, "🏆 " + (isY ? "Deine Erfolge von gestern" : "Erfolge")),
           H("div", { className: "settings-note", style: { margin: 0, fontWeight: 700 } }, (isY ? "Gestern · " : "") + formatLongDate(f.day)),
           H("div", { className: "settings-note", style: { margin: 0 } }, "Schreib mindestens 5 Dinge auf, die dir gelungen sind — groß oder klein. Sie landen in deinem Erfolgsjournal."),
@@ -15046,7 +15047,7 @@ ${stamp}
           H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setItems([...items, ""]) }, "＋ Weiteren Erfolg"),
           H("div", { className: "settings-note", style: { margin: 0, fontWeight: 700, color: ok ? "#2FBF5B" : void 0 } }, n + " / 5 (mindestens)"),
           H("div", { className: "settings-note", style: { margin: "6px 0 0", fontWeight: 700 } }, "✨ " + (isY ? "Hast du gestern" : "Hast du an dem Tag") + " etwas Außergewöhnliches erlebt? (freiwillig)"),
-          H("textarea", { className: "goal-reward-input", rows: 3, style: { width: "100%", boxSizing: "border-box" }, value: f.extra || "", placeholder: "Optional — z. B. ein besonderes Erlebnis, eine Begegnung, ein Aha-Moment …", onChange: (ev) => setSuccDraft(__spreadProps(__spreadValues({}, f), { extra: ev.target.value })) }),
+          H("textarea", { className: "goal-reward-input", rows: 5, style: { width: "100%", boxSizing: "border-box" }, value: f.extra || "", placeholder: "Optional — z. B. ein besonderes Erlebnis, eine Begegnung, ein Aha-Moment …", onChange: (ev) => setSuccDraft(__spreadProps(__spreadValues({}, f), { extra: ev.target.value })) }),
           H("button", { className: "delete-confirm-btn", style: ok ? { background: "#2FBF5B", color: "#fff" } : { opacity: 0.45 }, disabled: !ok, onClick: save }, "Ins Erfolgsjournal speichern"),
           f.manual ? H("button", { className: "delete-confirm-btn cancel", onClick: () => setSuccDraft(null) }, "Abbrechen") : H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setShowJournal(true) }, "📓 Erfolgsjournal ansehen")
         )
@@ -15165,7 +15166,7 @@ ${stamp}
       notizen: { icon: "📝", label: "Aufschreiben", sub: "Bücher & Ideen" },
       training: { icon: "💪", label: "Training", sub: "Übungen & Fortschritt" },
       todos: { icon: "✅", label: "To-Dos", sub: "Eisenhower-Matrix" },
-      einwaende: { icon: "🛡️", label: "Einwände", sub: "Tür · Telefon · Tisch · Fragen" },
+      einwaende: { icon: "🛡️", label: "Einwände", sub: "Tür · Telefon · Tisch" },
       fragen: { icon: "📋", label: "Aufmaß / Fragen", sub: "Aufmaß & offene Kundenfragen" },
       reflexion: { icon: "🪞", label: "Reflexion", sub: "Anfang & Ende des Zyklus" },
       aufmass: { icon: "📐", label: "Aufmaß", sub: "Kunden & Fotos" },
@@ -15190,7 +15191,7 @@ ${stamp}
     const quadCount = (k) => todos.filter((t) => !t.done && (t.quadrant || "inbox") === k).length;
     const subTilesFor = (area) => {
       if (area === "einwaende" && subView.einwaende === "tablemenu") return [{ k: "closing", icon: "🤝", label: "Abschlussgespräch", sub: closingList.length + " erfasst", badge: unlearnedCh("closing"), red: true, warn: missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" }];
-      if (area === "einwaende") return OBJ_CH.map((c) => ({ k: c.k, icon: c.icon, label: c.label, sub: c.k === "table" ? "Abschlussgespräch" : objections.filter((o) => o.channel === c.k).length + " erfasst", badge: c.k === "table" ? unlearnedCh("table") + unlearnedCh("closing") : unlearnedCh(c.k), red: true, warn: c.k === "table" && missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" })).concat([{ k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + (openQCount === 1 ? " unbeantwortete Frage" : " unbeantwortete Fragen") : "Alles beantwortet", badge: openQCount, red: true }]);
+      if (area === "einwaende") return OBJ_CH.map((c) => ({ k: c.k, icon: c.icon, label: c.label, sub: c.k === "table" ? "Abschlussgespräch" : objections.filter((o) => o.channel === c.k).length + " erfasst", badge: c.k === "table" ? unlearnedCh("table") + unlearnedCh("closing") : unlearnedCh(c.k), red: true, warn: c.k === "table" && missedWinCount > 0 ? missedWinCount + "× gewinnbar verloren" : "" }));
       if (area === "todos") return [...QUADS.map((q) => ({ k: q.k, icon: q.icon, label: q.label, sub: q.sub, badge: quadCount(q.k), color: q.color })), ...quadCount("inbox") > 0 ? [{ k: "inbox", icon: "📥", label: "Nicht eingeordnet", sub: "Noch sortieren", badge: quadCount("inbox"), color: "#BFAE8C" }] : []];
       if (area === "notizen") return [...notebooks.map((nb) => ({ k: nb.id, icon: nb.icon || "📓", label: nb.name, sub: nb.id === activeNotebookId ? "Zuletzt geöffnet" : "Öffnen" })), { k: "__new", icon: "＋", label: "Neues Buch", sub: "Buch hinzufügen" }];
       if (area === "fragen") return [{ k: "fragen", icon: "❓", label: "Fragen", sub: openQCount > 0 ? openQCount + " unbeantwortet" : "Alles beantwortet", badge: openQCount, red: true }];
@@ -15794,12 +15795,17 @@ ${stamp}
                 tapNav();
                 setAmCust(c.id);
               } },
-              H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos")),
+              H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos"), (() => {
+                const oq = questions.filter((q) => q.custId === c.id && !q.answered).length;
+                return oq ? H("span", { className: "am-cust-q" }, "❓ " + oq + (oq === 1 ? " offene Frage" : " offene Fragen")) : null;
+              })()),
               (c.filled || 0) === 0 ? H("span", { className: "am-cust-flag" }, "Keine Bilder") : null,
               H("span", { className: "am-cust-chev" }, "›")
             ))
           ),
-          renderLinksCard()
+          renderCustQuestions("", null),
+          renderLinksCard(),
+          renderMsgsCard()
         );
       }
       const allRecs = amPhotos.filter((p) => p.cust === cust.id);
@@ -15845,8 +15851,10 @@ ${stamp}
           H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "👤 Kontakt"),
           contactRow("E-Mail", "email", { type: "email", inputMode: "email", autoCapitalize: "off", autoComplete: "off" }),
           contactRow("Telefon", "phone", { type: "tel", inputMode: "tel" }),
-          contactRow("Adresse", "address", {})
+          contactRow("Adresse", "address", {}),
+          contactRow("Finanzierungssumme", "finance", { inputMode: "decimal", placeholder: "z.B. 25.000" })
         ),
+        renderCustQuestions(cust.id, cust),
         H(
           "div",
           { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
@@ -15891,6 +15899,7 @@ ${stamp}
           H("textarea", { className: "goal-reward-input", rows: 4, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: cust.important || "", placeholder: "z.B. Unabhängigkeit, Optik, Preis …", onChange: (ev) => updateCustomer(cust.id, { important: ev.target.value }) }),
           H("button", { className: "am-copy", style: { alignSelf: "flex-start" }, disabled: !(cust.important || "").trim(), onClick: () => amCopy(cust.important) }, "Kopieren")
         ),
+        renderCustSummary(cust),
         viewer ? H(
           "div",
           { className: "am-viewer", onClick: () => setAmViewer("") },
@@ -16321,6 +16330,190 @@ ${stamp}
         }
       }
     }, [showLauncher, showSettings, showAlarmSettings, leadWiz, amViewer, amCust, activeTab, subView, bookPickerOpen, addingNotebook, amAdd]);
+    const [cqDraft, setCqDraft] = (0, import_react.useState)("");
+    (0, import_react.useEffect)(() => {
+      if (!ready || !questions.length || !customers.length) return;
+      let ch = false;
+      const next = questions.map((q) => {
+        if (q.custId || !q.customer) return q;
+        const c = customers.find((x) => (x.name || "").trim().toLowerCase() === q.customer.trim().toLowerCase());
+        if (!c) return q;
+        ch = true;
+        return Object.assign({}, q, { custId: c.id });
+      });
+      if (ch) saveQuestions(next);
+    }, [ready, questions.length, customers.length]);
+    const renderCustQuestions = (custId, cu) => {
+      const H = import_react.default.createElement;
+      const mine = questions.filter((q) => custId ? q.custId === custId : !q.custId);
+      if (!cu && !mine.length) return null;
+      const byDay = (a, b) => (b.day + b.time).localeCompare(a.day + a.time);
+      const open = mine.filter((x) => !x.answered).sort(byDay);
+      const done = mine.filter((x) => x.answered).sort((a, b) => (b.answeredDay || "").localeCompare(a.answeredDay || ""));
+      const add = () => {
+        const t = cqDraft.trim();
+        if (!t || !cu) return;
+        const now = new Date();
+        saveQuestions([{ id: newId("q"), text: t, customer: cu.name || "", custId, day: todayKey, time: pad(now.getHours()) + ":" + pad(now.getMinutes()), answered: false, answer: "", answeredDay: "" }].concat(questions));
+        setCqDraft("");
+        okFx("Frage gespeichert");
+      };
+      const saveAns = (q) => {
+        saveQuestions(questions.map((x) => x.id === q.id ? Object.assign({}, x, { answered: true, answer: qAnswerText.trim(), answeredDay: todayKey }) : x));
+        setQAnswerId("");
+        setQAnswerText("");
+        okFx("Beantwortet");
+      };
+      const del = (q) => askConfirm("Diese Frage löschen?", () => saveQuestions(questions.filter((x) => x.id !== q.id)), "Ja, löschen");
+      return H(
+        "div",
+        { key: "cq-" + (custId || "legacy"), className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
+        H("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16, flex: 1 } }, cu ? "❓ Hatte der Kunde Fragen?" : "❓ Fragen ohne Kunde"), open.length ? H("span", { className: "am-q-badge" }, open.length + " offen") : null),
+        cu ? H("div", { className: "settings-note", style: { margin: 0 } }, "Schreib die Fragen auf und beantworte sie später hier.") : H("div", { className: "settings-note", style: { margin: 0 } }, "Ältere Fragen, die noch keinem Kunden zugeordnet sind."),
+        cu ? H(
+          "div",
+          { className: "am-q-form" },
+          H("textarea", { className: "goal-reward-input", rows: 3, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: cqDraft, placeholder: "Frage des Kunden …", onChange: (ev) => setCqDraft(ev.target.value) }),
+          H("button", { className: "train-btn primary", style: { marginLeft: 0, opacity: cqDraft.trim() ? 1 : 0.45 }, disabled: !cqDraft.trim(), onClick: add }, "Frage aufschreiben")
+        ) : null,
+        cu && !mine.length ? H("div", { className: "settings-note", style: { margin: 0 } }, "Noch keine Fragen.") : null,
+        cu && mine.length && !open.length ? H("div", { className: "settings-note", style: { margin: 0 } }, "Alle Fragen beantwortet ✓") : null,
+        open.map((q) => H(
+          "div",
+          { key: q.id, className: "am-q open" },
+          H("div", { className: "am-q-tag" }, "● UNBEANTWORTET"),
+          H("div", { style: { fontWeight: 700, fontSize: 15, whiteSpace: "pre-wrap" } }, q.text),
+          H("div", { className: "settings-note", style: { margin: 0 } }, fmtDE(q.day) + " " + q.time + (!cu && q.customer ? " · " + q.customer : "")),
+          qAnswerId === q.id ? H(
+            import_react.default.Fragment,
+            null,
+            H("textarea", { className: "goal-reward-input", rows: 3, autoFocus: true, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: qAnswerText, placeholder: "Antwort …", onChange: (ev) => setQAnswerText(ev.target.value) }),
+            H("div", { className: "am-q-actions" }, H("button", { className: "am-copy", onClick: () => saveAns(q) }, "Antwort speichern"), H("button", { className: "am-copy", onClick: () => {
+              setQAnswerId("");
+              setQAnswerText("");
+            } }, "Abbrechen"))
+          ) : H(
+            "div",
+            { className: "am-q-actions" },
+            H("button", { className: "am-copy", onClick: () => {
+              setQAnswerId(q.id);
+              setQAnswerText("");
+            } }, "✓ Beantworten"),
+            H("button", { className: "am-copy", onClick: () => amCopy(q.text) }, "Kopieren"),
+            H("button", { className: "am-copy", "aria-label": "Frage löschen", onClick: () => del(q) }, "✕")
+          )
+        )),
+        done.length ? H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setQShowDone(!qShowDone) }, (qShowDone ? "▾ " : "▸ ") + "Beantwortet (" + done.length + ")") : null,
+        qShowDone ? done.map((q) => H(
+          "div",
+          { key: q.id, className: "am-q" },
+          H("div", { style: { fontWeight: 700, fontSize: 14, whiteSpace: "pre-wrap" } }, q.text),
+          q.answer ? H("div", { style: { fontSize: 14, whiteSpace: "pre-wrap" } }, "💡 " + q.answer) : null,
+          H("div", { className: "am-q-actions" }, H("button", { className: "am-copy", onClick: () => saveQuestions(questions.map((x) => x.id === q.id ? Object.assign({}, x, { answered: false }) : x)) }, "↩ Wieder öffnen"), H("button", { className: "am-copy", "aria-label": "Frage löschen", onClick: () => del(q) }, "✕"))
+        )) : null
+      );
+    };
+    const [amMsgs, setAmMsgs] = (0, import_react.useState)([]);
+    const amMsgsRef = (0, import_react.useRef)([]);
+    const [amMsgForm, setAmMsgForm] = (0, import_react.useState)(null);
+    const [amMsgOpen, setAmMsgOpen] = (0, import_react.useState)("");
+    const saveAmMsgs = (next) => {
+      amMsgsRef.current = next;
+      setAmMsgs(next);
+      try {
+        window.storage.set("am-msgs", JSON.stringify(next), false);
+      } catch (e) {
+        setStorageWarning(true);
+      }
+    };
+    (0, import_react.useEffect)(() => {
+      if (!ready) return;
+      (() => __async(null, null, function* () {
+        try {
+          const r = yield window.storage.get("am-msgs", false);
+          const list = r && r.value ? JSON.parse(r.value) || [] : [];
+          amMsgsRef.current = list;
+          setAmMsgs(list);
+        } catch (e) {
+        }
+      }))();
+    }, [ready]);
+    const submitAmMsg = () => {
+      const f = amMsgForm;
+      if (!f || !f.text.trim()) return;
+      const item = { id: f.id || newId("m"), title: f.title.trim(), text: f.text.replace(/\s+$/, "") };
+      saveAmMsgs(f.id ? amMsgsRef.current.map((m) => m.id === f.id ? item : m) : amMsgsRef.current.concat([item]));
+      setAmMsgForm(null);
+      okFx("Nachricht gespeichert");
+    };
+    const amPhoneIntl = (ph) => {
+      const raw = String(ph || "");
+      const d = raw.replace(/\D/g, "");
+      if (!d) return "";
+      if (raw.trim()[0] === "+") return d;
+      if (d.indexOf("00") === 0) return d.slice(2);
+      if (d[0] === "0") return "49" + d.slice(1);
+      return d;
+    };
+    const amWaLink = (text, phone) => {
+      const num = amPhoneIntl(phone);
+      const q = "text=" + encodeURIComponent(text);
+      const web = "https://wa.me/" + num + "?" + q;
+      if (typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent)) return "intent://send/?" + (num ? "phone=" + num + "&" : "") + q + "#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=" + encodeURIComponent(web) + ";end";
+      return web;
+    };
+    const amFillMsg = (text, cu) => {
+      const nm = (cu && cu.name || "").trim();
+      return text.replace(/\{Name\}/gi, nm).replace(/\{Vorname\}/gi, nm.split(/\s+/)[0] || "");
+    };
+    const renderMsgsCard = () => {
+      const H = import_react.default.createElement;
+      const F = amMsgForm;
+      return H(
+        "div",
+        { key: "am-msgs-card", className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
+        H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "💬 Nachrichten"),
+        !amMsgs.length && !F ? H("div", { className: "settings-note", style: { margin: 0 } }, "Texte, die du oft verschickst – ein Tipp auf „Kopieren“ und sie sind in der Zwischenablage.") : null,
+        amMsgs.map((m) => H(
+          "div",
+          { key: m.id, className: "am-msg" + (amMsgOpen === m.id ? " open" : "") },
+          m.title ? H("div", { style: { fontWeight: 700, fontSize: 15 } }, m.title) : null,
+          H("div", { className: "am-msg-text", onClick: () => setAmMsgOpen(amMsgOpen === m.id ? "" : m.id) }, m.text),
+          H(
+            "div",
+            { className: "am-q-actions" },
+            H("button", { className: "am-copy", onClick: () => amCopy(m.text) }, "Kopieren"),
+            H("button", { className: "am-copy", "aria-label": "Nachricht bearbeiten", onClick: () => setAmMsgForm({ id: m.id, title: m.title || "", text: m.text }) }, "✎"),
+            H("button", { className: "am-copy", "aria-label": "Nachricht löschen", onClick: () => askConfirm("Diese Nachricht löschen?", () => saveAmMsgs(amMsgsRef.current.filter((x) => x.id !== m.id))) }, "✕")
+          )
+        )),
+        F ? H(
+          "div",
+          { className: "am-link-form" },
+          H("input", { className: "goal-reward-input", style: { width: "100%", boxSizing: "border-box" }, value: F.title, placeholder: "Name (optional), z.B. Terminbestätigung", onChange: (ev) => setAmMsgForm(Object.assign({}, F, { title: ev.target.value })) }),
+          H("textarea", { className: "goal-reward-input", rows: 6, autoFocus: true, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: F.text, placeholder: "Nachricht …", onChange: (ev) => setAmMsgForm(Object.assign({}, F, { text: ev.target.value })) }),
+          H("button", { className: "train-btn primary", style: { marginLeft: 0, opacity: F.text.trim() ? 1 : 0.45 }, disabled: !F.text.trim(), onClick: submitAmMsg }, "Nachricht speichern"),
+          H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setAmMsgForm(null) }, "Abbrechen")
+        ) : H("button", { className: "am-add wide", onClick: () => setAmMsgForm({ id: "", title: "", text: "" }) }, "+ Nachricht hinzufügen")
+      );
+    };
+    const amFinText = (cu) => {
+      const v = (cu.finance || "").trim();
+      if (!v) return "";
+      return /^[\d.,\s]+$/.test(v) ? v + " €" : v;
+    };
+    const amSummaryText = (cu) => [["Telefon", cu.phone], ["Name", cu.name], ["Finanzierungssumme", amFinText(cu)], ["E-Mail", cu.email], ["Adresse", cu.address], ["Wichtig", cu.important]].filter((r) => r[1] && String(r[1]).trim()).map((r) => r[0] + ": " + String(r[1]).trim().replace(/\s*\n\s*/g, " ")).join("\n");
+    const renderCustSummary = (cu) => {
+      const H = import_react.default.createElement;
+      const t = amSummaryText(cu);
+      return H(
+        "div",
+        { key: "am-sum", className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
+        H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📋 Alles zusammen"),
+        H("div", { className: "am-sum" }, t || "Sobald du Telefon, Name, Finanzierungssumme usw. einträgst, steht hier alles in einem Text."),
+        H("div", { style: { display: "flex", gap: 8 } }, H("button", { className: "train-btn primary", style: { marginLeft: 0, flex: 1, opacity: t ? 1 : 0.45 }, disabled: !t, onClick: () => amCopy(t) }, "Alles kopieren"), H("a", { className: "train-btn primary am-wa", style: { marginLeft: 0, flex: 1, opacity: t ? 1 : 0.45, pointerEvents: t ? "auto" : "none" }, href: t ? amWaLink(t, "") : void 0, target: "_blank", rel: "noopener" }, "WhatsApp Business"))
+      );
+    };
     const renderFragen = (area) => {
       const H = import_react.default.createElement;
       const sv = subView[area];
@@ -16562,8 +16755,8 @@ ${stamp}
         { k: "notizen" },
         { k: "training" },
         { k: "todos" },
-        { k: "aufmass", sub: "Kunden & Fotos", count: customers.filter((c) => !(c.filled > 0)).length },
-        { k: "einwaende", sub: unlearnedAll + openQCount > 0 ? "🔴 " + unlearnedAll + " lernen · " + openQCount + " Fragen" : "Tür · Telefon · Tisch · Fragen", warn: unlearnedAll + openQCount > 0, count: unlearnedAll + openQCount },
+        { k: "aufmass", sub: "Kunden & Fotos", count: customers.filter((c) => !(c.filled > 0)).length + openQCount },
+        { k: "einwaende", sub: unlearnedAll > 0 ? "🔴 " + unlearnedAll + " lernen" : "Tür · Telefon · Tisch", warn: unlearnedAll > 0, count: unlearnedAll },
         { k: "reflexion", sub: showYearEndBanner ? "🔴 Endreflexion fällig" : showAnfangsPromptBanner ? "🔴 Anfangsreflexion offen" : "Anfangs- & Endreflexion", warn: !!(showYearEndBanner || showAnfangsPromptBanner) }
       ];
       return H(
@@ -18721,6 +18914,18 @@ ${stamp}
     .am-drive-ic { font-size: 16px; opacity: 0.7; flex-shrink: 0; }
     .am-drive-txt { flex: 1; min-width: 0; line-height: 1.35; opacity: 0.8; }
     .am-drive.bad .am-drive-txt { color: #E5392B; opacity: 1; }
+    .am-q { border: 1px solid var(--hairline); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .am-q.open { border-color: #E5392B; background: rgba(229,57,43,0.07); }
+    .am-q-tag { align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: #E5392B; }
+    .am-q-badge { background: #E5392B; color: #fff; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+    .am-q-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .am-cust-q { color: #E5392B; font-weight: 700; font-size: 12.5px; }
+    .am-sum { white-space: pre-wrap; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 14px; font-size: 14.5px; line-height: 1.55; user-select: text; -webkit-user-select: text; }
+    .am-msg { border: 1px solid var(--hairline); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .am-msg-text { white-space: pre-wrap; font-size: 14.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .am-msg.open .am-msg-text { display: block; -webkit-line-clamp: unset; }
+    a.am-copy { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+    a.am-wa { display: flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; }
     button.area-hero { width: 100%; text-align: left; color: var(--paper); font: inherit; cursor: pointer; }
     .area-hero-home { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--fog); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--hairline); white-space: nowrap; }
     .train-head .train-sum { flex: 1; text-align: left; }
@@ -18765,6 +18970,14 @@ ${stamp}
     .am-link-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15.5px; }
     .am-link-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--fog); font-weight: 500; }
     .am-link-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--hairline); border-radius: 14px; }
+    .nb-mini-add.solid { border-style: solid; font-size: 17px; }
+    .delete-confirm.succ-form { width: min(460px, calc(100vw - 16px)); max-height: 92dvh; padding: 22px 18px; gap: 12px; }
+    .delete-confirm.succ-form .delete-confirm-text { font-size: 21px; }
+    .delete-confirm.succ-form .settings-note { font-size: 14.5px; line-height: 1.4; }
+    .delete-confirm.succ-form .goal-reward-input { font-size: 17px; min-height: 54px; padding: 14px 16px; border-radius: 14px; }
+    .delete-confirm.succ-form textarea.goal-reward-input { min-height: 150px; line-height: 1.45; }
+    .delete-confirm.succ-form .delete-confirm-btn { padding: 16px; font-size: 16px; border-radius: 14px; }
+    .delete-confirm.succ-form .tiny-archive-link { font-size: 15px; padding: 10px 2px; }
     .launcher-count.mini { min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; border-radius: 9px; }
     .launcher-dot { width: 7px; height: 7px; border-radius: 50%; background: #E5392B; box-shadow: 0 0 8px rgba(229,57,43,0.8); }
     .launcher-grid.stack { grid-template-columns: 1fr; gap: 12px; }
@@ -20349,7 +20562,7 @@ ${stamp}
       return /* @__PURE__ */ import_react.default.createElement("div", { className: "section slide-fade-in" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "nb-mini-row" }, (() => {
         const nbc = notebooks.find((n) => n.id === activeNotebookId) || notebooks[0];
         return import_react.default.createElement("button", { className: "nb-mini-btn", onClick: () => setSubView((v) => __spreadProps(__spreadValues({}, v), { notizen: null })) }, "‹ Bücher" + (nbc ? " · " + nbc.name : ""));
-      })(), import_react.default.createElement("button", { className: "nb-mini-add", onClick: () => setAddingNotebook(true), "aria-label": "Neues Buch" }, "+")), bookPickerOpen && /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-step-label" }, "Welches Buch?"), notebooks.map((nb) => /* @__PURE__ */ import_react.default.createElement("div", { key: nb.id, className: "nb-pick-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "nb-pick-btn" + (nb.id === activeNotebookId ? " active" : ""), onClick: () => {
+      })(), import_react.default.createElement("button", { className: "nb-mini-add solid", onClick: () => startEditNotebook(notebooks.find((n) => n.id === activeNotebookId) || notebooks[0]), "aria-label": "Buch bearbeiten oder löschen" }, "✎"), import_react.default.createElement("button", { className: "nb-mini-add", onClick: () => setAddingNotebook(true), "aria-label": "Neues Buch" }, "+")), bookPickerOpen && /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-step-label" }, "Welches Buch?"), notebooks.map((nb) => /* @__PURE__ */ import_react.default.createElement("div", { key: nb.id, className: "nb-pick-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "nb-pick-btn" + (nb.id === activeNotebookId ? " active" : ""), onClick: () => {
       if (nb.id !== activeNotebookId) {
         playPageSound();
         setActiveNotebookId(nb.id);
