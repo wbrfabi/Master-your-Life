@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 174 \u2014 17.12.2026";
+  var APP_BUILD = "Aufbau 185 \u2014 17.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -15461,6 +15461,18 @@ ${stamp}
     };
     const [showAreaEdit, setShowAreaEdit] = (0, import_react.useState)(false);
     const [showKpi, setShowKpi] = (0, import_react.useState)(false);
+    const [showBelege, setShowBelege] = (0, import_react.useState)(false);
+    const [belege, setBelege] = (0, import_react.useState)([]);
+    const [belegImgs, setBelegImgs] = (0, import_react.useState)({});
+    const [belegView, setBelegView] = (0, import_react.useState)("");
+    const [belegBusy, setBelegBusy] = (0, import_react.useState)("");
+    const [belegCam, setBelegCam] = (0, import_react.useState)(false);
+    const [belegCamN, setBelegCamN] = (0, import_react.useState)(0);
+    const belegVideoRef = (0, import_react.useRef)(null);
+    const belegStreamRef = (0, import_react.useRef)(null);
+    const belegPickRef = (0, import_react.useRef)(null);
+    const belegRef = (0, import_react.useRef)([]);
+    const belegZipRef = (0, import_react.useRef)(null);
     const [decDraft, setDecDraft] = (0, import_react.useState)({});
     const [decAsk, setDecAsk] = (0, import_react.useState)(null);
     const [guideStep, setGuideStep] = (0, import_react.useState)(-1);
@@ -15535,6 +15547,479 @@ ${stamp}
       if (!custId || !kpiRef.current.some((x) => x.custId === custId)) return;
       if (closed && kpiRef.current.some((x) => x.custId === custId && !x.closedAt)) playCelebrationSound();
       saveKpi(kpiRef.current.map((x) => x.custId === custId ? Object.assign({}, x, { closedAt: closed ? Date.now() : 0 }) : x));
+    };
+    const BELEG_MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    const belegKey = (d) => String(d || "").slice(0, 7);
+    const belegLabel = (k) => BELEG_MON[(+k.slice(5, 7) || 1) - 1] + " " + k.slice(0, 4);
+    const belegDe = (d) => { const p = String(d || "").split("-"); return p.length === 3 ? p[2] + "." + p[1] + "." + p[0] : ""; };
+    const belegDb = () => window.__mymBelegDb || (window.__mymBelegDb = new Promise((res, rej) => {
+      const rq = indexedDB.open("mym-belege", 1);
+      rq.onupgradeneeded = () => { rq.result.createObjectStore("b", { keyPath: "id" }); };
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => rej(rq.error);
+    }));
+    const belegTx = (mode, fn) => belegDb().then((db) => new Promise((res, rej) => {
+      const tx = db.transaction("b", mode);
+      const rq = fn(tx.objectStore("b"));
+      tx.oncomplete = () => res(rq ? rq.result : undefined);
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error);
+    }));
+    const saveBelege = (next) => {
+      belegRef.current = next;
+      setBelege(next);
+      try { window.storage.set("belege", JSON.stringify(next), false); } catch (e) { setStorageWarning(true); }
+    };
+    (0, import_react.useEffect)(() => {
+      if (!ready) return;
+      (async () => {
+        try {
+          const r = await window.storage.get("belege", false);
+          if (r && r.value) { const a = JSON.parse(r.value); belegRef.current = a; setBelege(a); }
+        } catch (e) {}
+      })();
+    }, [ready]);
+    (0, import_react.useEffect)(() => {
+      if (!showBelege) return;
+      (async () => {
+        try {
+          const all = await belegTx("readonly", (st) => st.getAll());
+          const m = {};
+          (all || []).forEach((r) => { m[r.id] = r.data; });
+          setBelegImgs(m);
+        } catch (e) {}
+      })();
+    }, [showBelege]);
+    const belegReadFile = (f) => new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => rej(fr.error);
+      fr.readAsDataURL(f);
+    });
+    const belegFindDoc = (cv) => {
+      const sc = 320 / Math.max(cv.width, cv.height);
+      const w = Math.max(8, Math.round(cv.width * sc)), h = Math.max(8, Math.round(cv.height * sc));
+      const sm = document.createElement("canvas");
+      sm.width = w;
+      sm.height = h;
+      const sx = sm.getContext("2d");
+      sx.drawImage(cv, 0, 0, w, h);
+      const px = sx.getImageData(0, 0, w, h).data;
+      let g = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) g[i] = (px[i * 4] * 299 + px[i * 4 + 1] * 587 + px[i * 4 + 2] * 114) / 1000;
+      const blur = (src) => {
+        const tmp = new Float32Array(w * h), out = new Float32Array(w * h), r = 3;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < w) { s += src[y * w + xx]; n++; } } tmp[y * w + x] = s / n; }
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += tmp[yy * w + x]; n++; } } out[y * w + x] = s / n; }
+        return out;
+      };
+      g = blur(blur(g));
+      const hist = new Float64Array(256);
+      for (let i = 0; i < w * h; i++) hist[Math.max(0, Math.min(255, g[i] | 0))]++;
+      let sumAll = 0;
+      for (let v = 0; v < 256; v++) sumAll += v * hist[v];
+      let wB = 0, sumB = 0, best = -1, thr = 128;
+      for (let v = 0; v < 256; v++) { wB += hist[v]; if (!wB) continue; const wF = w * h - wB; if (!wF) break; sumB += v * hist[v]; const mB = sumB / wB, mF = (sumAll - sumB) / wF, between = wB * wF * (mB - mF) * (mB - mF); if (between > best) { best = between; thr = v; } }
+      const lab = new Int32Array(w * h);
+      let bestLab = 0, bestN = 0, cur = 0;
+      const stack = new Int32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        if (lab[i] || g[i] <= thr) continue;
+        cur++;
+        let sp = 0, n = 0;
+        stack[sp++] = i;
+        lab[i] = cur;
+        while (sp) {
+          const p = stack[--sp];
+          n++;
+          const x = p % w, y = p / w | 0;
+          if (x > 0 && !lab[p - 1] && g[p - 1] > thr) { lab[p - 1] = cur; stack[sp++] = p - 1; }
+          if (x < w - 1 && !lab[p + 1] && g[p + 1] > thr) { lab[p + 1] = cur; stack[sp++] = p + 1; }
+          if (y > 0 && !lab[p - w] && g[p - w] > thr) { lab[p - w] = cur; stack[sp++] = p - w; }
+          if (y < h - 1 && !lab[p + w] && g[p + w] > thr) { lab[p + w] = cur; stack[sp++] = p + w; }
+        }
+        if (n > bestN) { bestN = n; bestLab = cur; }
+      }
+      if (bestN < 0.12 * w * h || bestN > 0.96 * w * h) return null;
+      let tl = null, br = null, tr = null, bl = null, mnS = 1e9, mxS = -1e9, mnD = 1e9, mxD = -1e9, cx = 0, cy = 0;
+      for (let i = 0; i < w * h; i++) {
+        if (lab[i] !== bestLab) continue;
+        const x = i % w, y = i / w | 0, s = x + y, d = x - y;
+        cx += x; cy += y;
+        if (s < mnS) { mnS = s; tl = [x, y]; }
+        if (s > mxS) { mxS = s; br = [x, y]; }
+        if (d > mxD) { mxD = d; tr = [x, y]; }
+        if (d < mnD) { mnD = d; bl = [x, y]; }
+      }
+      cx /= bestN; cy /= bestN;
+      const q = [tl, tr, br, bl];
+      let qa = 0;
+      for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; qa += a[0] * b[1] - b[0] * a[1]; }
+      qa = Math.abs(qa) / 2;
+      if (qa < 0.2 * w * h || qa > 1.5 * bestN || qa < 0.85 * bestN) return null;
+      return q.map((p) => [(p[0] + (cx - p[0]) * 0.012 + 0.5) / sc, (p[1] + (cy - p[1]) * 0.012 + 0.5) / sc]);
+    };
+    const belegWarp = (cv, q) => {
+      const d01 = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), d32 = Math.hypot(q[2][0] - q[3][0], q[2][1] - q[3][1]);
+      const d03 = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]), d12 = Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1]);
+      let W = Math.round(Math.max(d01, d32)), H2 = Math.round(Math.max(d03, d12));
+      if (W < 40 || H2 < 40) return cv;
+      const k = Math.min(1, 2000 / Math.max(W, H2));
+      W = Math.max(1, Math.round(W * k));
+      H2 = Math.max(1, Math.round(H2 * k));
+      const [x0, y0] = q[0], [x1, y1] = q[1], [x2, y2] = q[2], [x3, y3] = q[3];
+      const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+      const den = dx1 * dy2 - dx2 * dy1;
+      const gg = den ? (dx3 * dy2 - dx2 * dy3) / den : 0, hh = den ? (dx1 * dy3 - dx3 * dy1) / den : 0;
+      const a = x1 - x0 + gg * x1, b = x3 - x0 + hh * x3, c = x0, d = y1 - y0 + gg * y1, e = y3 - y0 + hh * y3, f = y0;
+      const sw = cv.width, sh = cv.height;
+      const src = cv.getContext("2d").getImageData(0, 0, sw, sh).data;
+      const out = document.createElement("canvas");
+      out.width = W;
+      out.height = H2;
+      const ox = out.getContext("2d"), oi = ox.createImageData(W, H2), od = oi.data;
+      for (let py = 0; py < H2; py++) {
+        const v = (py + 0.5) / H2;
+        for (let pxx = 0; pxx < W; pxx++) {
+          const u = (pxx + 0.5) / W, z = gg * u + hh * v + 1;
+          let sx2 = (a * u + b * v + c) / z - 0.5, sy2 = (d * u + e * v + f) / z - 0.5;
+          sx2 = sx2 < 0 ? 0 : sx2 > sw - 1.001 ? sw - 1.001 : sx2;
+          sy2 = sy2 < 0 ? 0 : sy2 > sh - 1.001 ? sh - 1.001 : sy2;
+          const ix = sx2 | 0, iy = sy2 | 0, fx = sx2 - ix, fy = sy2 - iy, i00 = (iy * sw + ix) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4, o = (py * W + pxx) * 4;
+          for (let ch = 0; ch < 3; ch++) od[o + ch] = (src[i00 + ch] * (1 - fx) + src[i10 + ch] * fx) * (1 - fy) + (src[i01 + ch] * (1 - fx) + src[i11 + ch] * fx) * fy;
+          od[o + 3] = 255;
+        }
+      }
+      ox.putImageData(oi, 0, 0);
+      return out;
+    };
+    const belegScan = (file, look, crop) => new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const sc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+        let c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        if (crop) {
+          try {
+            const q = belegFindDoc(c);
+            if (q) c = belegWarp(c, q);
+          } catch (e) {}
+        }
+        const x = c.getContext("2d");
+        const w2 = c.width, h2 = c.height;
+        if (look) {
+          try {
+            const im = x.getImageData(0, 0, w2, h2), d = im.data, hist = new Uint32Array(256);
+            for (let i = 0; i < d.length; i += 4) { const l = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; d[i] = l; hist[l]++; }
+            const tot = w2 * h2;
+            let acc = 0, lo = 0, hi = 255;
+            for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= tot * 0.02) { lo = v; break; } }
+            acc = 0;
+            for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= tot * 0.3) { hi = v; break; } }
+            lo = Math.min(lo, Math.round(hi * 0.5));
+            if (hi - lo > 20) {
+              const k = 255 / (hi - lo);
+              for (let i = 0; i < d.length; i += 4) { let v = (d[i] - lo) * k; v = v < 0 ? 0 : v > 255 ? 255 : v; d[i] = d[i + 1] = d[i + 2] = v; }
+            } else {
+              for (let i = 0; i < d.length; i += 4) { d[i + 1] = d[i]; d[i + 2] = d[i]; }
+            }
+            x.putImageData(im, 0, 0);
+          } catch (e) {}
+        }
+        res(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); };
+      img.src = url;
+    });
+    const belegAdd = async (files, look, crop) => {
+      const list = Array.from(files || []).filter((f) => /^image\//.test(f.type) || /pdf/i.test(f.type) || /\.pdf$/i.test(f.name || ""));
+      if (!list.length) { showNotice("Keine Bilder oder PDFs erkannt"); return; }
+      setBelegBusy("Wird verarbeitet …");
+      let n = 0;
+      const metas = [], imgs = {};
+      for (const f of list) {
+        try {
+          const isPdf = /pdf/i.test(f.type) || /\.pdf$/i.test(f.name || "");
+          const data = isPdf ? await belegReadFile(f) : await belegScan(f, look, crop);
+          const id = newId("bl") + Math.floor(Math.random() * 1e3);
+          await belegTx("readwrite", (st) => st.put({ id, data }));
+          metas.push({ id, d: todayStr(), kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", sent: 0, ts: Date.now() + n });
+          imgs[id] = data;
+          n++;
+        } catch (e) {}
+      }
+      setBelegBusy("");
+      if (n) {
+        saveBelege([...belegRef.current, ...metas]);
+        setBelegImgs((cur) => Object.assign({}, cur, imgs));
+        okFx(n === 1 ? "Beleg gespeichert" : n + " Belege gespeichert");
+      } else setStorageWarning(true);
+    };
+    (0, import_react.useEffect)(() => {
+      if (!showBelege) return;
+      const onPaste = (ev) => {
+        try {
+          const fl = Array.from((ev.clipboardData && ev.clipboardData.files) || []);
+          if (fl.length) { ev.preventDefault(); belegAdd(fl, appState.belegLook !== false, appState.belegCrop !== false); }
+        } catch (e) {}
+      };
+      document.addEventListener("paste", onPaste);
+      return () => document.removeEventListener("paste", onPaste);
+    }, [showBelege, appState.belegLook, appState.belegCrop]);
+    const belegBytes = (data) => {
+      const b = atob(String(data).split(",")[1] || "");
+      const a = new Uint8Array(b.length);
+      for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+      return a;
+    };
+    const belegCrcTab = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1; t[n] = c >>> 0; } return t; })();
+    const belegCrc = (u8) => { let c = 4294967295; for (let i = 0; i < u8.length; i++) c = belegCrcTab[(c ^ u8[i]) & 255] ^ c >>> 8; return (c ^ 4294967295) >>> 0; };
+    const belegZip = (files) => {
+      const enc = new TextEncoder(), parts = [], cen = [];
+      let off = 0;
+      const now = new Date();
+      const dt = (now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1) & 65535;
+      const dd = (now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate()) & 65535;
+      files.forEach((f) => {
+        const nm = enc.encode(f.name), crc = belegCrc(f.bytes), sz = f.bytes.length;
+        const lh = new DataView(new ArrayBuffer(30));
+        lh.setUint32(0, 67324752, true); lh.setUint16(4, 20, true); lh.setUint16(6, 2048, true); lh.setUint16(8, 0, true); lh.setUint16(10, dt, true); lh.setUint16(12, dd, true);
+        lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+        parts.push(new Uint8Array(lh.buffer), nm, f.bytes);
+        const ch = new DataView(new ArrayBuffer(46));
+        ch.setUint32(0, 33639248, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 2048, true); ch.setUint16(10, 0, true); ch.setUint16(12, dt, true); ch.setUint16(14, dd, true);
+        ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nm.length, true);
+        ch.setUint32(42, off, true);
+        cen.push(new Uint8Array(ch.buffer), nm);
+        off += 30 + nm.length + sz;
+      });
+      let cenLen = 0;
+      cen.forEach((p) => { cenLen += p.length; });
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 101010256, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cenLen, true); end.setUint32(16, off, true);
+      return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: "application/zip" });
+    };
+    const belegSend = async (mk) => {
+      const items = belegRef.current.filter((b) => belegKey(b.d) === mk).sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
+      if (!items.length) return;
+      setBelegBusy("ZIP wird erstellt …");
+      try {
+        const all = await belegTx("readonly", (st) => st.getAll());
+        const map = {};
+        (all || []).forEach((r) => { map[r.id] = r; });
+        const folder = "Belege_" + BELEG_MON[+mk.slice(5, 7) - 1] + "_" + mk.slice(0, 4);
+        const cnt = {}, files = [];
+        items.forEach((b) => {
+          const r = map[b.id];
+          if (!r) return;
+          cnt[b.d] = (cnt[b.d] || 0) + 1;
+          files.push({ name: folder + "/Beleg_" + b.d + "_" + String(cnt[b.d]).padStart(2, "0") + (b.kind === "pdf" ? ".pdf" : ".jpg"), bytes: belegBytes(r.data) });
+        });
+        if (!files.length) throw new Error("empty");
+        belegZipRef.current = { blob: belegZip(files), fname: folder + ".zip" };
+      } catch (e) {
+        setBelegBusy("");
+        showNotice("ZIP konnte nicht erstellt werden");
+        return;
+      }
+      setBelegBusy("");
+      const who = (appState.taxName || "").trim() || "Fabian Weber";
+      const subject = "Belege " + belegLabel(mk);
+      const body = "Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie die Belege für " + belegLabel(mk) + " (" + items.length + (items.length === 1 ? " Beleg" : " Belege") + ") als ZIP-Datei.\n\nBei Rückfragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n" + who;
+      const z = belegZipRef.current;
+      const mail = (appState.taxMail || "").trim();
+      const markSent = () => {
+        saveBelege(belegRef.current.map((b) => belegKey(b.d) === mk ? Object.assign({}, b, { sent: Date.now() }) : b));
+        okFx("Als gesendet markiert");
+      };
+      const ask = () => askConfirm("Hast du die E-Mail mit den Belegen für " + belegLabel(mk) + " abgeschickt?", markSent, "Ja, gesendet");
+      try {
+        const file = new File([z.blob], z.fname, { type: "application/zip" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          if (mail) { try { navigator.clipboard.writeText(mail).catch(() => {}); } catch (e) {} }
+          await navigator.share({ files: [file], title: subject, text: body });
+          ask();
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+      try {
+        const url = URL.createObjectURL(z.blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = z.fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 8000);
+      } catch (e) {}
+      showNotice("ZIP gespeichert – bitte an die E-Mail anhängen");
+      setTimeout(() => {
+        try { window.location.href = "mailto:" + encodeURIComponent(mail).replace(/%40/g, "@") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body); } catch (e) {}
+        ask();
+      }, 900);
+    };
+    (0, import_react.useEffect)(() => {
+      if (!belegCam) return;
+      let dead = false;
+      (async () => {
+        try {
+          const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } }, audio: false });
+          if (dead) { s.getTracks().forEach((t) => t.stop()); return; }
+          belegStreamRef.current = s;
+          const v = belegVideoRef.current;
+          if (v) { v.srcObject = s; v.play().catch(() => {}); }
+        } catch (e) {
+          setBelegCam(false);
+          showNotice("Kamera-Zugriff nicht möglich – Foto-App wird geöffnet");
+          setTimeout(() => { if (belegPickRef.current) belegPickRef.current(true); }, 300);
+        }
+      })();
+      return () => {
+        dead = true;
+        try { if (belegStreamRef.current) belegStreamRef.current.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        belegStreamRef.current = null;
+      };
+    }, [belegCam]);
+    const belegShot = () => {
+      const v = belegVideoRef.current;
+      if (!v || !v.videoWidth) return;
+      const cv = document.createElement("canvas");
+      cv.width = v.videoWidth;
+      cv.height = v.videoHeight;
+      cv.getContext("2d").drawImage(v, 0, 0);
+      cv.toBlob((bl) => {
+        if (!bl) return;
+        setBelegCamN((n) => n + 1);
+        belegAdd([new File([bl], "scan.jpg", { type: "image/jpeg" })], appState.belegLook !== false, appState.belegCrop !== false);
+      }, "image/jpeg", 0.92);
+    };
+    const renderBelegCam = () => {
+      const H = import_react.default.createElement;
+      if (!belegCam) return null;
+      return H(
+        "div",
+        { key: "belegcam", className: "bel-cam", role: "dialog", "aria-label": "Beleg scannen" },
+        H("video", { ref: belegVideoRef, className: "bel-cam-video", autoPlay: true, playsInline: true, muted: true }),
+        H("div", { className: "bel-cam-hint" }, belegBusy || "Beleg im Bild ausrichten und auslösen"),
+        H("div", { className: "bel-cam-bar" },
+          H("button", { className: "bel-cam-side", onClick: () => { setBelegCam(false); setBelegCamN(0); } }, belegCamN ? "Fertig (" + belegCamN + ")" : "Abbrechen"),
+          H("button", { className: "bel-cam-shot", "aria-label": "Foto aufnehmen", onClick: belegShot }),
+          H("span", { className: "bel-cam-side ghost" })
+        )
+      );
+    };
+    const belegDue = (() => {
+      const cur = todayStr().slice(0, 7), m = {};
+      belege.forEach((b) => { const k = belegKey(b.d); if (!b.sent && k < cur) m[k] = (m[k] || 0) + 1; });
+      return Object.keys(m).sort().map((k) => ({ k, n: m[k] }));
+    })();
+    const belegDay = Math.min(28, Math.max(1, +appState.taxDay || 1));
+    const belegToday = +todayStr().slice(8, 10);
+    const belegActive = belegToday >= belegDay;
+    const belegFirst = belegToday === belegDay;
+    const renderBelegRemind = () => {
+      const H = import_react.default.createElement;
+      if (!ready || showBelege || openNudge || guideStep >= 0 || !appState.onboardingDone) return null;
+      if (appState.taxRemind === false || appState.belegSnooze === todayStr()) return null;
+      if (!belegActive || !belegDue.length && !belegFirst) return null;
+      const txt = belegDue.length ? belegDue.map((x) => belegLabel(x.k) + ": " + x.n + (x.n === 1 ? " Beleg" : " Belege") + " noch nicht gesendet").join(" · ") : "Zeit für die Belege: Scanne die Belege vom Vormonat und schicke sie an deinen Steuerberater.";
+      return H(
+        "div",
+        { key: "belegremind", className: "delete-confirm", style: { zIndex: 985 } },
+        H("div", { className: "delete-confirm-text", style: { fontWeight: 700, fontSize: 17 } }, "Belege an den Steuerberater schicken"),
+        H("div", { className: "settings-note" }, txt),
+        H("button", { className: "delete-confirm-btn", onClick: () => { setShowBelege(true); } }, "Belege öffnen"),
+        H("button", { className: "delete-confirm-btn cancel", onClick: () => saveAppState(Object.assign({}, appState, { belegSnooze: todayStr() })) }, "Später")
+      );
+    };
+    const renderBelege = () => {
+      const H = import_react.default.createElement;
+      if (!showBelege) return null;
+      const look = appState.belegLook !== false, crop = appState.belegCrop !== false;
+      const byMonth = {};
+      belege.forEach((b) => { const k = belegKey(b.d); (byMonth[k] = byMonth[k] || []).push(b); });
+      const keys = Object.keys(byMonth).sort().reverse();
+      const pick = (cam) => {
+        try { document.querySelectorAll(".bel-file-input").forEach((n) => n.remove()); } catch (e) {}
+        const inp = document.createElement("input");
+        inp.type = "file";
+        inp.className = "bel-file-input";
+        inp.accept = cam ? "image/*" : "image/*,application/pdf";
+        if (cam) inp.setAttribute("capture", "environment"); else inp.multiple = true;
+        inp.style.display = "none";
+        inp.onchange = () => { const fl = Array.from(inp.files || []); inp.remove(); if (fl.length) belegAdd(fl, look, crop); };
+        document.body.appendChild(inp);
+        inp.click();
+      };
+      const clip = async () => {
+        try {
+          const items = await navigator.clipboard.read();
+          const files = [];
+          for (const it of items) {
+            const ty = it.types.find((t) => /^image\//.test(t));
+            if (ty) { const bl = await it.getType(ty); files.push(new File([bl], "Beleg.png", { type: ty })); }
+          }
+          if (files.length) belegAdd(files, look, crop); else showNotice("In der Zwischenablage ist kein Bild");
+        } catch (e) {
+          showNotice("Einfügen nicht erlaubt – nutze „Datei wählen“");
+        }
+      };
+      belegPickRef.current = pick;
+      const cur = belegView ? belege.find((b) => b.id === belegView) : null;
+      const row = (label, on, fn) => H("button", { key: label, className: "am-chk-row" + (on ? " on" : ""), onClick: fn, "aria-pressed": on }, H("span", { className: "am-chk-box" }, on ? "✓" : ""), H("span", null, label));
+      return H(
+        "div",
+        { className: "area-edit", role: "dialog", "aria-label": "Buchhaltung" },
+        H("h3", null, "Buchhaltung"),
+        H("div", { className: "bel-actions" },
+          H("button", { className: "bel-btn", onClick: () => { setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true); } }, H("span", { className: "bel-ic" }, "📷"), H("span", null, "Scannen")),
+          H("button", { className: "bel-btn", onClick: () => pick(false) }, H("span", { className: "bel-ic" }, "🗂️"), H("span", null, "Datei wählen")),
+          H("button", { className: "bel-btn", onClick: clip }, H("span", { className: "bel-ic" }, "📋"), H("span", null, "Einfügen"))
+        ),
+        belegBusy ? H("div", { className: "area-edit-note" }, belegBusy) : null,
+        keys.length ? keys.map((k) => {
+          const L = byMonth[k].slice().sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
+          const open = L.filter((b) => !b.sent).length;
+          return H("div", { key: k, className: "bel-month" },
+            H("div", { className: "bel-month-h" },
+              H("div", { className: "bel-month-t" }, H("b", null, belegLabel(k)), H("span", { className: "bel-month-s" }, L.length + (L.length === 1 ? " Beleg" : " Belege") + (open ? " · " + open + " offen" : " · gesendet ✓"))),
+              H("button", { className: "bel-send", onClick: () => belegSend(k) }, "Senden")
+            ),
+            H("div", { className: "bel-grid" }, L.map((b) => H("button", { key: b.id, className: "bel-th" + (b.sent ? " sent" : ""), onClick: () => setBelegView(b.id), "aria-label": "Beleg " + belegDe(b.d) },
+              b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Beleg" }),
+              H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
+            )))
+          );
+        }) : H("div", { className: "area-edit-note" }, "Noch keine Belege. Scanne mit der Kamera, wähle Dateien oder füge ein Bild aus der Zwischenablage ein. Alle Belege eines Monats landen in einem Ordner in der ZIP-Datei."),
+        H("div", { className: "bel-set" },
+          H("div", { className: "bel-set-h" }, "Steuerberater"),
+          H("input", { className: "goal-reward-input", type: "email", inputMode: "email", placeholder: "E-Mail des Steuerberaters", value: appState.taxMail || "", onChange: (ev) => saveAppState(Object.assign({}, appState, { taxMail: ev.target.value })) }),
+          H("input", { className: "goal-reward-input", placeholder: "Dein Name (Grußformel)", value: appState.taxName != null ? appState.taxName : "Fabian Weber", onChange: (ev) => saveAppState(Object.assign({}, appState, { taxName: ev.target.value })) }),
+          H("div", { className: "am-checklist" },
+            row("Automatisch zuschneiden", crop, () => saveAppState(Object.assign({}, appState, { belegCrop: !crop }))),
+            row("Scan-Optik (kontrastreich, schwarz-weiß)", look, () => saveAppState(Object.assign({}, appState, { belegLook: !look }))),
+            row("Erinnerung an die Belege", appState.taxRemind !== false, () => saveAppState(Object.assign({}, appState, { taxRemind: appState.taxRemind === false })))
+          ),
+          appState.taxRemind !== false ? H("label", { className: "bel-date" }, H("span", null, "Erinnern am"), H("select", { className: "goal-reward-input", "aria-label": "Erinnerungstag", value: belegDay, onChange: (ev) => saveAppState(Object.assign({}, appState, { taxDay: +ev.target.value })) }, Array.from({ length: 28 }, (_, i) => H("option", { key: i + 1, value: i + 1 }, (i + 1) + ". des Monats")))) : null
+        ),
+        H("button", { className: "area-edit-done", onClick: () => setShowBelege(false) }, "Fertig"),
+        cur ? H("div", { className: "day-modal-backdrop", style: { zIndex: 1260 }, onClick: () => setBelegView("") },
+          H("div", { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 10 }, onClick: (ev) => ev.stopPropagation() },
+            cur.kind === "pdf" || !belegImgs[cur.id] ? H("div", { className: "bel-pdf-big" }, "📄 " + (cur.name || "Beleg")) : H("img", { className: "bel-big", src: belegImgs[cur.id], alt: "Beleg" }),
+            H("label", { className: "bel-date" }, H("span", null, "Belegdatum"), H("input", { type: "date", className: "goal-reward-input", value: cur.d, onChange: (ev) => { if (ev.target.value) saveBelege(belegRef.current.map((b) => b.id === cur.id ? Object.assign({}, b, { d: ev.target.value, sent: 0 }) : b)); } })),
+            cur.kind === "pdf" ? H("button", { className: "bel-btn row", onClick: () => { try { const u = URL.createObjectURL(new Blob([belegBytes(belegImgs[cur.id])], { type: "application/pdf" })); window.open(u, "_blank"); } catch (e) {} } }, "Öffnen") : null,
+            H("button", { className: "bel-btn row", onClick: () => askConfirm("Diesen Beleg wirklich löschen?", () => { belegTx("readwrite", (st) => st.delete(cur.id)).catch(() => {}); saveBelege(belegRef.current.filter((b) => b.id !== cur.id)); setBelegView(""); }, "Löschen") }, "Löschen"),
+            H("button", { className: "bel-btn row", onClick: () => setBelegView("") }, "Schließen")
+          )
+        ) : null
+      );
     };
     const renderKpi = () => {
       const H = import_react.default.createElement;
@@ -15664,12 +16149,6 @@ ${stamp}
           if (r.kind === "file") return;
           if (AM_RENAME[r.slot]) {
             r.slot = AM_RENAME[r.slot];
-            changed.push(r);
-          } else if (AM_OLD_EXTRA.indexOf(r.slot) >= 0) {
-            let tgt = "";
-            for (let z = 1; z <= 5 && !tgt; z++) if (!used.has("Zusatz Foto " + z)) tgt = "Zusatz Foto " + z;
-            r.slot = tgt || "Zusatz Foto 5";
-            used.add(r.slot);
             changed.push(r);
           }
         });
@@ -15959,7 +16438,7 @@ ${stamp}
             setAmCust(c.id);
             kpiAskDeciders(c.id);
           } },
-          H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, arch ? "Abgeschlossen am " + amDateDE(new Date(c.archivedAt || Date.now())) : (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos"), (() => {
+          H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (arch ? "Abgeschlossen am " + amDateDE(new Date(c.archivedAt || Date.now())) : (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos") + (c.montageDate ? " \u00B7 Montage " + c.montageDate.split("-").reverse().join(".") + (c.montageTime ? ", " + c.montageTime : "") : "")), (() => {
             const oq = questions.filter((q) => q.custId === c.id && !q.answered).length;
             return oq ? H("span", { className: "am-cust-q" }, "\u2753 " + oq + (oq === 1 ? " offene Frage" : " offene Fragen")) : null;
           })()),
@@ -16049,20 +16528,26 @@ ${stamp}
           H("div", { className: "am-field" }, H("input", { className: "goal-reward-input am-name", style: { flex: 1, minWidth: 0, boxSizing: "border-box", fontWeight: 700, fontSize: 18 }, value: cust.name, placeholder: "Vor- und Nachname", onChange: (ev) => updateCustomer(cust.id, { name: ev.target.value }) }), copyBtn(cust.name)),
           renderDriveRow(),
           cust.archived ? H("div", { className: "settings-note", style: { margin: 0 } }, "\uD83D\uDCC1 Im Archiv seit " + amDateDE(new Date(cust.archivedAt || Date.now()))) : null,
-          cust.archived ? H("button", { className: "am-add wide", onClick: () => {
-            updateCustomer(cust.id, { archived: false, archivedAt: 0 });
-            kpiCloseByCust(cust.id, false);
-            okFx("Aus dem Archiv geholt");
-          } }, "\u21A9 Aus Archiv holen") : H("button", { className: "am-add wide", onClick: () => {
-            const fin = (dec) => {
-              updateCustomer(cust.id, { archived: true, archivedAt: Date.now() });
-              kpiCloseByCust(cust.id, true);
-              setAmCust("");
-              setAmDel(false);
-              okFx("Kunde abgeschlossen \u2013 im Archiv");
-            };
-            fin(null);
-          } }, "\u2713 Abgeschlossen")
+          H("div", { className: "am-checklist" }, [
+            ["Abgeschlossen", !!cust.archived, () => {
+              if (cust.archived) {
+                updateCustomer(cust.id, { archived: false, archivedAt: 0 });
+                kpiCloseByCust(cust.id, false);
+              } else {
+                updateCustomer(cust.id, { archived: true, archivedAt: Date.now() });
+                kpiCloseByCust(cust.id, true);
+                okFx("Kunde abgeschlossen \u2013 im Archiv");
+              }
+            }],
+            ["Planung hochgeladen", !!cust.planUp, () => updateCustomer(cust.id, { planUp: !cust.planUp })],
+            ["Angebot hochgeladen", !!cust.offerUp, () => updateCustomer(cust.id, { offerUp: !cust.offerUp })],
+            ["Finanzierung durch", !!cust.finDone, () => updateCustomer(cust.id, { finDone: !cust.finDone })],
+            ["Bezahlt", !!cust.paid, () => {
+              if (!cust.paid) playCelebrationSound();
+              updateCustomer(cust.id, { paid: !cust.paid, paidAt: cust.paid ? 0 : Date.now() });
+            }]
+          ].map((r) => H("button", { key: r[0], className: "am-chk-row" + (r[1] ? " on" : ""), onClick: r[2], "aria-pressed": r[1] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[0])))),
+          H("div", { className: "am-montage" }, H("div", { className: "am-montage-l" }, "Montagetermin"), H("div", { className: "am-montage-row" }, H("input", { type: "date", className: "goal-reward-input", "aria-label": "Montage Datum", value: cust.montageDate || "", onChange: (ev) => updateCustomer(cust.id, { montageDate: ev.target.value }) }), H("input", { type: "time", className: "goal-reward-input", "aria-label": "Montage Uhrzeit", value: cust.montageTime || "", onChange: (ev) => updateCustomer(cust.id, { montageTime: ev.target.value }) }), cust.montageDate ? H("button", { className: "am-montage-x", "aria-label": "Montagetermin entfernen", onClick: () => updateCustomer(cust.id, { montageDate: "", montageTime: "" }) }, "\u00D7") : null))
         ),
         H(
           "div",
@@ -16496,6 +16981,9 @@ ${stamp}
       };
       if (guideStep >= 0) return go(() => guideEnd());
       if (mailSheet) return go(() => setMailSheet(null));
+      if (belegCam) return go(() => { setBelegCam(false); setBelegCamN(0); });
+      if (belegView) return go(() => setBelegView(""));
+      if (showBelege) return go(() => setShowBelege(false));
       if (showKpi) return go(() => setShowKpi(false));
       if (showAreaEdit) return go(() => setShowAreaEdit(false));
       if (amEdit) return go(() => setAmEdit(null));
@@ -16567,7 +17055,7 @@ ${stamp}
         } catch (e) {
         }
       }
-    }, [showLauncher, showSettings, showAlarmSettings, leadWiz, amViewer, amCust, activeTab, subView, bookPickerOpen, addingNotebook, amAdd, showAreaEdit, showKpi, mailSheet, guideStep]);
+    }, [showLauncher, showSettings, showAlarmSettings, leadWiz, amViewer, amCust, activeTab, subView, bookPickerOpen, addingNotebook, amAdd, showAreaEdit, showKpi, showBelege, belegView, belegCam, mailSheet, guideStep]);
     const [cqDraft, setCqDraft] = (0, import_react.useState)("");
     (0, import_react.useEffect)(() => {
       if (!ready || !questions.length || !customers.length) return;
@@ -17740,7 +18228,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
             setShowSettings(false);
             setShowJournal(true);
           } }, "Erfolgsliste ansehen")),
-          item("Hinweis beim \u00D6ffnen", "Beim Start erinnert dich die App kurz an deine KPIs und Termine.", appState.openNudge !== false, (v) => patch({ openNudge: v })),
+          item("Hinweis beim \u00D6ffnen", "Beim Start erinnert dich die App kurz an deine KPIs, Termine und offenen To-Dos.", appState.openNudge !== false, (v) => patch({ openNudge: v })),
           item("Begr\u00FCndung bei verpassten KPIs", "Hast du gestern deine KPIs nicht geschafft, schreibst du in mindestens 10 Worten, warum und was du beim n\u00E4chsten Mal anders machst.", appState.missedExcuse !== false, (v) => patch({ missedExcuse: v })),
           item("Rote Termine", "Du kannst Termine und KPIs f\u00FCr 31 Tage sperren. Sie sind dann knallrot und lassen sich nicht l\u00F6schen \u2014 damit du dich daran h\u00E4ltst. Standardm\u00E4\u00DFig ist das aus.", appState.redTermine === true, (v) => patch({ redTermine: v })),
           appState.redTermine === true ? renderRedUnlockCard() : null
@@ -17926,7 +18414,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
         L.push({ k: "a4", area: "aufmass", demo: "open", slot: "Traufenh\u00F6he", title: "Ma\u00DFe in cm eintragen", body: "Bei Traufenh\u00F6he und den beiden Ziegeldeckma\u00DFen machst du zuerst das Foto. Danach erscheint unter dem Foto ein Feld \u201EMa\u00DF\u201C. Dort tippst du die Zahl ein, zum Beispiel 320, und w\u00E4hlst daneben cm oder m. Die App zeichnet den Pfeil mit dem Ma\u00DF automatisch ins Foto." });
         L.push({ k: "a5", area: "aufmass", demo: "open", sel: ".am-link-btn", title: "Dachbelegung und Luftbild", body: "Mit diesen Kn\u00F6pfen \u00F6ffnest du SimpleMeasure und die Luftbild-Portale. Die Adresse des Kunden wird dabei kopiert, damit du sie nur noch einf\u00FCgen musst." });
         L.push({ k: "a6", area: "aufmass", demo: "open", txt: "Planung erstellen", title: "Planung als PDF", body: "Am Ende des Kunden stehen die Angaben f\u00FCr die Planung. Du best\u00E4tigst, unterschreibst direkt auf dem Bildschirm und erstellst das PDF. Es l\u00E4sst sich in Google Drive speichern und teilen." });
-        L.push({ k: "a7", area: "aufmass", demo: "open", txt: "Abgeschlossen", title: "Abschlie\u00DFen und Archiv", body: "Ist ein Kunde fertig, tippst du auf \u201EAbgeschlossen\u201C. Im Archiv markierst du ihn mit \u201EBezahlt\u201C, sobald die Rechnung beglichen ist. Er wandert ins Archiv, das du in der Kundenliste aufklappst. Dort holst du ihn jederzeit zur\u00FCck." });
+        L.push({ k: "a7", area: "aufmass", demo: "open", txt: "Abgeschlossen", title: "Abschlie\u00DFen und Archiv", body: "Bei jedem Kunden hakst du ab, was erledigt ist: Abgeschlossen, Planung und Angebot hochgeladen, Finanzierung durch und Bezahlt. Darunter tr\u00E4gst du den Montagetermin ein. Mit \u201EAbgeschlossen\u201C wandert der Kunde ins Archiv, das du in der Kundenliste aufklappst. Dort holst du ihn jederzeit zur\u00FCck." });
       }
       if (has("vertrieb")) L.push({ k: "kpi", home: true, kpi: true, title: "Leads und KPI-Liste", body: "Jeder Lead steht hier automatisch. Er z\u00E4hlt als stattgefunden, sobald im Aufma\u00DF das erste Foto hochgeladen ist. Schlie\u00DFt du den Kunden ab, gilt der Lead als abgeschlossen. Haken und Entscheidung kannst du hier auch von Hand \u00E4ndern. Am Monatsende siehst du, wie viele Leads es gab und wie viele davon abgeschlossen sind." });
       if (has("training")) L.push({ k: "t1", area: "training", title: "Training", body: "Trage deine \u00DCbungen mit S\u00E4tzen, Wiederholungen und Gewicht ein. Die App zeigt dir, was du beim letzten Mal geschafft hast, damit du dich Schritt f\u00FCr Schritt steigerst. Zwischen den S\u00E4tzen l\u00E4uft ein Pausen-Timer." });
@@ -18309,6 +18797,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
         todos: [["path", { d: "M9 11l3 3L22 4" }], ["path", { d: "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" }]],
         aufmass: [["path", { d: "M4 15.5L15.5 4a1.4 1.4 0 0 1 2 0L20 6.5a1.4 1.4 0 0 1 0 2L8.5 20a1.4 1.4 0 0 1-2 0L4 17.5a1.4 1.4 0 0 1 0-2z" }], ["path", { d: "M8 12l2 2" }], ["path", { d: "M11 9l1.5 1.5" }], ["path", { d: "M14 6.5l2 2" }]],
         einwaende: [["path", { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" }]],
+        buchhaltung: [["path", { d: "M6 2h12v20l-3-2-3 2-3-2-3 2V2z" }], ["path", { d: "M9 7h6" }], ["path", { d: "M9 11h6" }], ["path", { d: "M9 15h4" }]],
         reflexion: [["ellipse", { cx: 12, cy: 9.5, rx: 6, ry: 7.5 }], ["path", { d: "M12 17v5" }], ["path", { d: "M8.5 22h7" }], ["path", { d: "M9 7.5a3.5 3.5 0 0 1 2-2" }]],
         business: [["rect", { x: 2, y: 7, width: 20, height: 14, rx: 2, ry: 2 }], ["path", { d: "M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" }]]
       };
@@ -18350,6 +18839,9 @@ window.__mymPlan || (window.__mymPlan = (function () {
         H("button", { className: "launcher-x", "aria-label": "Schließen", onClick: () => setShowLauncher(false) }, "✕"),
         renderAreaEdit(),
         renderKpi(),
+        renderBelege(),
+        renderBelegCam(),
+        renderBelegRemind(),
         H(
           "div",
           { className: "launcher-inner tall" },
@@ -18366,16 +18858,17 @@ window.__mymPlan || (window.__mymPlan = (function () {
           H(
             "div",
             { className: "launcher-mini" },
-            rows.filter((r) => !(appState.hiddenAreas || []).includes(r.k)).map((r, i) => H(
+            rows.filter((r) => r.k !== "reflexion" && !(appState.hiddenAreas || []).includes(r.k)).map((r, i) => H(
               "button",
               { key: r.k, className: "launcher-mini-btn" + (r.warn ? " warn" : ""), style: { animationDelay: 0.18 + i * 0.06 + "s" }, onClick: () => goArea(r.k), "aria-label": areaInfo(r.k).label + (r.sub ? " – " + r.sub : "") },
               H("span", { className: "launcher-mini-ic" }, launcherIcon(r.k)),
               H("span", null, areaInfo(r.k).label),
               r.count > 0 ? H("span", { className: "launcher-count red mini" }, r.count) : r.warn ? H("span", { className: "launcher-dot" }) : null
             )),
+            H("button", { key: "buchhaltung", className: "launcher-mini-btn", style: { animationDelay: "0.3s" }, onClick: () => setShowBelege(true), "aria-label": "Buchhaltung" }, H("span", { className: "launcher-mini-ic" }, launcherIcon("buchhaltung")), H("span", null, "Buchhaltung"), belegDue.length && belegActive && appState.taxRemind !== false ? H("span", { className: "launcher-count red mini" }, belegDue.reduce((s, x) => s + x.n, 0)) : null),
             false ? H("button", { className: "launcher-mini-btn biz", style: { animationDelay: "0.6s" }, onClick: () => goArea("business") }, H("span", { className: "launcher-mini-ic" }, launcherIcon("business")), H("span", null, areaInfo("business").label)) : null
           ),
-          H("div", { className: "launcher-foot" }, appState.salesOn === false ? null : H("a", { className: "launcher-leads", href: /Android/i.test(navigator.userAgent || "") ? "intent:#Intent;package=com.salesrabbit.android.sales.universal;S.browser_fallback_url=" + encodeURIComponent("https://play.google.com/store/apps/details?id=com.salesrabbit.android.sales.universal") + ";end" : (/iPhone|iPad|iPod/i.test(navigator.userAgent || "") ? "https://apps.apple.com/app/id879884387" : "https://play.google.com/store/apps/details?id=com.salesrabbit.android.sales.universal"), target: "_blank", rel: "noopener" }, "Leads"), appState.salesOn === false ? null : H("button", { className: "launcher-leads", onClick: () => setShowKpi(true) }, "KPI")), H("div", { className: "launcher-top" }, H("button", { className: "launcher-leads", onClick: () => setShowAreaEdit(true) }, "Bereiche anpassen"), H("button", { className: "launcher-leads", onClick: () => {
+          H("div", { className: "launcher-foot" }, appState.salesOn === false ? null : H("a", { className: "launcher-leads", href: /Android/i.test(navigator.userAgent || "") ? "intent:#Intent;package=com.salesrabbit.android.sales.universal;S.browser_fallback_url=" + encodeURIComponent("https://play.google.com/store/apps/details?id=com.salesrabbit.android.sales.universal") + ";end" : (/iPhone|iPad|iPod/i.test(navigator.userAgent || "") ? "https://apps.apple.com/app/id879884387" : "https://play.google.com/store/apps/details?id=com.salesrabbit.android.sales.universal"), target: "_blank", rel: "noopener" }, "Leads"), appState.salesOn === false ? null : H("button", { className: "launcher-leads", onClick: () => setShowKpi(true) }, "KPI"), (appState.hiddenAreas || []).includes("reflexion") ? null : H("button", { className: "launcher-leads", onClick: () => goArea("reflexion"), "aria-label": "Reflexion" }, "Reflexion", (rows.find((r) => r.k === "reflexion") || {}).warn ? H("span", { className: "launcher-dot", style: { marginLeft: 6 } }) : null)), H("div", { className: "launcher-top" }, H("button", { className: "launcher-leads", onClick: () => setShowAreaEdit(true) }, "Bereiche anpassen"), H("button", { className: "launcher-leads", onClick: () => {
             goArea("daily");
             setShowSettings(true);
           } }, "Einstellungen"))
@@ -20668,6 +21161,52 @@ window.__mymPlan || (window.__mymPlan = (function () {
     html .day-modal { max-height: calc(var(--vvh, 100dvh) - 24px); }
     html .settings-pop, html .appt-editor, html .timeline-habit-add-form, html .timeline-add-form, html .delete-confirm { top: calc(var(--vvt, 0px) + var(--vvh, 100dvh) / 2); max-height: calc(var(--vvh, 100dvh) - 24px); overflow-y: auto; }
 
+    html .nudge-todos-list { max-height: 34vh; overflow-y: auto; -webkit-overflow-scrolling: touch; text-align: left; }
+    html .nudge-todo-group { padding: 6px 0 2px; }
+    html .nudge-todo-h { font-size: 12px; letter-spacing: 0.02em; opacity: 0.7; margin-bottom: 3px; }
+    html .nudge-todo { display: flex; gap: 8px; font-size: 14px; line-height: 1.4; padding: 3px 0; }
+    html .nudge-todo-n { flex: none; min-width: 20px; opacity: 0.6; }
+    html .am-checklist { display: flex; flex-direction: column; margin-top: 4px; }
+    html .am-chk-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 2px; background: none; border: 0; border-top: 1px solid rgba(128, 128, 128, 0.22); color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; flex-shrink: 0; }
+    html .am-chk-row:first-child { border-top: 0; }
+    html .am-chk-box { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid rgba(128, 128, 128, 0.55); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1; }
+    html .am-chk-row.on .am-chk-box { background: linear-gradient(180deg, rgba(92, 184, 124, 0.30), rgba(46, 120, 76, 0.22)); border-color: rgba(120, 206, 150, 0.6); color: #9BE0B2; }
+    html .md-root[data-theme="light"] .am-chk-row.on .am-chk-box { background: linear-gradient(180deg, rgba(60, 160, 100, 0.20), rgba(40, 130, 80, 0.14)); border-color: rgba(40, 130, 80, 0.55); color: #1E7B46; }
+    html .am-montage { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(128, 128, 128, 0.22); flex-shrink: 0; }
+    html .am-montage-l { font-size: 15px; }
+    html .am-montage-row { display: flex; gap: 8px; align-items: center; }
+    html .am-montage-row input { flex: 1; min-width: 0; box-sizing: border-box; }
+    html .am-montage-x { flex: none; width: 32px; height: 32px; border-radius: 10px; border: 1px solid rgba(128, 128, 128, 0.4); background: none; color: inherit; font-size: 18px; cursor: pointer; }
+    html .bel-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; flex-shrink: 0; }
+    html .bel-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px 6px; border-radius: 16px; border: 1px solid rgba(128, 128, 128, 0.28); background: var(--panel, rgba(128, 128, 128, 0.08)); color: inherit; font: inherit; font-size: 14px; cursor: pointer; flex-shrink: 0; }
+    html .bel-btn.row { flex-direction: row; padding: 12px; }
+    html .bel-ic { font-size: 22px; line-height: 1; }
+    html .bel-month { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; border: 1px solid rgba(128, 128, 128, 0.28); background: var(--panel, rgba(128, 128, 128, 0.08)); flex-shrink: 0; }
+    html .bel-month-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    html .bel-month-t { display: flex; flex-direction: column; gap: 2px; font-size: 16px; }
+    html .bel-month-s { font-size: 12px; opacity: 0.7; }
+    html .bel-send { flex: none; padding: 9px 18px; border-radius: 12px; border: 1px solid rgba(128, 128, 128, 0.4); background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+    html .bel-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    html .bel-th { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border-radius: 10px; border: 1px solid rgba(128, 128, 128, 0.3); background: rgba(128, 128, 128, 0.12); color: inherit; cursor: pointer; }
+    html .bel-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    html .bel-th.sent img { opacity: 0.55; }
+    html .bel-th-d { position: relative; z-index: 1; width: 100%; padding: 2px 0; font-size: 10px; text-align: center; background: rgba(0, 0, 0, 0.55); color: #fff; }
+    html .bel-pdf { font-size: 26px; margin: auto; }
+    html .bel-set { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+    html .bel-set input { width: 100%; box-sizing: border-box; }
+    html .bel-set-h { font-size: 16px; font-weight: 700; }
+    html .bel-big { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 10px; }
+    html .bel-pdf-big { padding: 24px 8px; text-align: center; font-size: 16px; }
+    html .bel-date { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
+    html .bel-date input { width: auto; flex: none; }
+    html .bel-cam { position: fixed; inset: 0; z-index: 1300; background: #000; display: flex; flex-direction: column; }
+    html .bel-cam-video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000; }
+    html .bel-cam-hint { position: absolute; top: max(16px, env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; color: #fff; font-size: 14px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); pointer-events: none; }
+    html .bel-cam-bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 18px 22px calc(22px + env(safe-area-inset-bottom, 0px)); background: #000; }
+    html .bel-cam-side { flex: 1; color: #fff; font: inherit; font-size: 16px; background: none; border: 0; text-align: left; cursor: pointer; }
+    html .bel-cam-side.ghost { cursor: default; }
+    html .bel-cam-shot { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: rgba(255, 255, 255, 0.92); box-shadow: inset 0 0 0 4px #000; cursor: pointer; }
+    html .bel-cam-shot:active { background: #ddd; }
     button.area-hero { width: 100%; text-align: left; color: var(--paper); font: inherit; cursor: pointer; }
     .area-hero-home { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--fog); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--hairline); white-space: nowrap; }
     .train-head .train-sum { flex: 1; text-align: left; }
@@ -23029,7 +23568,14 @@ window.__mymPlan || (window.__mymPlan = (function () {
     })(), noticeMsg && /* @__PURE__ */ import_react.default.createElement("div", { className: "day-flash notice-flash" }, noticeMsg), openNudge && !missedForced && (() => {
       const items = [...(appState.habitTemplate || []), ...(appState.kpiTemplate || [])].filter((h) => (h.name || "").trim() && habitOnDay(h, todayKey)).slice(0, 4);
       const nToday = apptsFor(todayKey).filter((x) => (x.title || "").trim()).length;
-      return /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm", style: { zIndex: 990 } }, /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm-text", style: { fontWeight: 700, fontSize: 17 } }, "K\xFCmmere dich um deine KPIs und Termine"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, nToday === 0 ? "Heute ist noch nichts geplant." : nToday === 1 ? "Heute steht 1 Termin an." : "Heute stehen " + nToday + " Termine an."), items.map((h, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: i, className: "nudge-item" }, /* @__PURE__ */ import_react.default.createElement("b", null, h.name), h.trigger ? /* @__PURE__ */ import_react.default.createElement("div", null, "Weil: " + h.trigger) : null, h.ziel ? /* @__PURE__ */ import_react.default.createElement("div", null, "Dann erreichst du: " + h.ziel) : null)), yearGoalData && (yearGoalData.goal || "").trim() ? /* @__PURE__ */ import_react.default.createElement("div", { className: "nudge-item" }, "Alles zusammen f\xFChrt zu deinem Jahresziel: ", /* @__PURE__ */ import_react.default.createElement("b", null, yearGoalData.goal)) : null, /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn", onClick: () => setOpenNudge(false) }, "Los geht\u2019s"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => {
+      return /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm", style: { zIndex: 990 } }, /* @__PURE__ */ import_react.default.createElement("div", { className: "delete-confirm-text", style: { fontWeight: 700, fontSize: 17 } }, "K\xFCmmere dich um deine KPIs, Termine und To-Dos"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, nToday === 0 ? "Heute ist noch nichts geplant." : nToday === 1 ? "Heute steht 1 Termin an." : "Heute stehen " + nToday + " Termine an."), items.map((h, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: i, className: "nudge-item" }, /* @__PURE__ */ import_react.default.createElement("b", null, h.name), h.trigger ? /* @__PURE__ */ import_react.default.createElement("div", null, "Weil: " + h.trigger) : null, h.ziel ? /* @__PURE__ */ import_react.default.createElement("div", null, "Dann erreichst du: " + h.ziel) : null)), (() => {
+      const H = import_react.default.createElement;
+      const open = todos.filter((t) => !t.done && (t.text || "").trim());
+      if (!open.length) return null;
+      let n = 0;
+      const groups = [...QUADS, { k: "inbox", icon: "\uD83D\uDCE5", label: "Nicht eingeordnet" }].map((q) => ({ q, list: open.filter((t) => (t.quadrant || "inbox") === q.k) })).filter((g) => g.list.length);
+      return H("div", { key: "nudge-todos", className: "nudge-todos" }, H("div", { className: "nudge-item", style: { fontWeight: 700 } }, "Offene To-Dos: " + open.length), H("div", { className: "nudge-todos-list" }, groups.map((g) => H("div", { key: g.q.k, className: "nudge-todo-group" }, H("div", { className: "nudge-todo-h" }, g.q.icon + " " + g.q.label + " (" + g.list.length + ")"), g.list.map((t) => H("div", { key: t.id, className: "nudge-todo" }, H("span", { className: "nudge-todo-n" }, ++n + "."), H("span", null, t.text)))))));
+    })(), yearGoalData && (yearGoalData.goal || "").trim() ? /* @__PURE__ */ import_react.default.createElement("div", { className: "nudge-item" }, "Alles zusammen f\xFChrt zu deinem Jahresziel: ", /* @__PURE__ */ import_react.default.createElement("b", null, yearGoalData.goal)) : null, /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn", onClick: () => setOpenNudge(false) }, "Los geht\u2019s"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => {
         setOpenNudge(false);
         saveAppState({ ...appState, openNudge: false });
       } }, "Nicht mehr anzeigen"));
