@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 185 \u2014 17.12.2026";
+  var APP_BUILD = "Aufbau 189 \u2014 17.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -15743,6 +15743,7 @@ ${stamp}
       let n = 0;
       const metas = [], imgs = {};
       for (const f of list) {
+        if (list.length > 1) setBelegBusy("Wird verarbeitet … " + (n + 1) + " von " + list.length);
         try {
           const isPdf = /pdf/i.test(f.type) || /\.pdf$/i.test(f.name || "");
           const data = isPdf ? await belegReadFile(f) : await belegScan(f, look, crop);
@@ -15804,66 +15805,268 @@ ${stamp}
       end.setUint32(0, 101010256, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cenLen, true); end.setUint32(16, off, true);
       return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: "application/zip" });
     };
+    const BELEG_SUBJ_DEF = "Belege {Monat}";
+    const BELEG_BODY_DEF = "Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie die Belege für {Monat} ({Anzahl}).\n\nBei Rückfragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n{Name}";
+    const belegFill = (t, mk, n) => String(t).replace(/\{Monat\}/g, belegLabel(mk)).replace(/\{Anzahl\}/g, n + (n === 1 ? " Beleg" : " Belege")).replace(/\{Name\}/g, (appState.taxName || "").trim() || "Fabian Weber");
+    const belegJpegSize = (b) => {
+      let i = 2;
+      while (i + 9 < b.length) {
+        if (b[i] !== 255) { i++; continue; }
+        const m = b[i + 1];
+        if (m >= 192 && m <= 207 && m !== 196 && m !== 200 && m !== 204) return { h: b[i + 5] << 8 | b[i + 6], w: b[i + 7] << 8 | b[i + 8] };
+        i += 2 + (b[i + 2] << 8 | b[i + 3]);
+      }
+      return null;
+    };
+    const belegPdf = (imgs) => {
+      const enc = new TextEncoder(), chunks = [], offs = [];
+      let off = 0;
+      const put = (x) => { const u = typeof x === "string" ? enc.encode(x) : x; chunks.push(u); off += u.length; };
+      const n = imgs.length;
+      put("%PDF-1.4\n");
+      offs[1] = off; put("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+      offs[2] = off; put("2 0 obj\n<< /Type /Pages /Count " + n + " /Kids [" + imgs.map((_, i) => 3 + 3 * i + " 0 R").join(" ") + "] >>\nendobj\n");
+      imgs.forEach((im, i) => {
+        const W = 595, Hh = Math.round(595 * im.h / im.w), pn = 3 + 3 * i, cn = 4 + 3 * i, xn = 5 + 3 * i, cs = "q " + W + " 0 0 " + Hh + " 0 0 cm /Im0 Do Q";
+        offs[pn] = off; put(pn + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + Hh + "] /Resources << /XObject << /Im0 " + xn + " 0 R >> >> /Contents " + cn + " 0 R >>\nendobj\n");
+        offs[cn] = off; put(cn + " 0 obj\n<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream\nendobj\n");
+        offs[xn] = off; put(xn + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + im.w + " /Height " + im.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + im.bytes.length + " >>\nstream\n");
+        put(im.bytes); put("\nendstream\nendobj\n");
+      });
+      const total = 2 + 3 * n, xo = off;
+      let x = "xref\n0 " + (total + 1) + "\n0000000000 65535 f \n";
+      for (let k = 1; k <= total; k++) x += String(offs[k]).padStart(10, "0") + " 00000 n \n";
+      put(x);
+      put("trailer\n<< /Size " + (total + 1) + " /Root 1 0 R >>\nstartxref\n" + xo + "\n%%EOF");
+      return new Blob(chunks, { type: "application/pdf" });
+    };
+    const belegGmailTok = (0, import_react.useRef)({ token: "", exp: 0 });
+    const belegGmailToken = () => new Promise((res, rej) => {
+      const t = belegGmailTok.current;
+      if (t.token && Date.now() < t.exp) { res(t.token); return; }
+      const cid = (gcalCfgRef.current || {}).clientId;
+      if (!cid) { rej(new Error("Keine Google-Client-ID eingetragen")); return; }
+      if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) { rej(new Error("Google-Skript ist noch nicht geladen")); return; }
+      try {
+        const tc = window.google.accounts.oauth2.initTokenClient({
+          client_id: cid,
+          scope: "https://www.googleapis.com/auth/gmail.compose",
+          callback: (resp) => {
+            if (resp && resp.access_token) {
+              belegGmailTok.current = { token: resp.access_token, exp: Date.now() + (Number(resp.expires_in) || 3600) * 1e3 - 6e4 };
+              res(resp.access_token);
+            } else rej(new Error("Anmeldung fehlgeschlagen" + (resp && resp.error ? " (" + resp.error + ")" : "")));
+          },
+          error_callback: (e) => rej(new Error("Anmeldung abgebrochen oder blockiert" + (e && e.type ? " (" + e.type + ")" : "")))
+        });
+        tc.requestAccessToken({ prompt: appState.belegGmailOk ? "" : "consent" });
+      } catch (e) {
+        rej(new Error("Google-Anmeldung nicht verfügbar"));
+      }
+    });
+    const belegB64 = (u8, wrap) => {
+      const CH = 57 * 512, out = [];
+      for (let i = 0; i < u8.length; i += CH) {
+        const sl = u8.subarray(i, i + CH);
+        let s = "";
+        for (let j = 0; j < sl.length; j += 8192) s += String.fromCharCode.apply(null, sl.subarray(j, j + 8192));
+        const b = btoa(s);
+        out.push(wrap ? b.replace(/.{76}/g, "$&\r\n") : b);
+      }
+      return wrap ? out.join("").replace(/(\r\n)?$/, "\r\n") : out.join("");
+    };
+    const belegSubjEnc = (s) => {
+      if (/^[\x20-\x7e]*$/.test(s)) return s;
+      const enc = new TextEncoder(), words = [];
+      let cur = "", curLen = 0;
+      for (const ch of Array.from(s)) {
+        const l = enc.encode(ch).length;
+        if (curLen + l > 42) { words.push(cur); cur = ""; curLen = 0; }
+        cur += ch;
+        curLen += l;
+      }
+      if (cur) words.push(cur);
+      return words.map((w) => "=?UTF-8?B?" + belegB64(enc.encode(w), false) + "?=").join("\r\n ");
+    };
+    const belegMime = (to, subject, body, zipBlob, zipName) => new Promise(async (res, rej) => {
+      try {
+        const enc = new TextEncoder(), bd = "mym" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        const zbytes = new Uint8Array(await zipBlob.arrayBuffer());
+        const head = (to ? "To: " + to + "\r\n" : "") + "Subject: " + belegSubjEnc(subject) + "\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"" + bd + "\"\r\n\r\n";
+        const txt = "--" + bd + "\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" + belegB64(enc.encode(body), true) + "\r\n";
+        const att = "--" + bd + "\r\nContent-Type: application/zip; name=\"" + zipName + "\"\r\nContent-Disposition: attachment; filename=\"" + zipName + "\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" + belegB64(zbytes, true) + "\r\n--" + bd + "--\r\n";
+        res(new Blob([head, txt, att], { type: "message/rfc822" }));
+      } catch (e) {
+        rej(e);
+      }
+    });
+    const belegDraft = async (tok, to, subject, body, zipBlob, zipName) => {
+      const mime = await belegMime(to, subject, body, zipBlob, zipName);
+      const r = await fetch("https://gmail.googleapis.com/upload/gmail/v1/users/me/drafts?uploadType=media", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "message/rfc822" }, body: mime });
+      if (!r.ok) {
+        let m = "";
+        try { m = (await r.json()).error.message || ""; } catch (e) {}
+        if (r.status === 401) belegGmailTok.current = { token: "", exp: 0 };
+        if (r.status === 403 && /not been used|disabled|has not/i.test(m)) throw new Error("Die Gmail API ist im Google-Cloud-Projekt noch nicht aktiviert");
+        throw new Error("Gmail meldet Fehler " + r.status + (m ? ": " + m : ""));
+      }
+      return r.json();
+    };
     const belegSend = async (mk) => {
+      const useDraft = !!(gcalCfgRef.current && gcalCfgRef.current.clientId) && appState.belegDraft !== false;
+      let tokP = null;
+      if (useDraft) { tokP = belegGmailToken(); tokP.catch(() => {}); }
       const items = belegRef.current.filter((b) => belegKey(b.d) === mk).sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
       if (!items.length) return;
-      setBelegBusy("ZIP wird erstellt …");
+      setBelegBusy("Belege werden vorbereitet …");
+      const files = [];
+      const folder = "Belege_" + BELEG_MON[+mk.slice(5, 7) - 1] + "_" + mk.slice(0, 4);
       try {
         const all = await belegTx("readonly", (st) => st.getAll());
         const map = {};
         (all || []).forEach((r) => { map[r.id] = r; });
-        const folder = "Belege_" + BELEG_MON[+mk.slice(5, 7) - 1] + "_" + mk.slice(0, 4);
-        const cnt = {}, files = [];
+        const cnt = {};
         items.forEach((b) => {
           const r = map[b.id];
           if (!r) return;
           cnt[b.d] = (cnt[b.d] || 0) + 1;
-          files.push({ name: folder + "/Beleg_" + b.d + "_" + String(cnt[b.d]).padStart(2, "0") + (b.kind === "pdf" ? ".pdf" : ".jpg"), bytes: belegBytes(r.data) });
+          files.push({ base: "Beleg_" + b.d + "_" + String(cnt[b.d]).padStart(2, "0") + (b.kind === "pdf" ? ".pdf" : ".jpg"), bytes: belegBytes(r.data), pdf: b.kind === "pdf" });
         });
         if (!files.length) throw new Error("empty");
-        belegZipRef.current = { blob: belegZip(files), fname: folder + ".zip" };
       } catch (e) {
         setBelegBusy("");
-        showNotice("ZIP konnte nicht erstellt werden");
+        showNotice("Belege konnten nicht vorbereitet werden");
         return;
       }
       setBelegBusy("");
-      const who = (appState.taxName || "").trim() || "Fabian Weber";
-      const subject = "Belege " + belegLabel(mk);
-      const body = "Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie die Belege für " + belegLabel(mk) + " (" + items.length + (items.length === 1 ? " Beleg" : " Belege") + ") als ZIP-Datei.\n\nBei Rückfragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n" + who;
-      const z = belegZipRef.current;
+      const TARGET = 17e6;
+      const total = () => files.reduce((s, f) => s + f.bytes.length, 0);
+      if (total() > TARGET) {
+        const steps = [[1600, 0.72], [1300, 0.62], [1100, 0.52], [900, 0.45]];
+        for (const st of steps) {
+          if (total() <= TARGET) break;
+          setBelegBusy("Belege werden für die Mail verkleinert …");
+          for (const f of files) {
+            if (f.pdf) continue;
+            try {
+              const bl = new Blob([f.orig || f.bytes], { type: "image/jpeg" });
+              if (!f.orig) f.orig = f.bytes;
+              const url = URL.createObjectURL(bl);
+              const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+              URL.revokeObjectURL(url);
+              const sc = Math.min(1, st[0] / Math.max(img.naturalWidth, img.naturalHeight));
+              const cv = document.createElement("canvas");
+              cv.width = Math.max(1, Math.round(img.naturalWidth * sc));
+              cv.height = Math.max(1, Math.round(img.naturalHeight * sc));
+              cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+              const out = await new Promise((res) => cv.toBlob(res, "image/jpeg", st[1]));
+              if (out) f.bytes = new Uint8Array(await out.arrayBuffer());
+            } catch (e) {}
+          }
+          setBelegBusy("");
+        }
+        setBelegBusy("");
+        if (total() > 24e6) showNotice("Die Mail ist sehr groß – evtl. nimmt sie dein Anbieter nicht an");
+      }
+      const parts = [files];
+      if (useDraft) {
+        try {
+          setBelegBusy("Entwurf wird in Gmail angelegt …");
+          const tok = await tokP;
+          const zipName = folder + ".zip";
+          const subject = belegFill(appState.taxSubject || BELEG_SUBJ_DEF, mk, items.length);
+          const body = belegFill(appState.taxBody || BELEG_BODY_DEF, mk, items.length);
+          const zip = belegZip(files.map((f) => ({ name: folder + "/" + f.base, bytes: f.bytes })));
+          const d = await belegDraft(tok, (appState.taxMail || "").trim(), subject, body, zip, zipName);
+          setBelegBusy("");
+          if (!appState.belegGmailOk) saveAppState(Object.assign({}, appState, { belegGmailOk: true }));
+          const ua = navigator.userAgent || "";
+          const markDone = () => {
+            saveBelege(belegRef.current.map((b) => belegKey(b.d) === mk ? Object.assign({}, b, { sent: Date.now() }) : b));
+            okFx("Als gesendet markiert");
+          };
+          askConfirm("Der Entwurf liegt in Gmail unter „Entwürfe“ – mit Empfänger, Text und ZIP-Datei. Jetzt Gmail öffnen?", () => {
+            try {
+              if (/Android/i.test(ua)) window.location.href = "intent://#Intent;package=com.google.android.gm;end";
+              else if (/iPhone|iPad|iPod/i.test(ua)) window.location.href = "googlegmail://";
+              else window.open("https://mail.google.com/mail/u/0/#drafts" + (d && d.message && d.message.id ? "?compose=" + d.message.id : ""), "_blank");
+            } catch (e) {}
+            setTimeout(() => askConfirm("Hast du die E-Mail mit den Belegen für " + belegLabel(mk) + " in Gmail abgeschickt?", markDone, "Ja, gesendet"), 800);
+          }, "Gmail öffnen");
+          return;
+        } catch (e) {
+          setBelegBusy("");
+          showNotice((e && e.message ? e.message : "Gmail-Entwurf nicht möglich") + " – es geht über Teilen weiter");
+        }
+      }
       const mail = (appState.taxMail || "").trim();
       const markSent = () => {
         saveBelege(belegRef.current.map((b) => belegKey(b.d) === mk ? Object.assign({}, b, { sent: Date.now() }) : b));
         okFx("Als gesendet markiert");
       };
-      const ask = () => askConfirm("Hast du die E-Mail mit den Belegen für " + belegLabel(mk) + " abgeschickt?", markSent, "Ja, gesendet");
-      try {
-        const file = new File([z.blob], z.fname, { type: "application/zip" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          if (mail) { try { navigator.clipboard.writeText(mail).catch(() => {}); } catch (e) {} }
-          await navigator.share({ files: [file], title: subject, text: body });
-          ask();
-          return;
+      const sendPart = async (pi) => {
+        const pf = parts[pi], np = parts.length;
+        const suffix = np > 1 ? " (Teil " + (pi + 1) + " von " + np + ")" : "";
+        const subject = belegFill(appState.taxSubject || BELEG_SUBJ_DEF, mk, items.length) + suffix;
+        const body = belegFill(appState.taxBody || BELEG_BODY_DEF, mk, items.length) + (np > 1 ? "\n\n(Teil " + (pi + 1) + " von " + np + ")" : "");
+        const zipName = folder + (np > 1 ? "_Teil" + (pi + 1) : "");
+        const zip = belegZip(pf.map((f) => ({ name: folder + "/" + f.base, bytes: f.bytes })));
+        const next = () => {
+          if (pi + 1 < np) askConfirm("Hast du die E-Mail" + suffix + " abgeschickt? Dann geht es mit Teil " + (pi + 2) + " von " + np + " weiter.", () => sendPart(pi + 1), "Weiter mit Teil " + (pi + 2));
+          else askConfirm("Hast du die E-Mail mit den Belegen für " + belegLabel(mk) + " abgeschickt?", markSent, "Ja, gesendet");
+        };
+        const tryShare = async (arr) => {
+          try {
+            if (!(navigator.canShare && navigator.canShare({ files: arr }))) return "no";
+            if (mail) { try { navigator.clipboard.writeText(mail).catch(() => {}); } catch (e) {} }
+            await navigator.share({ files: arr, title: subject, text: body });
+            return "ok";
+          } catch (e) {
+            return e && e.name === "AbortError" ? "abort" : "no";
+          }
+        };
+        const mk2 = (f) => new File([f.bytes], f.base, { type: f.pdf ? "application/pdf" : "image/jpeg" });
+        let r = await tryShare([new File([zip], zipName + ".zip", { type: "application/zip" })]);
+        if (r === "no" && appState.belegPdfFallback === true && pf.length <= 10) r = await tryShare(pf.map(mk2));
+        if (r === "no" && appState.belegPdfFallback === true) {
+          try {
+            const imgs = pf.filter((f) => !f.pdf).map((f) => Object.assign({ bytes: f.bytes }, belegJpegSize(f.bytes))).filter((f) => f.w && f.h);
+            const pdfs = pf.filter((f) => f.pdf);
+            if (imgs.length && pdfs.length <= 9) r = await tryShare([new File([belegPdf(imgs)], zipName + ".pdf", { type: "application/pdf" })].concat(pdfs.map(mk2)));
+          } catch (e) {}
         }
-      } catch (e) {
-        if (e && e.name === "AbortError") return;
-      }
-      try {
-        const url = URL.createObjectURL(z.blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = z.fname;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 8000);
-      } catch (e) {}
-      showNotice("ZIP gespeichert – bitte an die E-Mail anhängen");
-      setTimeout(() => {
-        try { window.location.href = "mailto:" + encodeURIComponent(mail).replace(/%40/g, "@") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body); } catch (e) {}
-        ask();
-      }, 900);
+        if (r === "abort") return;
+        if (r === "ok") { next(); return; }
+        try {
+          const url = URL.createObjectURL(zip);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = zipName + ".zip";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 8000);
+        } catch (e) {}
+        showNotice("ZIP gespeichert – bitte an die E-Mail anhängen");
+        setTimeout(() => {
+          try {
+            const q = "subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+            const app = appState.taxApp || "std";
+            const ua = navigator.userAgent || "";
+            const gm = app === "gmail";
+            let href = "mailto:" + encodeURIComponent(mail).replace(/%40/g, "@") + "?" + q;
+            if (app !== "std") {
+              if (/Android/i.test(ua)) href = "intent:" + mail + "?" + q + "#Intent;scheme=mailto;package=" + (gm ? "com.google.android.gm" : "com.microsoft.office.outlook") + ";end";
+              else if (/iPhone|iPad|iPod/i.test(ua)) href = (gm ? "googlegmail:///co?to=" : "ms-outlook://compose?to=") + encodeURIComponent(mail) + "&" + q;
+              else href = gm ? "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(mail) + "&" + q : "https://outlook.office.com/mail/deeplink/compose?to=" + encodeURIComponent(mail) + "&" + q;
+            }
+            window.location.href = href;
+          } catch (e) {}
+          next();
+        }, 900);
+      };
+      if (parts.length > 1) showNotice("Die Belege gehen in " + parts.length + " E-Mails raus (je ca. 15 MB)");
+      sendPart(0);
     };
     (0, import_react.useEffect)(() => {
       if (!belegCam) return;
@@ -16001,7 +16204,22 @@ ${stamp}
         H("div", { className: "bel-set" },
           H("div", { className: "bel-set-h" }, "Steuerberater"),
           H("input", { className: "goal-reward-input", type: "email", inputMode: "email", placeholder: "E-Mail des Steuerberaters", value: appState.taxMail || "", onChange: (ev) => saveAppState(Object.assign({}, appState, { taxMail: ev.target.value })) }),
+          H("div", { className: "set-item-t" }, "Betreff"),
+          H("input", { className: "goal-reward-input", value: appState.taxSubject != null ? appState.taxSubject : BELEG_SUBJ_DEF, onChange: (ev) => saveAppState(Object.assign({}, appState, { taxSubject: ev.target.value })) }),
+          H("div", { className: "set-item-t" }, "Nachricht"),
+          H("textarea", { className: "goal-reward-input", rows: 9, style: { fontFamily: "inherit", resize: "vertical" }, value: appState.taxBody != null ? appState.taxBody : BELEG_BODY_DEF, onChange: (ev) => saveAppState(Object.assign({}, appState, { taxBody: ev.target.value })) }),
+          H("div", { className: "area-edit-note" }, "Platzhalter: {Monat}, {Anzahl}, {Name}"),
+          appState.taxSubject != null || appState.taxBody != null ? H("button", { className: "bel-send", style: { alignSelf: "flex-start" }, onClick: () => saveAppState(Object.assign({}, appState, { taxSubject: null, taxBody: null })) }, "Standardtext") : null,
           H("input", { className: "goal-reward-input", placeholder: "Dein Name (Grußformel)", value: appState.taxName != null ? appState.taxName : "Fabian Weber", onChange: (ev) => saveAppState(Object.assign({}, appState, { taxName: ev.target.value })) }),
+          H("div", { className: "area-edit-note" }, (gcalCfgRef.current && gcalCfgRef.current.clientId) ? "Gmail-Entwurf ist möglich: Die App legt die Mail mit Empfänger, Text und ZIP als Entwurf in deinem Gmail an." : "Für einen fertigen Gmail-Entwurf mit ZIP: Google-Client-ID unter Einstellungen → Google Kalender eintragen und in Google Cloud die Gmail API aktivieren."),
+          (gcalCfgRef.current && gcalCfgRef.current.clientId) ? H("div", { className: "am-checklist" }, row("Als Gmail-Entwurf anlegen", appState.belegDraft !== false, () => saveAppState(Object.assign({}, appState, { belegDraft: appState.belegDraft === false })))) : null,
+          H("div", { className: "am-checklist" }, row("Falls ZIP nicht teilbar: als PDF anhängen", appState.belegPdfFallback === true, () => saveAppState(Object.assign({}, appState, { belegPdfFallback: appState.belegPdfFallback !== true })))),
+          H("div", { className: "set-item-t" }, "Mail-App, falls Teilen nicht geht"),
+          H("div", { className: "am-checklist" },
+            row("Standard-Mail-App", (appState.taxApp || "std") === "std", () => saveAppState(Object.assign({}, appState, { taxApp: "std" }))),
+            row("Gmail", appState.taxApp === "gmail", () => saveAppState(Object.assign({}, appState, { taxApp: "gmail" }))),
+            row("Outlook", appState.taxApp === "outlook", () => saveAppState(Object.assign({}, appState, { taxApp: "outlook" })))
+          ),
           H("div", { className: "am-checklist" },
             row("Automatisch zuschneiden", crop, () => saveAppState(Object.assign({}, appState, { belegCrop: !crop }))),
             row("Scan-Optik (kontrastreich, schwarz-weiß)", look, () => saveAppState(Object.assign({}, appState, { belegLook: !look }))),
