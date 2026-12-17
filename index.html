@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0A0A0C">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><script>try{if(navigator.storage&&navigator.storage.persist){navigator.storage.persist();}}catch(e){}</script><script>(function(){var r=document.documentElement;function u(){var v=window.visualViewport;if(!v)return;r.style.setProperty("--vvh",v.height+"px");r.style.setProperty("--vvt",v.offsetTop+"px");}if(window.visualViewport){window.visualViewport.addEventListener("resize",u);window.visualViewport.addEventListener("scroll",u);u();}document.addEventListener("focusin",function(e){var t=e.target;if(t&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&t.closest&&t.closest(".day-modal,.appt-editor,.settings-pop,.timeline-add-form,.timeline-habit-add-form")){setTimeout(function(){try{t.scrollIntoView({block:"center",behavior:"smooth"});}catch(x){}},320);}});})();</script>
 <meta name="apple-mobile-web-app-title" content="Master Life">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 134 \u2014 16.12.2026";
+  var APP_BUILD = "Aufbau 174 \u2014 17.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -12990,32 +12990,8 @@ try {
   };
   var LIFE_AREAS = ["Produktivit\xE4t", "Familie", "Freunde", "Beruf", "Finanziell", "Self Care", "Partnerschaft"];
   var ONBOARDING_STEPS = [
-    {
-      icon: "\u{1F3C6}",
-      title: "Willkommen",
-      body: "Der Kalender, der dein Jahresziel \xFCber dem heutigen Tag stehen hat. Genau das fehlt \xFCberall sonst: Kalender wissen nichts von deinen Zielen, Ziel-Apps nichts von deinen Terminen. Hier steht beides auf einem Bildschirm \u2014 Jahr, Quartal, Monat, Woche und darunter der Tag, an dem du sie einl\xF6st."
-    },
-    {
-      icon: "\u270D\uFE0F",
-      title: "Anfangsreflexion",
-      body: "Zu Beginn jedes Zyklus kannst du festhalten, wo du gerade stehst: wie zufrieden du in den einzelnen Lebensbereichen bist und was du erreichen willst. Diese Standortbestimmung bleibt das ganze Jahr \xFCber stehen, sodass du am Ende vergleichen kannst, was sich ver\xE4ndert hat."
-    },
-    {
-      icon: "\u{1F4C5}",
-      title: "Termine",
-      body: "Du kannst Termine mit Uhrzeit und Dauer eintragen, sie als ganzt\xE4gig kennzeichnen oder als Geburtstag anlegen, der sich jedes Jahr von selbst wiederholt. Termine, die sich wiederholen, erkennst du am Symbol \u{1F501}."
-    },
-    {
-      icon: "\u{1F56F}",
-      title: "Abschlussreflexion",
-      body: "Am Ende des Jahres hast du die M\xF6glichkeit zur\xFCckzuschauen: Hast du erreicht, was du dir vorgenommen hattest, und was hast du gelernt? Darum musst du dich nicht selbst k\xFCmmern: Die App meldet sich von allein, wenn es so weit ist, und erinnert dich so lange, bis die Reflexion ausgef\xFCllt ist \u2014 denn ohne R\xFCckblick wiederholt man dieselben Fehler. Danach beginnt ein neuer Zyklus mit einer neuen Anfangsreflexion."
-    },
-    {
-      icon: "\u{1F4C8}",
-      title: "Habits & KPIs",
-      body: "KPIs sind messbare Gewohnheiten, an denen du deinen Fortschritt ablesen kannst. Zwei sind ein guter Anfang, damit es machbar bleibt. Die App z\xE4hlt die Tage mit, bis daraus eine echte Gewohnheit geworden ist \u2014 laut Forschung dauert das im Schnitt 66 Tage."
-    }
-
+    { icon: "\u{1F3C6}", title: "Willkommen", body: "Master Your Life ist dein Platz für Ziele, Termine, Gewohnheiten und die Arbeit mit deinen Kunden. Alles liegt in einer App." },
+    { icon: "\u{1F9ED}", title: "So lernst du die App kennen", body: "Als Nächstes wählst du, wofür du die App nutzen willst, zum Beispiel Aufmaße, Termine oder Training. Danach führt dich die App Schritt für Schritt durch genau diese Bereiche und erklärt nur, was du wirklich brauchst." }
   ];
   function blankAnfangs() {
     return {
@@ -13448,7 +13424,7 @@ try {
       { tab: "notizen", icon: "\u{1F449}", title: "Seiten bl\u00e4ttern", body: "Wische unten auf der beschriebenen Seite nach links \u2014 so bl\u00e4tterst du zur n\u00e4chsten Seite, wie in einem echten Buch. Nach rechts geht es zur\u00fcck. Bist du auf der letzten Seite, bringt dich derselbe Wisch ins n\u00e4chste Buch. F\u00fcr diesen Schritt z\u00e4hlt nur das Wischen, nicht die Pfeile.", action: "Bl\u00e4ttern ausprobieren", target: "notizen", back: "Zur\u00fcck zum Notizbuch", check: "flip" },
       { tab: "notizen", icon: "\u{1F4DA}", title: "Buch wechseln", body: "Ganz oben steht das Cover. Wische dar\u00fcber nach links oder rechts, um zum n\u00e4chsten Buch zu kommen \u2014 oder tippe es an und w\u00e4hle aus. \u00dcber \u201e+ Neues Buch\u201c legst du eines an, etwa ein Tagebuch.", action: "Buch wechseln", back: "Zur\u00fcck zum Cover", check: "book" },
       { tab: "daily", icon: "\u{1F3A8}", title: "Hell oder dunkel?", body: "Jetzt, wo du die App kennst: Ich \u00f6ffne dir die Einstellungen. Ganz oben w\u00e4hlst du zwischen Hell und Schwarz, darunter aus neun Hintergr\u00fcnden, f\u00fcnf Farbt\u00f6nen und vier Schriftarten. Nimm dir kurz Zeit \u2014 \u00e4ndern kannst du es sp\u00e4ter jederzeit wieder.", action: "Design w\u00e4hlen", openDesign: true },
-      { tab: "daily", icon: "\u{1F680}", title: "Fertig", body: "Die App ist eingerichtet. Alles Weitere ergibt sich im Alltag: Der Wecker meldet sich morgens, die Habits warten in der Zeitleiste, und deine Ziele stehen immer ganz oben." }
+      { tab: "daily", icon: "\u{1F680}", title: "Fertig", body: "Die App ist eingerichtet. Alles Weitere ergibt sich im Alltag: Die Habits warten in der Zeitleiste, und deine Ziele stehen immer ganz oben." }
     ];
     (0, import_react.useEffect)(() => {
       if (tourStep < 0 || tourPaused) return;
@@ -13521,7 +13497,7 @@ try {
     const [showAddExpense, setShowAddExpense] = (0, import_react.useState)(false);
     const [activeTab, setActiveTab] = (0, import_react.useState)("daily");
     (0, import_react.useEffect)(() => {
-      if (!appState.showBusiness && activeTab === "business") setActiveTab("daily");
+      if (activeTab === "business") setActiveTab("daily");
     }, [appState.showBusiness, activeTab]);
     const [newTodoText, setNewTodoText] = (0, import_react.useState)("");
     const [newTodoDuration, setNewTodoDuration] = (0, import_react.useState)("");
@@ -13580,9 +13556,6 @@ try {
             const __alarmMode = parsed.alarmMode || DEFAULT_APP_STATE.alarmMode;
             const __toMin = (s) => Number(s.split(":")[0]) * 60 + Number(s.split(":")[1]);
             const __diff = __toMin(hhmm(t)) - __toMin(__alarmTime);
-            if (__alarmMode !== "none" && __diff >= 0 && __diff <= ALARM_CATCHUP_MINUTES && parsed.lastDismissedDate !== todayStr(t)) {
-              setPhase("locked");
-            }
           } else {
             setAlarmTimeDraft(DEFAULT_APP_STATE.alarmTime);
           }
@@ -14625,12 +14598,12 @@ ${stamp}
     };
     const renderHabitLockBox = () => {
       const cur = appState.habitTemplate.find((h) => h.id === editingHabitId);
-      if (!cur) return null;
+      if (!cur || appState.redTermine !== true) return null;
       if (isHabitLocked(cur)) return /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, { key: "hlb" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-lock-banner", style: editHabitColor ? { "--lockc": editHabitColor } : void 0 }, "\u{1F512} Gesperrt bis " + fmtDE(cur.lockedUntil) + " \u2014 nur Name und Wochentage sind \xE4nderbar, der KPI ist nicht l\xF6schbar." + (cur.lockReason ? " \u201E" + cur.lockReason + "\u201C" : "")), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-colors" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "Farbe"), [["", "Rot"], ["#E8590C", "Orange"], ["#D6336C", "Pink"], ["#7048E8", "Lila"], ["#1C7ED6", "Blau"], ["#2B8A3E", "Gr\xFCn"], ["#495057", "Grau"]].map(([c, n]) => /* @__PURE__ */ import_react.default.createElement("button", { key: n, type: "button", className: "lock-color-dot" + ((editHabitColor || "") === c ? " sel" : ""), "aria-label": "Farbe " + n, style: { background: c || "#FF1212" }, onClick: () => setEditHabitColor(c) }))));
       return /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, { key: "hlb" }, /* @__PURE__ */ import_react.default.createElement("button", { className: editHabitLock ? "lock-on" : "", style: editHabitLock ? { background: "#FF1212", color: "#fff" } : null, onClick: () => setEditHabitLock(!editHabitLock) }, editHabitLock ? "\u{1F512} 31 Tage sperren: AN" : "\u{1F512} Unl\xF6schbar \u2014 31 Tage sperren"), editHabitLock && /* @__PURE__ */ import_react.default.createElement("textarea", { className: "goal-reward-input", rows: 2, value: editHabitLockReason, onChange: (e) => setEditHabitLockReason(e.target.value), placeholder: "Warum darf dieser KPI nicht gel\xF6scht werden? Diesen Text siehst du, sobald du ihn l\xF6schen willst." }));
     };
     const renderDaysChips = (days, setDays) => /* @__PURE__ */ import_react.default.createElement("div", { key: "dch", style: { display: "flex", flexDirection: "column", gap: 4 } }, /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { margin: 0 } }, days.length ? "Nur an diesen Tagen" : "An welchen Tagen? (leer = jeden Tag)"), /* @__PURE__ */ import_react.default.createElement("div", { className: "wd-row" }, WD_SHORT.map((n, i) => /* @__PURE__ */ import_react.default.createElement("button", { key: n, type: "button", className: "wd-chip" + (days.includes(i) ? " on" : ""), onClick: () => setDays(days.includes(i) ? days.filter((x) => x !== i) : [...days, i].sort()) }, n))));
-    const renderNewHabitLock = () => /* @__PURE__ */ import_react.default.createElement("div", { key: "nhl", style: { display: "flex", flexDirection: "column", gap: 6 } }, /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: timelineNewHabitLock ? "lock-on" : "", style: timelineNewHabitLock ? { background: "#FF1212", color: "#fff", border: "none", borderRadius: 8, padding: "9px 10px", fontWeight: 700, fontSize: 13 } : { background: "var(--ink-900)", color: "var(--fog)", border: "1px solid var(--hairline)", borderRadius: 8, padding: "9px 10px", fontSize: 13 }, onClick: () => setTimelineNewHabitLock(!timelineNewHabitLock) }, timelineNewHabitLock ? "\u{1F512} 31 Tage sperren: AN" : "\u{1F512} Unl\xF6schbar \u2014 31 Tage sperren"), timelineNewHabitLock && /* @__PURE__ */ import_react.default.createElement("textarea", { className: "goal-reward-input", rows: 2, value: timelineNewHabitLockReason, onChange: (e) => setTimelineNewHabitLockReason(e.target.value), placeholder: "Warum darf dieser Habit nicht gel\xF6scht werden? Diesen Text siehst du, sobald du ihn l\xF6schen willst." }));
+    const renderNewHabitLock = () => appState.redTermine !== true ? null : /* @__PURE__ */ import_react.default.createElement("div", { key: "nhl", style: { display: "flex", flexDirection: "column", gap: 6 } }, /* @__PURE__ */ import_react.default.createElement("button", { type: "button", className: timelineNewHabitLock ? "lock-on" : "", style: timelineNewHabitLock ? { background: "#FF1212", color: "#fff", border: "none", borderRadius: 8, padding: "9px 10px", fontWeight: 700, fontSize: 13 } : { background: "var(--ink-900)", color: "var(--fog)", border: "1px solid var(--hairline)", borderRadius: 8, padding: "9px 10px", fontSize: 13 }, onClick: () => setTimelineNewHabitLock(!timelineNewHabitLock) }, timelineNewHabitLock ? "\u{1F512} 31 Tage sperren: AN" : "\u{1F512} Unl\xF6schbar \u2014 31 Tage sperren"), timelineNewHabitLock && /* @__PURE__ */ import_react.default.createElement("textarea", { className: "goal-reward-input", rows: 2, value: timelineNewHabitLockReason, onChange: (e) => setTimelineNewHabitLockReason(e.target.value), placeholder: "Warum darf dieser Habit nicht gel\xF6scht werden? Diesen Text siehst du, sobald du ihn l\xF6schen willst." }));
     const labelInputs = (done, setDone, missed, setMissed) => /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, { key: "lbl" }, /* @__PURE__ */ import_react.default.createElement("input", { className: "timeline-habit-add-input", value: missed, onChange: (e) => setMissed(e.target.value), placeholder: "Wort zur roten Zahl, z.B. Nicht gelesen (optional)" }), /* @__PURE__ */ import_react.default.createElement("input", { className: "timeline-habit-add-input", value: done, onChange: (e) => setDone(e.target.value), placeholder: "Wort zur gr\xFCnen Zahl, z.B. Gelesen (optional)" }));
     const renderHabitLabels = () => labelInputs(editHabitLabelDone, setEditHabitLabelDone, editHabitLabelMissed, setEditHabitLabelMissed);
     const renderNewHabitLabels = () => labelInputs(timelineNewHabitLabelDone, setTimelineNewHabitLabelDone, timelineNewHabitLabelMissed, setTimelineNewHabitLabelMissed);
@@ -15096,7 +15069,7 @@ ${stamp}
     const renderSuccessModals = () => {
       const yKey = shiftDays(todayKey, -1);
       const hasOld = Object.keys(daysData).some((k) => k < todayKey);
-      const forced = successesLoaded && ready && phase === "dashboard" && !!appState.onboardingDone && !(tourStep >= 0 && tourStep < TOUR_STEPS.length) && !missedForced && hasOld && succCount(successes[yKey]) < 5;
+      const forced = appState.successList !== false && successesLoaded && ready && phase === "dashboard" && !!appState.onboardingDone && !(tourStep >= 0 && tourStep < TOUR_STEPS.length) && !missedForced && hasOld && succCount(successes[yKey]) < 5;
       return import_react.default.createElement(import_react.default.Fragment, null, showJournal ? renderJournal(yKey) : null, succDraft || forced ? renderSuccessForm(yKey) : null);
     };
     const renderSuccessCard = () => {
@@ -15486,6 +15459,169 @@ ${stamp}
       const placeholder = import_react.default.createElement("div", { className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 8 } }, import_react.default.createElement("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📐 Aufmaß"), import_react.default.createElement("div", { className: "settings-note", style: { margin: 0 } }, "Der Aufmaß-Bereich kommt später. Hier ist schon Platz dafür."));
       return import_react.default.createElement(import_react.default.Fragment, { key: "einw" }, renderAreaBack("einwaende"), sv === "closing" ? renderClosings() : sv === "aufmass" ? placeholder : renderObjections());
     };
+    const [showAreaEdit, setShowAreaEdit] = (0, import_react.useState)(false);
+    const [showKpi, setShowKpi] = (0, import_react.useState)(false);
+    const [decDraft, setDecDraft] = (0, import_react.useState)({});
+    const [decAsk, setDecAsk] = (0, import_react.useState)(null);
+    const [guideStep, setGuideStep] = (0, import_react.useState)(-1);
+    const [guideSel, setGuideSel] = (0, import_react.useState)([]);
+    const guideRef = (0, import_react.useRef)([]);
+    const [mailSheet, setMailSheet] = (0, import_react.useState)(null);
+    const [kpiMonth, setKpiMonth] = (0, import_react.useState)(() => {
+      const d = new Date();
+      return d.getFullYear() * 12 + d.getMonth();
+    });
+    const [kpiLeads, setKpiLeads] = (0, import_react.useState)([]);
+    const kpiRef = (0, import_react.useRef)([]);
+    const saveKpi = (next) => {
+      kpiRef.current = next;
+      setKpiLeads(next);
+      try {
+        window.storage.set("kpi-leads", JSON.stringify(next), false);
+      } catch (e) {
+      }
+    };
+    (0, import_react.useEffect)(() => {
+      (() => __async(null, null, function* () {
+        try {
+          const r = yield window.storage.get("kpi-leads", false);
+          const list = r && r.value ? JSON.parse(r.value) || [] : [];
+          kpiRef.current = list;
+          setKpiLeads(list);
+        } catch (e) {
+        }
+      }))();
+    }, []);
+    const kpiAddLead = (data, custId) => {
+      const list = kpiRef.current;
+      const nm = (data.name || [data.first, data.last].filter(Boolean).join(" ") || "").trim();
+      const addr = [data.street, data.city].filter(Boolean).join(", ");
+      const i = list.findIndex((x) => data.kpiId && x.id === data.kpiId || custId && x.custId === custId);
+      if (i >= 0) {
+        saveKpi(list.map((x, j) => j === i ? Object.assign({}, x, { name: nm || x.name, address: addr || x.address, custId: custId || x.custId }, data.source ? { source: data.source } : {}, data.deciders !== void 0 ? { deciders: data.deciders } : {}, data.deciderNames !== void 0 ? { deciderNames: data.deciderNames } : {}) : x));
+        return list[i].id;
+      }
+      const id = data.kpiId || "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      saveKpi([{ id, custId: custId || "", name: nm, address: addr, apptDate: data.apptDate || "", source: data.source || "D2D", created: Date.now(), closedAt: 0, deciders: data.deciders === void 0 ? null : data.deciders, deciderNames: data.deciderNames || "" }].concat(list));
+      return id;
+    };
+    const kpiSetHeld = (id, v, date) => {
+      saveKpi(kpiRef.current.map((x) => x.id === id ? Object.assign({}, x, { held: v, apptDate: date || x.apptDate || "" }) : x));
+    };
+    const kpiSetDeciders = (id, v, date, names) => {
+      saveKpi(kpiRef.current.map((x) => x.id === id ? Object.assign({}, x, { deciders: v, deciderNames: names || "", apptDate: date || x.apptDate || "" }) : x));
+    };
+    const kpiSetClosed = (id, v) => {
+      saveKpi(kpiRef.current.map((x) => x.id === id ? Object.assign({}, x, { closedAt: v ? Date.now() : 0 }) : x));
+    };
+    const kpiMarkNotHeld = (lead, dayKey) => {
+      const kl = kpiRef.current.find((x) => lead.kpiId && x.id === lead.kpiId || lead.custId && x.custId === lead.custId);
+      if (!kl || kl.held === true) return;
+      saveKpi(kpiRef.current.map((x) => x.id === kl.id ? Object.assign({}, x, { held: false, apptDate: dayKey || x.apptDate || "" }) : x));
+    };
+    const kpiHeldByCust = (custId) => {
+      if (!custId) return;
+      const kl = kpiRef.current.find((x) => x.custId === custId);
+      if (!kl || kl.held === true) return;
+      saveKpi(kpiRef.current.map((x) => x.id === kl.id ? Object.assign({}, x, { held: true }) : x));
+    };
+    const kpiAskDeciders = (custId) => {
+      if (!custId || appState.salesOn === false || appState.askDeciders === false) return;
+      const kl = kpiRef.current.find((x) => x.custId === custId);
+      if (!kl || kl.decAsked) return;
+      setDecAsk({ kpiId: kl.id });
+    };
+    const kpiCloseByCust = (custId, closed) => {
+      if (!custId || !kpiRef.current.some((x) => x.custId === custId)) return;
+      if (closed && kpiRef.current.some((x) => x.custId === custId && !x.closedAt)) playCelebrationSound();
+      saveKpi(kpiRef.current.map((x) => x.custId === custId ? Object.assign({}, x, { closedAt: closed ? Date.now() : 0 }) : x));
+    };
+    const renderKpi = () => {
+      const H = import_react.default.createElement;
+      if (!showKpi) return null;
+      const MON = ["Januar", "Februar", "M\u00E4rz", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+      const mk = (ts) => {
+        const d = new Date(ts);
+        return d.getFullYear() * 12 + d.getMonth();
+      };
+      const inMonth = kpiLeads.filter((x) => mk(x.created) === kpiMonth).sort((a, b) => b.created - a.created);
+      const done = inMonth.filter((x) => x.closedAt);
+      const heldN = inMonth.filter((x) => x.held === true).length;
+      const notHeld = inMonth.filter((x) => x.held === false);
+      const noResult = inMonth.filter((x) => x.held !== true && x.held !== false).length;
+      const heldList = inMonth.filter((x) => x.held === true);
+      const decYes = heldList.filter((x) => x.deciders === true).length;
+      const decNoList = heldList.filter((x) => x.deciders === false);
+      const closedHeld = heldList.filter((x) => x.closedAt).length;
+      const cancelledN = notHeld.length;
+      const pct = (a, b) => b ? Math.round(a / b * 100) + " %" : "\u2013";
+      const decNo = decNoList.length;
+      const nm = (x) => x.name || "Ohne Namen";
+      const open = inMonth.length - done.length;
+      const closedThisMonth = kpiLeads.filter((x) => x.closedAt && mk(x.closedAt) === kpiMonth).length;
+      const stat = (n, label) => H("div", { key: label, className: "kpi-stat" }, H("div", { className: "kpi-num" }, n), H("div", { className: "kpi-lbl" }, label));
+      return H(
+        "div",
+        { className: "area-edit", role: "dialog", "aria-label": "KPI" },
+        H("h3", null, "KPI \u2013 " + inMonth.length + (inMonth.length === 1 ? " Lead" : " Leads")),
+        H(
+          "div",
+          { className: "kpi-nav" },
+          H("button", { className: "kpi-nav-btn", "aria-label": "Vorheriger Monat", onClick: () => setKpiMonth(kpiMonth - 1) }, "\u2039"),
+          H("div", { className: "kpi-month" }, MON[kpiMonth % 12] + " " + Math.floor(kpiMonth / 12)),
+          H("button", { className: "kpi-nav-btn", "aria-label": "N\u00E4chster Monat", onClick: () => setKpiMonth(kpiMonth + 1) }, "\u203A")
+        ),
+        inMonth.length ? H(
+          "div",
+          { className: "kpi-table" },
+          H("div", { className: "kpi-th" }, H("span", null, "Lead"), H("span", null, "Stattgefunden"), H("span", null, "Entscheider"), H("span", null, "Entscheidung"), H("span", null)),
+          inMonth.map((x) => {
+            const heldOn = x.held === true;
+            const decOn = x.deciders === true;
+            const st = x.closedAt ? ["Ja", "yes"] : ["Nein", "no"];
+            const upd = (patch) => saveKpi(kpiRef.current.map((y) => y.id === x.id ? Object.assign({}, y, patch) : y));
+            return H(
+              "div",
+              { key: x.id, className: "kpi-tr" },
+              H("span", { className: "kpi-td-name" }, H("span", null, x.name || "Ohne Namen"), H("small", null, x.source === "Empfehlung" ? "Empfehlung" : "D2D")),
+              H("button", { className: "kpi-td-chk" + (heldOn ? " on" : ""), "aria-label": "Stattgefunden umschalten", "aria-pressed": heldOn, onClick: () => {
+                if (!heldOn) playSuccessChime();
+                upd(heldOn ? { held: null, deciders: null } : { held: true });
+              } }, heldOn ? "\u2713" : "\u2013"),
+              H("button", { className: "kpi-td-chk" + (decOn ? " on" : ""), "aria-label": "Entscheider vor Ort umschalten", "aria-pressed": decOn, onClick: () => {
+                if (!decOn) playSuccessChime();
+                upd(decOn ? { deciders: false } : { deciders: true, held: true });
+              } }, decOn ? "\u2713" : "\u2013"),
+              H("button", { className: "kpi-pill " + st[1], "aria-label": "Entscheidung umschalten", onClick: () => {
+                if (!x.closedAt) playCelebrationSound();
+                upd({ closedAt: x.closedAt ? 0 : Date.now() });
+              } }, st[0]),
+              H("button", { className: "kpi-del", "aria-label": (x.name || "Lead") + " l\u00F6schen", onClick: () => askConfirm("\u201E" + (x.name || "Lead") + "\u201C aus der KPI-Liste l\u00F6schen?", () => saveKpi(kpiRef.current.filter((y) => y.id !== x.id))) }, "\u00D7")
+            );
+          })
+        ) : H("div", { className: "area-edit-note" }, "Keine Leads in diesem Monat."),
+        inMonth.length ? H("div", { className: "kpi-quota" }, H("div", { className: "kpi-quota-h" }, "Auswertung"), [["Abgesagt", pct(cancelledN, inMonth.length), cancelledN + " von " + inMonth.length + " Leads"], ["Stattgefunden", pct(heldN, inMonth.length), heldN + " von " + inMonth.length + " Leads"], ["Entscheider vor Ort", pct(decYes, heldN), decYes + " von " + heldN + " stattgefundenen Terminen"], ["Abgeschlossen", pct(closedHeld, heldN), closedHeld + " von " + heldN + " stattgefundenen Terminen"]].map(([l, v, s]) => H("div", { key: l, className: "kpi-row" }, H("span", { className: "kpi-qlbl" }, l, H("small", null, s)), H("b", null, v)))) : null,
+        H("button", { className: "area-edit-done", onClick: () => {
+          const L = [];
+          L.push("*KPI " + MON[kpiMonth % 12] + " " + Math.floor(kpiMonth / 12) + "*");
+          L.push("");
+          L.push("Leads: " + inMonth.length);
+          L.push("Abgesagt: " + pct(cancelledN, inMonth.length) + " (" + cancelledN + " von " + inMonth.length + ")");
+          L.push("Stattgefunden: " + pct(heldN, inMonth.length) + " (" + heldN + " von " + inMonth.length + ")");
+          L.push("Entscheider vor Ort: " + pct(decYes, heldN) + " (" + decYes + " von " + heldN + " stattgefundenen)");
+          L.push("Abgeschlossen: " + pct(closedHeld, heldN) + " (" + closedHeld + " von " + heldN + " stattgefundenen)");
+          const dt = (x) => x.apptDate ? " (" + amDateDE(new Date(x.apptDate + "T12:00:00")) + ")" : "";
+          if (inMonth.length) {
+            L.push("");
+            L.push("*Alle Leads*");
+            inMonth.forEach((x) => L.push((x.closedAt && x.held === true ? "\u2705 " : "\u25FB\uFE0F ") + nm(x) + (x.held === true ? " \u00B7 Termin war" : "")));
+          }
+          amCopy(L.join("\n"));
+          okFx("KPIs kopiert");
+        } }, "KPIs kopieren"),
+        H("button", { className: "area-edit-done", onClick: () => setShowKpi(false) }, "Fertig")
+      );
+    };
     (0, import_react.useEffect)(() => {
       if (subView.einwaende !== "aufmass" && subView.fragen !== "aufmass" && activeTab !== "aufmass") {
         setAmCust("");
@@ -15680,6 +15816,7 @@ ${stamp}
             try {
               const data = yield amCompress(f);
               yield amPutPhoto({ id: newId("ph") + Math.floor(Math.random() * 1e3), cust: cid, slot, data, ts: Date.now() + n });
+              kpiHeldByCust(cid);
               n++;
             } catch (e) {
             }
@@ -15689,7 +15826,7 @@ ${stamp}
             setAmPhotos((cur) => cur.length && cur[0].cust !== cid ? cur : list);
             updateCustomer(cid, { filled: amFilled(list) });
             okFx(n === 1 ? "Foto gespeichert" : n + " Fotos gespeichert");
-            if (cam) {
+            if (cam && !/iPhone|iPad|iPod/i.test(navigator.userAgent || "")) {
               try {
                 const cu = custRef.current.find((c) => c.id === cid) || { name: "" };
                 const url = URL.createObjectURL(files[0]);
@@ -15813,7 +15950,32 @@ ${stamp}
           setAmCust(c.id);
           okFx("Kunde angelegt");
         };
-        const sorted = customers.slice().sort((a, b) => (b.created || 0) - (a.created || 0));
+        const sorted = customers.filter((c) => !c.archived).sort((a, b) => (b.created || 0) - (a.created || 0));
+        const archList = customers.filter((c) => c.archived).sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
+        const custBtn = (c, arch) => H(
+          "button",
+          { key: c.id, className: "am-cust" + ((c.filled || 0) === 0 && !c.archived ? " empty" : ""), onClick: () => {
+            tapNav();
+            setAmCust(c.id);
+            kpiAskDeciders(c.id);
+          } },
+          H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, arch ? "Abgeschlossen am " + amDateDE(new Date(c.archivedAt || Date.now())) : (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos"), (() => {
+            const oq = questions.filter((q) => q.custId === c.id && !q.answered).length;
+            return oq ? H("span", { className: "am-cust-q" }, "\u2753 " + oq + (oq === 1 ? " offene Frage" : " offene Fragen")) : null;
+          })()),
+          (c.filled || 0) === 0 && !c.archived ? H("span", { className: "am-cust-flag" }, "Keine Bilder") : null,
+              H("span", { className: "am-cust-chev" }, "›")
+        );
+        const custRow = (c, arch) => !arch ? custBtn(c, arch) : H(
+          "div",
+          { key: c.id, style: { display: "flex", alignItems: "center", gap: 8 } },
+          H("div", { style: { flex: 1, minWidth: 0, display: "flex" } }, custBtn(c, arch)),
+          H("button", { className: "kpi-pill " + (c.paid ? "yes" : "no"), style: { flexShrink: 0, minWidth: 74 }, "aria-label": "Bezahlt umschalten", onClick: () => {
+            if (!c.paid) playCelebrationSound();
+            updateCustomer(c.id, { paid: !c.paid, paidAt: c.paid ? 0 : Date.now() });
+          } }, c.paid ? "Bezahlt" : "Offen")
+        );
+        const paidN = archList.filter((c) => c.paid).length;
         return H(
           import_react.default.Fragment,
           { key: "amL" },
@@ -15840,19 +16002,10 @@ ${stamp}
               setAmAdd(true);
             } }, "＋ Neuer Kunde"),
             sorted.length === 0 && !amAdd ? H("div", { className: "settings-note", style: { margin: 0 } }, "Noch kein Kunde angelegt.") : null,
-            sorted.map((c) => H(
-              "button",
-              { key: c.id, className: "am-cust" + ((c.filled || 0) === 0 ? " empty" : ""), onClick: () => {
-                tapNav();
-                setAmCust(c.id);
-              } },
-              H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos"), (() => {
-                const oq = questions.filter((q) => q.custId === c.id && !q.answered).length;
-                return oq ? H("span", { className: "am-cust-q" }, "❓ " + oq + (oq === 1 ? " offene Frage" : " offene Fragen")) : null;
-              })()),
-              (c.filled || 0) === 0 ? H("span", { className: "am-cust-flag" }, "Keine Bilder") : null,
-              H("span", { className: "am-cust-chev" }, "›")
-            ))
+            sorted.map((c) => custRow(c, false)),
+            archList.length ? H("button", { className: "am-add wide", onClick: () => setAmArchOpen(!amArchOpen) }, "\uD83D\uDCC1 Archiv (" + archList.length + ") " + (amArchOpen ? "\u25B4" : "\u25BE")) : null,
+            amArchOpen ? archList.map((c) => custRow(c, true)) : null,
+            archList.length ? H("div", { className: "settings-note", style: { margin: 0, textAlign: "center" } }, "Bezahlt: " + paidN + " \u00B7 Noch offen: " + (archList.length - paidN)) : null
           ),
           renderCustQuestions("", null),
           renderLinksCard(),
@@ -15894,7 +16047,22 @@ ${stamp}
             } }, "Wirklich löschen?") : H("button", { className: "area-back", style: { margin: 0 }, "aria-label": "Kunde löschen", onClick: () => setAmDel(true) }, "🗑")
           ),
           H("div", { className: "am-field" }, H("input", { className: "goal-reward-input am-name", style: { flex: 1, minWidth: 0, boxSizing: "border-box", fontWeight: 700, fontSize: 18 }, value: cust.name, placeholder: "Vor- und Nachname", onChange: (ev) => updateCustomer(cust.id, { name: ev.target.value }) }), copyBtn(cust.name)),
-          renderDriveRow()
+          renderDriveRow(),
+          cust.archived ? H("div", { className: "settings-note", style: { margin: 0 } }, "\uD83D\uDCC1 Im Archiv seit " + amDateDE(new Date(cust.archivedAt || Date.now()))) : null,
+          cust.archived ? H("button", { className: "am-add wide", onClick: () => {
+            updateCustomer(cust.id, { archived: false, archivedAt: 0 });
+            kpiCloseByCust(cust.id, false);
+            okFx("Aus dem Archiv geholt");
+          } }, "\u21A9 Aus Archiv holen") : H("button", { className: "am-add wide", onClick: () => {
+            const fin = (dec) => {
+              updateCustomer(cust.id, { archived: true, archivedAt: Date.now() });
+              kpiCloseByCust(cust.id, true);
+              setAmCust("");
+              setAmDel(false);
+              okFx("Kunde abgeschlossen \u2013 im Archiv");
+            };
+            fin(null);
+          } }, "\u2713 Abgeschlossen")
         ),
         H(
           "div",
@@ -16326,6 +16494,10 @@ ${stamp}
         if (act) fn();
         return true;
       };
+      if (guideStep >= 0) return go(() => guideEnd());
+      if (mailSheet) return go(() => setMailSheet(null));
+      if (showKpi) return go(() => setShowKpi(false));
+      if (showAreaEdit) return go(() => setShowAreaEdit(false));
       if (amEdit) return go(() => setAmEdit(null));
       if (amViewer) return go(() => setAmViewer(""));
       if (amAdd) return go(() => setAmAdd(false));
@@ -16395,7 +16567,7 @@ ${stamp}
         } catch (e) {
         }
       }
-    }, [showLauncher, showSettings, showAlarmSettings, leadWiz, amViewer, amCust, activeTab, subView, bookPickerOpen, addingNotebook, amAdd]);
+    }, [showLauncher, showSettings, showAlarmSettings, leadWiz, amViewer, amCust, activeTab, subView, bookPickerOpen, addingNotebook, amAdd, showAreaEdit, showKpi, mailSheet, guideStep]);
     const [cqDraft, setCqDraft] = (0, import_react.useState)("");
     (0, import_react.useEffect)(() => {
       if (!ready || !questions.length || !customers.length) return;
@@ -17270,6 +17442,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     const AM_OFFER_SLOT = "Angebot unterschrieben";
     const PLAN_MAP = [["Hausansicht", "HAUSANSICHT"], ["Dachbelegung 1", "DACHBELEGUNG 1"], ["Dachbelegung 2", "DACHBELEGUNG 2"], ["Dachbelegung 3", "DACHBELEGUNG 3"], ["Dachbelegung 4", "DACHBELEGUNG 4"], ["Dach Foto ohne Belegung", "DACH FOTO OHNE BELEGUNG"], ["Eventueller Gerüst Standort", "EVENTUELLER GERÜST STANDORT"], ["Ziegeldeckmaß Höhe", "ZIEGELDECKMASS HÖHE"], ["Ziegeldeckmaß Breite", "ZIEGELDECKMASS BREITE"], ["Traufenhöhe", "TRAUFENHÖHE"], ["1. Kabelweg", "1. KABELWEG"], ["2. Kabelweg", "2. KABELWEG"], ["3. Kabelweg", "3. KABELWEG"], ["@AC", ""], ["4. Kabelweg", "4. KABELWEG"], ["5. Kabelweg", "5. KABELWEG"], ["6. Kabelweg", "6. KABELWEG"], ["7. Kabelweg", "7. KABELWEG"], ["8. Kabelweg", "8. KABELWEG"], ["9. Kabelweg", "9. KABELWEG"], ["10. Kabelweg", "10. KABELWEG"], ["Zählerschrank", "ZÄHLERSCHRANK"], ["Zähler", "ZÄHLER"], ["Zählerschrank Raum Struktur", "ZÄHLERSCHRANK RAUM STRUKTUR"], ["Speicher & Wechselrichter Raum Struktur", "SPEICHER & WECHSELRICHTER RAUM STRUKTUR"], ["Erdung", "ERDUNG"], ["Hausanschlusskasten", "HAUSANSCHLUSSKASTEN"], ["@ZUSATZ", ""], ["Zusatz Foto 1", "ZUSATZ FOTO 1"], ["Zusatz Foto 2", "ZUSATZ FOTO 2"], ["Zusatz Foto 3", "ZUSATZ FOTO 3"], ["Zusatz Foto 4", "ZUSATZ FOTO 4"], ["Zusatz Foto 5", "ZUSATZ FOTO 5"]];
     const [planCfg, setPlanCfg] = (0, import_react.useState)({ berater: "Fabian Weber", email: "f.weber@bessereerde.solar" });
+    const [amArchOpen, setAmArchOpen] = (0, import_react.useState)(false);
     const [planBusy, setPlanBusy] = (0, import_react.useState)(false);
     const [planMsg, setPlanMsg] = (0, import_react.useState)("");
     const [sigHas, setSigHas] = (0, import_react.useState)(false);
@@ -17481,13 +17654,450 @@ window.__mymPlan || (window.__mymPlan = (function () {
         H(
           "div",
           { style: { display: "flex", gap: 10 } },
-          H("a", { className: "am-add wide am-link-btn", href: isAndroid ? AM_SM_URL : "https://play.google.com/store/apps/details?id=com.hottgenroth.mobilesaufmass", target: "_blank", rel: "noopener" }, "SimpleMeasure"),
+          H("a", { className: "am-add wide am-link-btn", href: isAndroid ? AM_SM_URL : (/iPhone|iPad|iPod/i.test(navigator.userAgent || "") ? "https://apps.apple.com/app/id1514415559" : "https://play.google.com/store/apps/details?id=com.hottgenroth.mobilesaufmass"), target: "_blank", rel: "noopener" }, "SimpleMeasure"),
           H("a", { className: "am-add wide am-link-btn", href: "https://www.tim-online.nrw.de/tim-online2/", target: "_blank", rel: "noopener", onClick: note }, "TIM-online NRW"),
           H("a", { className: "am-add wide am-link-btn", href: "https://www.geoportal.rlp.de/", target: "_blank", rel: "noopener", onClick: note }, "Geoportal RLP")
         ),
         H("div", { className: "am-field-label" }, addr ? "Bei TIM-online und Geoportal wird die Adresse kopiert – im Suchfeld einfügen." : "Tipp: Adresse oben eintragen, dann wird sie beim Öffnen kopiert.")
       );
     };
+    const renderAreaEdit = () => {
+      const H = import_react.default.createElement;
+      if (!showAreaEdit) return null;
+      const hidden = appState.hiddenAreas || [];
+      const AE = ["daily", "notizen", "training", "todos", "aufmass", "einwaende", "reflexion"];
+      const shownCount = AE.filter((k) => !hidden.includes(k)).length;
+      const toggle = (k) => {
+        const isHid = hidden.includes(k);
+        if (!isHid && shownCount <= 1) return;
+        saveAppState(Object.assign({}, appState, { hiddenAreas: isHid ? hidden.filter((x) => x !== k) : hidden.concat([k]) }));
+      };
+      const row = (k, on, label, icon, onClick) => H("button", { key: k, className: "area-edit-row" + (on ? " on" : ""), onClick, role: "switch", "aria-checked": on }, H("span", { className: "ae-ic" }, icon), H("span", { className: "ae-name" }, label), H("span", { className: "ae-sw" }));
+      return H(
+        "div",
+        { className: "area-edit", role: "dialog", "aria-label": "Bereiche anpassen" },
+        H("h3", null, "Bereiche anpassen"),
+        H("div", { className: "area-edit-note" }, "Schalte aus, was du nicht brauchst. Deine Daten bleiben erhalten, du kannst es jederzeit wieder einschalten. Mindestens ein Bereich bleibt an."),
+        AE.map((k) => row(k, !hidden.includes(k), k === "notizen" ? "Aufschreiben/Notizen" : areaInfo(k).label, k === "daily" ? areaInfo("daily").icon : launcherIcon(k), () => toggle(k))),
+        H("button", { className: "area-edit-done", onClick: () => setShowAreaEdit(false) }, "Fertig")
+      );
+    };
+    const [setOpenSec, setSetOpenSec] = (0, import_react.useState)("");
+    const renderSettingsPanel = () => {
+      const H = import_react.default.createElement;
+      if (!showSettings) return null;
+      const patch = (o) => saveAppState(Object.assign({}, appState, o));
+      const onOff = (on, fn, a, b) => H(
+        "div",
+        { className: "theme-row" },
+        H("button", { className: "theme-btn" + (on ? " active" : ""), onClick: () => fn(true) }, a || "An"),
+        H("button", { className: "theme-btn" + (!on ? " active" : ""), onClick: () => fn(false) }, b || "Aus")
+      );
+      const item = (title, desc, on, fn, a, b, extra) => H("div", { key: title, className: "set-item" }, H("div", { className: "set-item-t" }, title), H("div", { className: "set-item-d" }, desc), onOff(on, fn, a, b), extra || null);
+      const choice = (title, desc, list, cur, fn) => H("div", { key: title, className: "set-item" }, H("div", { className: "set-item-t" }, title), desc ? H("div", { className: "set-item-d" }, desc) : null, H("div", { className: "theme-row", style: { flexWrap: "wrap" } }, list.map(([id, label]) => H("button", { key: id, className: "theme-btn" + (cur === id ? " active" : ""), onClick: () => fn(id) }, label))));
+      const sec = (key, title, sub, kids) => {
+        if (setOpenSec && setOpenSec !== key) return null;
+        if (setOpenSec === key) return H(
+          "div",
+          { key },
+          H("button", { className: "set-back", onClick: () => setSetOpenSec("") }, "\u2039 Zur\u00FCck", H("span", { className: "set-back-t" }, title)),
+          H("div", { className: "set-body" }, kids)
+        );
+        return H(
+          "div",
+          { key },
+          H("button", { className: "set-head", onClick: () => setSetOpenSec(key) }, H("span", null, title, H("small", null, sub)), H("span", { className: "set-chev" }, "\u203A"))
+        );
+      };
+      const light = appState.theme === "light";
+      const icons = appState.sectionIcons || {};
+      return H(
+        "div",
+        { className: "settings-pop" },
+        H("button", { className: "pop-close", onClick: () => {
+          setSetOpenSec("");
+          setShowSettings(false);
+        }, "aria-label": "Schlie\u00DFen" }, "\u00D7"),
+        setOpenSec ? null : H("div", { className: "set-title" }, "Einstellungen"),
+        sec("look", "Aussehen & T\u00F6ne", "Farben, Schrift und Klick-T\u00F6ne", [
+          item("T\u00F6ne", "Kurze Klick- und Jubelt\u00F6ne, wenn du etwas abhakst oder schaffst.", !!appState.soundsEnabled, (v) => patch({ soundsEnabled: v })),
+          choice("Hell oder dunkel", "", [["dark", "Dunkel"], ["light", "Hell"]], light ? "light" : "dark", (id) => setTheme(id)),
+          choice("Hintergrund", "", light ? [["creme", "Creme"], ["weiss", "Tiefwei\u00DF"], ["hellgrau", "Hellgrau"], ["sand", "Sand"]] : [["schwarz", "Tiefschwarz"], ["warm", "Warmbraun"], ["grau", "Anthrazit"], ["marine", "Marine"], ["wald", "Waldgr\u00FCn"]], appState.bgChoice || (light ? "creme" : "schwarz"), (id) => patch({ bgChoice: id })),
+          choice("Farbe", "Die Hauptfarbe der App.", [["amber", "Amber"], ["blau", "Blau"], ["gruen", "Gr\u00FCn"], ["lila", "Lila"], ["rot", "Rot"]], appState.accentChoice || "amber", (id) => patch({ accentChoice: id })),
+          choice("Schrift", "", [["elegant", "Elegant"], ["modern", "Modern"], ["rund", "Rund"], ["klassisch", "Klassisch"]], appState.fontChoice || "elegant", (id) => patch({ fontChoice: id })),
+          item("Darstellung", "\u201ESchlicht\u201C zeigt normale Schrift, kaum Farbe und ein ruhiges Design. Es ersetzt Schrift und Farbe von oben.", !appState.plainMode, (v) => patch({ plainMode: !v }), "Gestaltet", "Schlicht"),
+          H("div", { key: "icons", className: "set-item" }, H("div", { className: "set-item-t" }, "Symbole in \u00DCberschriften"), H("div", { className: "set-item-d" }, "Tippe ein eigenes Emoji ein oder lass das Feld leer, wenn du keins m\u00F6chtest."), H("div", { className: "sec-icon-grid" }, [["month", "Monatsziel"], ["today", "Heute geplant"], ["todos", "To-Dos"], ["business", "Business"]].map(([key, label]) => H("div", { key, className: "sec-icon-row" }, H("input", { className: "sec-icon-input", maxLength: 2, value: icons[key] || "", onChange: (e) => patch({ sectionIcons: Object.assign({}, icons, { [key]: e.target.value }) }), "aria-label": label }), H("span", null, label)))))
+        ]),
+        sec("goals", "Ziele", "Was oben im Kalender steht", [
+          item("Wochenziel", "Jeden Montag fragt dich die App nach einem Ziel f\u00FCr die Woche.", appState.showWeekGoal !== false, (v) => patch({ showWeekGoal: v })),
+          item("Monatsziel", "Dein gr\u00F6\u00DFtes Ziel f\u00FCr den Monat. Ausgeschaltet verschwinden Monatsziel und die Monats-Erinnerung.", appState.showMonthGoal !== false, (v) => patch({ showMonthGoal: v })),
+          item("Belohnung & Strafe", "Unter jedem Ziel kannst du festlegen, was du dir gönnst, wenn du es schaffst \u2014 und was passiert, wenn nicht.", appState.showRewards !== false, (v) => patch({ showRewards: v })),
+          item("Mehrere Ziele pro Zeitraum", "Normalerweise gibt es ein Ziel pro Jahr, Monat und Woche. Das h\u00E4lt den Fokus. Wer mehr braucht, erlaubt es hier.", !!appState.multiGoals, (v) => patch({ multiGoals: v }), "Erlauben", "Nur eins"),
+          item("Tage des Jahres", "Die Punktereihe \u201ETag 210 von 365\u201C \u00FCber deinem Jahresziel.", appState.showYearStrip !== false, (v) => patch({ showYearStrip: v }), "Anzeigen", "Ausblenden")
+        ]),
+        sec("duty", "Erinnerungen & Disziplin", "Was die App von dir einfordert", [
+          item("Erfolgsliste", "Jeden Morgen schreibst du 5 Dinge auf, die dir gestern gelungen sind. Das zeigt dir, was du schaffst, und hebt die Laune. Ausgeschaltet fragt die App nicht mehr danach.", appState.successList !== false, (v) => patch({ successList: v }), "An", "Aus", H("button", { className: "set-btn", style: { marginTop: 8 }, onClick: () => {
+            setShowSettings(false);
+            setShowJournal(true);
+          } }, "Erfolgsliste ansehen")),
+          item("Hinweis beim \u00D6ffnen", "Beim Start erinnert dich die App kurz an deine KPIs und Termine.", appState.openNudge !== false, (v) => patch({ openNudge: v })),
+          item("Begr\u00FCndung bei verpassten KPIs", "Hast du gestern deine KPIs nicht geschafft, schreibst du in mindestens 10 Worten, warum und was du beim n\u00E4chsten Mal anders machst.", appState.missedExcuse !== false, (v) => patch({ missedExcuse: v })),
+          item("Rote Termine", "Du kannst Termine und KPIs f\u00FCr 31 Tage sperren. Sie sind dann knallrot und lassen sich nicht l\u00F6schen \u2014 damit du dich daran h\u00E4ltst. Standardm\u00E4\u00DFig ist das aus.", appState.redTermine === true, (v) => patch({ redTermine: v })),
+          appState.redTermine === true ? renderRedUnlockCard() : null
+        ]),
+        sec("areas", "Bereiche & Start", "Was du siehst und womit die App beginnt", [
+          item("Vertrieb", "Aufma\u00DF, Einw\u00E4nde, Leads und KPI-Liste sowie Lead und Kunden-Mail im Termin. Ausgeschaltet sind alle Vertriebsfunktionen weg. Deine Daten bleiben erhalten.", appState.salesOn !== false, (v) => {
+            const hid0 = (appState.hiddenAreas || []).filter((k) => k !== "aufmass" && k !== "einwaende");
+            patch({ salesOn: v, hiddenAreas: v ? hid0 : hid0.concat(["aufmass", "einwaende"]) });
+          }),
+          appState.salesOn !== false ? item("Entscheider-Frage", "\u00D6ffnest du einen Lead-Kunden im Aufma\u00DF zum ersten Mal, fragt die App, ob alle Entscheider vor Ort sind. Die Antwort landet in deiner KPI-Liste. Ausgeschaltet fragt die App nicht.", appState.askDeciders !== false, (v) => patch({ askDeciders: v })) : null,
+          choice("Beim \u00D6ffnen springen zu", "Bei \u201ENichts\u201C bleibt die App dort stehen, wo du sie verlassen hast.", [["none", "Nichts"], ["monthGoal", "Monatsziel"], ["yearGoal", "Jahresziel"], ["weekGoal", "Wochenziel"], ["calendar", "Kalender"]], appState.startSection || "none", (id) => patch({ startSection: id })),
+          H("div", { key: "areahint", className: "set-item-d" }, "Welche Kacheln auf dem Startbildschirm erscheinen, stellst du oben rechts auf dem Startbildschirm unter \u201EBereiche anpassen\u201C ein.")
+        ]),
+        sec("pause", "Urlaub", "Tage, an denen nichts z\u00E4hlt", [renderPauseCard()]),
+        sec("gcal", "Google Kalender", "Termine automatisch \u00FCbertragen", [renderGcalCard()]),
+        sec("backup", "Daten sichern", "Sicherung auf deinem Ger\u00E4t", [
+          H("div", { key: "bd", className: "set-item-d" }, "Speichert alles \u2014 Ziele, Termine, Habits, To-Dos, Notizen, Reflexionen, Aufma\u00DF-Kunden, Leads und Fotos \u2014 in einer Datei. Mach das regelm\u00E4\u00DFig und vor jedem Ger\u00E4tewechsel."),
+          H("button", { key: "b1", className: "set-btn", onClick: exportAllData }, "Sicherung herunterladen"),
+          H("label", { key: "b2", className: "set-btn", style: { textTransform: "none", letterSpacing: 0, fontSize: 13, color: "var(--fog)", marginBottom: 8 } }, "Sicherung einspielen", H("input", { type: "file", accept: "application/json,.json", onChange: importAllData, style: { display: "none" } }))
+        ]),
+        sec("help", "Hilfe", "Einf\u00FChrung und Zur\u00FCcksetzen", [
+          H("button", { key: "h1", className: "set-btn", onClick: () => {
+            setSetOpenSec("");
+            guideStart();
+          } }, "Einf\u00FChrung ansehen"),
+          /iPhone|iPad|iPod/i.test(navigator.userAgent || "") && !navigator.standalone ? H("div", { key: "ios", className: "set-item-d" }, "iPhone: Tippe in Safari auf Teilen und dann auf \u201EZum Home-Bildschirm\u201C, damit die App wie eine normale App startet und deine Daten gesch\u00FCtzt bleiben.") : null,
+          H("button", { key: "h3", className: "set-btn", onClick: () => {
+            setShowSettings(false);
+            setResetConfirmOpen(true);
+          } }, "App zur\u00FCcksetzen")
+        ]),
+        setOpenSec ? null : H("div", { className: "settings-note", style: { marginTop: 10, textAlign: "center", opacity: 0.7 } }, APP_BUILD)
+      );
+    };
+    const MAIL_DEFAULT = {
+      subject: "Terminbest\u00E4tigung am {Datum}",
+      body: "Guten Tag {Name},\n\nvielen Dank f\u00FCr Ihr Interesse. Hiermit best\u00E4tige ich unseren Termin am {Wochentag}, den {Datum}, um {Uhrzeit} Uhr bei Ihnen in {Adresse}.\n\nBitte halten Sie Ihre letzte Stromabrechnung bereit. Bei Fragen erreichen Sie mich jederzeit.\n\nMit sonnigen Gr\u00FC\u00DFen\nFabian Weber\nProjektleiter, Bessereerde.solar GmbH"
+    };
+    const [mailTpl, setMailTpl] = (0, import_react.useState)(MAIL_DEFAULT);
+    (0, import_react.useEffect)(() => {
+      (() => __async(null, null, function* () {
+        try {
+          const r = yield window.storage.get("mail-tpl", false);
+          if (r && r.value) setMailTpl(Object.assign({}, MAIL_DEFAULT, JSON.parse(r.value)));
+        } catch (e) {
+        }
+      }))();
+    }, []);
+    const saveMailTpl = (next) => {
+      setMailTpl(next);
+      try {
+        window.storage.set("mail-tpl", JSON.stringify(next), false);
+      } catch (e) {
+      }
+    };
+    const mailFill = (text, ctx) => {
+      const l = ctx.lead || {};
+      const full = (l.name || [l.first, l.last].filter(Boolean).join(" ") || "").trim();
+      const parts = full.split(/\s+/).filter(Boolean);
+      const last = l.last || (parts.length > 1 ? parts[parts.length - 1] : parts[0] || "");
+      const first = l.first || (parts.length > 1 ? parts.slice(0, -1).join(" ") : "");
+      const dp = (ctx.date || "").split("-").map(Number);
+      const d = dp.length === 3 && dp[0] ? new Date(dp[0], dp[1] - 1, dp[2]) : null;
+      const WD = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+      const vals = {
+        vorname: first,
+        nachname: last,
+        name: full,
+        datum: d ? d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear() : "",
+        wochentag: d ? WD[d.getDay()] : "",
+        uhrzeit: ctx.time || "",
+        adresse: [l.street, l.city].filter(Boolean).join(", ")
+      };
+      return String(text || "").replace(/\{\s*([A-Za-z\u00C4\u00D6\u00DC\u00E4\u00F6\u00FC]+)\s*\}/g, (m, k) => {
+        const key = k.toLowerCase();
+        return key in vals ? vals[key] : m;
+      });
+    };
+    const renderMailSheet = () => {
+      const H = import_react.default.createElement;
+      if (!mailSheet) return null;
+      const to = (mailSheet.lead.email || "").trim();
+      const subj = mailFill(mailTpl.subject, mailSheet);
+      const body = mailFill(mailTpl.body, mailSheet);
+      const q = "subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body);
+      const chips = [["Vorname", "{Vorname}"], ["Nachname", "{Nachname}"], ["Name", "{Name}"], ["Datum", "{Datum}"], ["Wochentag", "{Wochentag}"], ["Uhrzeit", "{Uhrzeit}"], ["Adresse", "{Adresse}"]];
+      const insert = (tok) => {
+        const ta = document.querySelector(".mail-body");
+        const cur = mailTpl.body || "";
+        if (!ta) {
+          saveMailTpl(Object.assign({}, mailTpl, { body: cur + tok }));
+          return;
+        }
+        const a = ta.selectionStart == null ? cur.length : ta.selectionStart;
+        const b = ta.selectionEnd == null ? cur.length : ta.selectionEnd;
+        saveMailTpl(Object.assign({}, mailTpl, { body: cur.slice(0, a) + tok + cur.slice(b) }));
+        setTimeout(() => {
+          try {
+            ta.focus();
+            ta.setSelectionRange(a + tok.length, a + tok.length);
+          } catch (e) {
+          }
+        }, 30);
+      };
+      const ua = navigator.userAgent || "";
+      const onAndroid = /Android/i.test(ua);
+      const onIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+      const appLink = (which) => {
+        const gm = which === "gmail";
+        if (onAndroid) return { href: "intent:" + to + "?" + q + "#Intent;scheme=mailto;package=" + (gm ? "com.google.android.gm" : "com.microsoft.office.outlook") + ";end" };
+        if (onIOS) return { href: (gm ? "googlegmail:///co?to=" : "ms-outlook://compose?to=") + encodeURIComponent(to) + "&" + q };
+        return { href: gm ? "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(to) + "&" + q : "https://outlook.office.com/mail/deeplink/compose?to=" + encodeURIComponent(to) + "&" + q, target: "_blank", rel: "noopener" };
+      };
+      return H(
+        "div",
+        { key: "mailsheet", className: "day-modal-backdrop", style: { zIndex: 1250 }, onClick: () => setMailSheet(null) },
+        H(
+          "div",
+          { className: "day-modal mail-sheet", style: { textAlign: "left", display: "flex", flexDirection: "column", gap: 10, maxHeight: "88dvh", overflowY: "auto" }, onClick: (ev) => ev.stopPropagation() },
+          H("div", { className: "day-modal-title", style: { fontSize: 18 } }, "E-Mail an " + (mailFill("{Name}", mailSheet) || to)),
+          H("div", { className: "settings-note", style: { margin: 0 } }, "An: " + to),
+          H("div", { className: "set-item-t" }, "Betreff"),
+          H("input", { className: "appt-name-big", style: { fontSize: 16 }, value: mailTpl.subject, onChange: (ev) => saveMailTpl(Object.assign({}, mailTpl, { subject: ev.target.value })) }),
+          H("div", { className: "set-item-t" }, "Nachricht"),
+          H("textarea", { className: "appt-editor-input mail-body", rows: 10, style: { width: "100%", boxSizing: "border-box", minHeight: 210 }, value: mailTpl.body, onChange: (ev) => saveMailTpl(Object.assign({}, mailTpl, { body: ev.target.value })) }),
+          H("div", { className: "set-item-d", style: { margin: 0 } }, "Tippe auf ein Feld, um es an der Cursor-Stelle einzuf\u00FCgen. Die App setzt es beim Senden automatisch ein."),
+          H("div", { className: "mail-chips" }, chips.map(([lbl, tok]) => H("button", { key: lbl, className: "mail-chip", onMouseDown: (ev) => ev.preventDefault(), onClick: () => insert(tok) }, lbl))),
+          H("div", { className: "set-item-t" }, "So geht es raus"),
+          H("div", { className: "mail-preview" }, H("b", null, subj), "\n\n" + body),
+          H(
+            "div",
+            { className: "mail-actions" },
+            H("a", { className: "set-btn", href: "mailto:" + to + "?" + q }, "Mail-App"),
+            H("a", Object.assign({ className: "set-btn" }, appLink("gmail")), "Gmail"),
+            H("a", Object.assign({ className: "set-btn" }, appLink("outlook")), "Outlook"),
+            H("button", { className: "set-btn", onClick: () => {
+              amCopy(subj + "\n\n" + body);
+              okFx("Text kopiert");
+            } }, "Text kopieren")
+          ),
+          H("div", { className: "set-item-d", style: { margin: 0 } }, "Deine Vorlage wird automatisch gespeichert und beim n\u00E4chsten Lead wieder verwendet. \u201EGmail\u201C und \u201EOutlook\u201C \u00F6ffnen direkt die jeweilige App auf deinem Handy (sie muss installiert sein). \u201EMail-App\u201C nutzt deine Standard-Mail-App."),
+          H("button", { className: "set-btn", onClick: () => setMailSheet(null) }, "Schlie\u00DFen")
+        )
+      );
+    };
+
+    const GUIDE_AREAS = [["daily", "\u{1F4C5}", "Termine & Ziele", "Kalender, Wochenziele, Habits"], ["vertrieb", "\u{1F4D0}", "Vertrieb", "Aufma\u00DFe, Einw\u00E4nde, Leads"], ["training", "\u{1F4AA}", "Training", "\u00DCbungen & Fortschritt"], ["todos", "\u2705", "To-Dos", "Aufgaben nach Wichtigkeit"], ["notizen", "\u{1F4DD}", "Aufschreiben/Notizen", "Notizb\u00FCcher & Ideen"], ["reflexion", "\u{1FA9E}", "Reflexion", "Anfang & Ende des Jahres"]];
+    const guideEnd = () => {
+      setGuideStep(-1);
+      if (custRef.current.some((c) => c.demo)) saveCustomers(custRef.current.filter((c) => !c.demo));
+      setAmCust("");
+      setShowKpi(false);
+      setShowSettings(false);
+      setSetOpenSec("");
+      setShowLauncher(true);
+      if (!appState.guideOffered) saveAppState(Object.assign({}, appState, { guideOffered: true }));
+    };
+    const guideEnsureDemo = (open) => {
+      let d = custRef.current.find((c) => c.demo);
+      if (!d) {
+        d = { id: "c_demo_" + Date.now(), name: "Beispiel Kunde", demo: true, created: Date.now(), filled: 0, important: "", phone: "0171 1234567", email: "kunde@example.de", address: "Musterstra\u00DFe 1, 53721 Siegburg" };
+        saveCustomers([d].concat(custRef.current));
+      }
+      setAmCust(open ? d.id : "");
+    };
+    const guideBuild = () => {
+      const sel = appState.guideAreas || ["daily", "vertrieb", "training", "todos", "notizen", "reflexion"];
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") && !navigator.standalone;
+      const has = (k) => sel.includes(k);
+      const L = [];
+      L.push({ k: "choose", title: "Wof\u00FCr nutzt du die App?", body: "Tippe an, was du brauchst. Die App erkl\u00E4rt dir nur diese Bereiche und blendet die anderen auf dem Startbildschirm aus. Du kannst das sp\u00E4ter jederzeit \u00E4ndern." });
+      L.push({ k: "home", home: true, sel: ".launcher-mini", title: "Dein Startbildschirm", body: "Hier startest du. Jede Kachel ist ein Bereich. Mit der Taste \u201EStart\u201C unten kommst du von \u00FCberall hierher zur\u00FCck. Oben rechts findest du \u201EBereiche anpassen\u201C und die Einstellungen, ganz unten \u201ELeads\u201C und \u201EKPI\u201C." });
+      if (has("daily")) {
+        L.push({ k: "d1", area: "daily", sel: '[data-tour="monatsziel"]', title: "Ziele", body: "Oben stehen Monatsziel, Jahresziel und Wochenziel. So hast du immer vor Augen, wof\u00FCr du dich gerade anstrengst. Tipp einfach ins Feld und schreib dein Ziel hinein." });
+        L.push({ k: "d2", area: "daily", sel: '[data-tour="termine"]', title: "Termine", body: "Tippe in der Zeitleiste auf eine Uhrzeit, und die App f\u00FChrt dich durch Name, Beginn und Ende. Termine k\u00F6nnen ganzt\u00E4gig sein, sich wiederholen oder als Geburtstag jedes Jahr wiederkommen." });
+        L.push({ k: "d3", area: "daily", sel: '[data-tour="habits"]', title: "Habits und KPIs", body: "Eine Habit ist eine Gewohnheit, die du jeden Tag abhakst, zum Beispiel 10.000 Schritte. \u00DCber \u201E+ Habit\u201C legst du eine an. Zwei sind ein guter Anfang. Laut Forschung dauert es im Schnitt 66 Tage, bis sie sitzt." });
+        if (has("vertrieb")) L.push({ k: "d4", area: "daily", title: "Kundentermin mit Lead", body: "\u00D6ffnest du einen Termin, kannst du dort einen Lead anlegen: Adresse, Name, Telefon und optional die E-Mail. Sobald du den Lead speicherst, landet der Kunde automatisch im Bereich Aufma\u00DF, mit Name, Adresse und Telefon. Du musst ihn dort nicht noch einmal anlegen. Au\u00DFerdem steht der Lead sofort in deiner KPI-Liste. \u00DCber das Briefsymbol schickst du dem Kunden eine Terminbest\u00E4tigung. Die Vorlage schreibst du einmal, Name und Uhrzeit setzt die App selbst ein. Stattgefunden z\u00E4hlt der Termin, sobald du im Aufma\u00DF das erste Foto des Kunden hochl\u00E4dst. Beim ersten \u00D6ffnen des Kunden fragt dich die App, ob alle Entscheider vor Ort sind. Abgeschlossen ist der Lead erst, wenn du den Kunden im Aufma\u00DF abschlie\u00DFt." });
+      }
+      if (has("vertrieb")) {
+        L.push({ k: "a1", area: "aufmass", demo: "list", sel: ".am-cust", title: "Aufma\u00DF: deine Kunden", body: "Hier liegen alle Kunden. Jeder Lead, den du im Kalender anlegst, erscheint hier automatisch. Mit dem Plus legst du zus\u00E4tzlich einen Kunden von Hand an. Dieser \u201EBeispiel Kunde\u201C ist nur zur Ansicht und verschwindet nach der Einf\u00FChrung wieder." });
+        L.push({ k: "a2", area: "aufmass", demo: "open", sel: ".am-name", title: "Die Kundenakte", body: "Oben stehen Name, Telefon, E-Mail und Adresse. Jedes Feld kannst du mit einem Tipp kopieren. Darunter steht, was dem Kunden wichtig ist." });
+        L.push({ k: "a3", area: "aufmass", demo: "open", sel: ".am-slot.req", title: "Fotos", body: "F\u00FCr jeden Platz gibt es eine Kachel, zum Beispiel Hausansicht, Z\u00E4hlerschrank oder Dach. Rot markierte Kacheln sind Pflicht. Du fotografierst direkt oder w\u00E4hlst ein Foto aus der Galerie. Mit \u201EBeschriften\u201C zeichnest du Pfeile und Hinweise ins Bild." });
+        L.push({ k: "a4", area: "aufmass", demo: "open", slot: "Traufenh\u00F6he", title: "Ma\u00DFe in cm eintragen", body: "Bei Traufenh\u00F6he und den beiden Ziegeldeckma\u00DFen machst du zuerst das Foto. Danach erscheint unter dem Foto ein Feld \u201EMa\u00DF\u201C. Dort tippst du die Zahl ein, zum Beispiel 320, und w\u00E4hlst daneben cm oder m. Die App zeichnet den Pfeil mit dem Ma\u00DF automatisch ins Foto." });
+        L.push({ k: "a5", area: "aufmass", demo: "open", sel: ".am-link-btn", title: "Dachbelegung und Luftbild", body: "Mit diesen Kn\u00F6pfen \u00F6ffnest du SimpleMeasure und die Luftbild-Portale. Die Adresse des Kunden wird dabei kopiert, damit du sie nur noch einf\u00FCgen musst." });
+        L.push({ k: "a6", area: "aufmass", demo: "open", txt: "Planung erstellen", title: "Planung als PDF", body: "Am Ende des Kunden stehen die Angaben f\u00FCr die Planung. Du best\u00E4tigst, unterschreibst direkt auf dem Bildschirm und erstellst das PDF. Es l\u00E4sst sich in Google Drive speichern und teilen." });
+        L.push({ k: "a7", area: "aufmass", demo: "open", txt: "Abgeschlossen", title: "Abschlie\u00DFen und Archiv", body: "Ist ein Kunde fertig, tippst du auf \u201EAbgeschlossen\u201C. Im Archiv markierst du ihn mit \u201EBezahlt\u201C, sobald die Rechnung beglichen ist. Er wandert ins Archiv, das du in der Kundenliste aufklappst. Dort holst du ihn jederzeit zur\u00FCck." });
+      }
+      if (has("vertrieb")) L.push({ k: "kpi", home: true, kpi: true, title: "Leads und KPI-Liste", body: "Jeder Lead steht hier automatisch. Er z\u00E4hlt als stattgefunden, sobald im Aufma\u00DF das erste Foto hochgeladen ist. Schlie\u00DFt du den Kunden ab, gilt der Lead als abgeschlossen. Haken und Entscheidung kannst du hier auch von Hand \u00E4ndern. Am Monatsende siehst du, wie viele Leads es gab und wie viele davon abgeschlossen sind." });
+      if (has("training")) L.push({ k: "t1", area: "training", title: "Training", body: "Trage deine \u00DCbungen mit S\u00E4tzen, Wiederholungen und Gewicht ein. Die App zeigt dir, was du beim letzten Mal geschafft hast, damit du dich Schritt f\u00FCr Schritt steigerst. Zwischen den S\u00E4tzen l\u00E4uft ein Pausen-Timer." });
+      if (has("todos")) L.push({ k: "td", area: "todos", title: "To-Dos", body: "Alle Aufgaben liegen in der Eisenhower-Matrix: Sofort erledigen, Terminieren, Delegieren oder Streichen. Du ordnest jede Aufgabe nach Wichtigkeit und Dringlichkeit ein und siehst sofort, womit du anf\u00E4ngst." });
+      if (has("notizen")) L.push({ k: "n1", area: "notizen", title: "Aufschreiben", body: "Gedanken, Ideen und alles zum Nachlesen schreibst du in B\u00FCcher mit mehreren Seiten. Du bl\u00E4tterst durch Wischen und findest sp\u00E4ter jedes Wort \u00FCber die Suche." });
+      if (has("vertrieb")) L.push({ k: "e1", area: "einwaende", title: "Einw\u00E4nde", body: "Hier h\u00E4ltst du fest, welche Einw\u00E4nde Kunden an der T\u00FCr, am Telefon oder am Tisch bringen, und markierst, was du daraus gelernt hast. Im Abschlussgespr\u00E4ch notierst du, wie es ausgegangen ist." });
+      if (has("reflexion")) L.push({ k: "r1", area: "reflexion", title: "Reflexion", body: "Zu Beginn h\u00E4ltst du in der Anfangsreflexion fest, wo du stehst. Am Jahresende schaust du in der Abschlussreflexion zur\u00FCck. Dazu kommt die Erfolgsliste: Jeden Morgen schreibst du 5 Dinge auf, die dir gestern gelungen sind. Das kannst du in den Einstellungen abschalten." });
+      L.push({ k: "s1", area: "daily", settings: true, title: "Einstellungen", body: "Hier stellst du Farben und T\u00F6ne ein und schaltest Funktionen an oder aus, zum Beispiel Wochenziel, Erfolgsliste oder rote Termine. Zu jeder Einstellung steht eine kurze Erkl\u00E4rung. Du erreichst sie \u00FCber das Zahnrad im Kalender oder unten auf dem Startbildschirm." });
+      L.push({ k: "s2", area: "daily", settings: true, sec: "backup", title: "Deine Daten sichern", body: "Alles bleibt auf deinem Ger\u00E4t. Mach deshalb regelm\u00E4\u00DFig eine Sicherung, vor allem vor einem Ger\u00E4tewechsel. Fotos kannst du zus\u00E4tzlich in Google Drive ablegen." });
+      L.push({ k: "fin", home: true, title: "Fertig", body: "Das war alles. Jetzt bist du dran. Fang mit einem Ziel f\u00FCr diesen Monat an. Die Einf\u00FChrung findest du jederzeit wieder in den Einstellungen unter \u201EHilfe\u201C." + (isIOS ? " Tipp f\u00FCr dein iPhone: Tippe in Safari auf Teilen und dann auf \u201EZum Home-Bildschirm\u201C. So startet die App wie eine normale App und deine Daten bleiben gesch\u00FCtzt." : "") });
+      return L;
+    };
+    (0, import_react.useEffect)(() => {
+      if (guideStep < 0) return;
+      const st = guideRef.current[guideStep];
+      if (!st) return;
+      setShowKpi(false);
+      setShowSettings(false);
+      setSetOpenSec("");
+      if (st.home) setShowLauncher(true);
+      else goArea(st.area || "daily", st.sub);
+      if (st.demo) guideEnsureDemo(st.demo === "open");
+      else setAmCust("");
+      if (st.kpi) setShowKpi(true);
+      if (st.settings) {
+        setShowSettings(true);
+        setSetOpenSec(st.sec || "");
+      }
+      let el = null;
+      const t = setTimeout(() => {
+        try {
+          if (st.sel) el = document.querySelector(st.sel);
+          else if (st.slot) el = Array.from(document.querySelectorAll(".am-slot")).find((b) => (b.textContent || "").includes(st.slot));
+          else if (st.txt) el = Array.from(document.querySelectorAll("button")).find((b) => (b.textContent || "").includes(st.txt));
+          if (el) {
+            el.classList.add("guide-hl");
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } catch (e) {
+        }
+      }, 550);
+      return () => {
+        clearTimeout(t);
+        try {
+          document.querySelectorAll(".guide-hl").forEach((x) => x.classList.remove("guide-hl"));
+        } catch (e) {
+        }
+      };
+    }, [guideStep]);
+    (0, import_react.useEffect)(() => {
+      if (!ready || !appState.guidePending || guideStep >= 0 || phase !== "dashboard" || !appState.onboardingDone || !reflections) return;
+      if (!(reflections.anfangs.completed || appState.anfangsPromptDismissed)) return;
+      saveAppState(Object.assign({}, appState, { guidePending: false, guideOffered: true }));
+      setGuideSel(GUIDE_AREAS.map((a) => a[0]));
+      setGuideStep(0);
+    }, [ready, appState.guidePending, phase, appState.onboardingDone, reflections, appState.anfangsPromptDismissed, guideStep]);
+    (0, import_react.useEffect)(() => {
+      if (ready && guideStep < 0 && customers.some((c) => c.demo)) saveCustomers(custRef.current.filter((c) => !c.demo));
+    }, [ready, guideStep, customers]);
+    const guideStart = () => {
+      const hid = appState.hiddenAreas || [];
+      setGuideSel(GUIDE_AREAS.map((a) => a[0]).filter((k) => k === "vertrieb" ? appState.salesOn !== false && !(hid.includes("aufmass") && hid.includes("einwaende")) : !hid.includes(k)));
+      setShowSettings(false);
+      setShowKpi(false);
+      setShowAreaEdit(false);
+      setGuideStep(0);
+    };
+    const renderGuide = () => {
+      const H = import_react.default.createElement;
+      const list = guideBuild();
+      guideRef.current = list;
+      if (guideStep < 0) {
+        if (!(ready && phase === "dashboard" && appState.onboardingDone && !appState.guideOffered && !appState.guidePending && showLauncher)) return null;
+        return H(
+          "div",
+          { key: "guideoffer", className: "guide-card", role: "dialog" },
+          H("div", { className: "guide-title" }, "Neu: gef\u00FChrte Einf\u00FChrung"),
+          H("div", { className: "guide-body" }, "Die App f\u00FChrt dich Schritt f\u00FCr Schritt durch alles, was du nutzt, zum Beispiel Aufma\u00DFe, Termine oder Training."),
+          H("div", { className: "guide-nav" }, H("button", { className: "guide-btn", onClick: () => saveAppState(Object.assign({}, appState, { guideOffered: true })) }, "Sp\u00E4ter"), H("button", { className: "guide-btn", onClick: () => {
+            saveAppState(Object.assign({}, appState, { guideOffered: true }));
+            guideStart();
+          } }, "Jetzt ansehen"))
+        );
+      }
+      const st = list[Math.min(guideStep, list.length - 1)];
+      const isChoose = st.k === "choose";
+      const last = guideStep >= list.length - 1;
+      const next = () => {
+        if (isChoose) {
+          const hidden = ["daily", "training", "todos", "notizen", "reflexion"].filter((k) => !guideSel.includes(k));
+          if (!guideSel.includes("vertrieb")) hidden.push("aufmass", "einwaende");
+          saveAppState(Object.assign({}, appState, { guideAreas: guideSel, hiddenAreas: hidden, showBusiness: false, salesOn: guideSel.includes("vertrieb") }));
+        }
+        if (last) guideEnd();
+        else setGuideStep(guideStep + 1);
+      };
+      if (isChoose) {
+        return H(
+          "div",
+          { key: "guidechoose", className: "guide-full", role: "dialog" },
+          H("div", { className: "guide-full-in" },
+            H("div", { className: "guide-title guide-full-title" }, st.title),
+            H("div", { className: "guide-tiles guide-tiles-full" }, GUIDE_AREAS.map(([k, ic, lbl]) => H("button", { key: k, className: "guide-tile" + (guideSel.includes(k) ? " on" : ""), onClick: () => setGuideSel(guideSel.includes(k) ? guideSel.filter((x) => x !== k) : guideSel.concat([k])), "aria-pressed": guideSel.includes(k) }, H("span", { className: "gt-ic" }, ic), H("span", { className: "gt-t" }, lbl)))),
+            H("div", { className: "guide-nav" }, H("button", { className: "guide-btn", onClick: guideEnd }, "Abbrechen"), H("button", { className: "guide-btn", disabled: !guideSel.length, onClick: next }, "Weiter"))
+          )
+        );
+      }
+      return H(
+        "div",
+        { key: "guidecard", className: "guide-card", role: "dialog" },
+        H("div", { className: "guide-top" }, H("span", { className: "guide-count" }, guideStep + 1 + " / " + list.length), H("button", { className: "guide-end", onClick: guideEnd }, "Beenden")),
+        H("div", { className: "guide-title" }, st.title),
+        H("div", { className: "guide-body" }, st.body),
+        isChoose ? H("div", { className: "guide-tiles" }, GUIDE_AREAS.map(([k, ic, lbl, sub]) => H("button", { key: k, className: "guide-tile" + (guideSel.includes(k) ? " on" : ""), onClick: () => setGuideSel(guideSel.includes(k) ? guideSel.filter((x) => x !== k) : guideSel.concat([k])), "aria-pressed": guideSel.includes(k) }, H("span", { className: "gt-ic" }, ic), H("span", { className: "gt-t" }, lbl), H("span", { className: "gt-s" }, sub)))) : null,
+        H("div", { className: "guide-nav" }, guideStep > 0 ? H("button", { className: "guide-btn", onClick: () => setGuideStep(guideStep - 1) }, "Zur\u00FCck") : null, H("button", { className: "guide-btn", disabled: isChoose && !guideSel.length, onClick: next }, last ? "Fertig" : "Weiter"))
+      );
+    };
+    const deciderPatch = (list) => {
+      const l = (list || []).filter((x) => x && (x.n || "").trim());
+      return { deciderList: l, deciders: l.length ? !l.some((x) => x.away) : null, deciderNames: l.map((x) => x.n + (x.away ? " (fehlt)" : "")).join(", ") };
+    };
+    const renderDeciderEditor = (id, list, setList) => {
+      const H = import_react.default.createElement;
+      const items = list || [];
+      const add = () => {
+        const v = (decDraft[id] || "").trim();
+        if (!v) return;
+        setList(items.concat([{ n: v, away: false }]));
+        setDecDraft(Object.assign({}, decDraft, { [id]: "" }));
+      };
+      return H(
+        "div",
+        { className: "dec-box" },
+        items.length ? H("div", { className: "dec-chips" }, items.map((x, i) => H("button", { key: i, className: "dec-chip" + (x.away ? " away" : ""), onClick: () => setList(items.map((y, j) => j === i ? Object.assign({}, y, { away: !y.away }) : y)) }, x.n, x.away ? H("small", null, " fehlt") : null, H("span", { className: "dec-x", "aria-label": "Entfernen", onClick: (ev) => {
+          ev.stopPropagation();
+          setList(items.filter((_, j) => j !== i));
+        } }, "\u00D7")))) : null,
+        H("div", { className: "dec-add" }, H("input", { className: "appt-name-big", style: { fontSize: 16, flex: 1, minWidth: 0 }, enterKeyHint: "done", value: decDraft[id] || "", placeholder: "Entscheider eintragen", onChange: (ev) => setDecDraft(Object.assign({}, decDraft, { [id]: ev.target.value })), onKeyDown: (ev) => {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            add();
+          }
+        } }), H("button", { className: "lead-held-btn", style: { width: 52, flex: "none" }, "aria-label": "Entscheider hinzuf\u00FCgen", onClick: add }, "+")),
+        items.length ? H("div", { className: "set-item-d", style: { margin: 0 } }, "Tippe einen Namen an, wenn diese Person nicht vor Ort war.") : null
+      );
+    };
+    const decApply = (ask, v) => {
+      saveKpi(kpiRef.current.map((x) => x.id === ask.kpiId ? Object.assign({}, x, { decAsked: true }, v === null ? {} : { deciders: v }) : x));
+      setDecAsk(null);
+    };
+    const renderDecAsk = () => {
+      const H = import_react.default.createElement;
+      if (!decAsk) return null;
+      return H(
+        "div",
+        { key: "decask", className: "day-modal-backdrop", style: { zIndex: 1260 }, onClick: () => decApply(decAsk, null) },
+        H(
+          "div",
+          { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 12 }, onClick: (ev) => ev.stopPropagation() },
+          H("div", { className: "day-modal-title", style: { fontSize: 18 } }, "Sind alle Entscheider vor Ort?"),
+          H(
+            "div",
+            { className: "lead-held-row" },
+            H("button", { className: "lead-held-btn", onClick: () => decApply(decAsk, true) }, "Ja"),
+            H("button", { className: "lead-held-btn", onClick: () => decApply(decAsk, false) }, "Nein")
+          ),
+          H("button", { className: "tiny-archive-link", style: { alignSelf: "center" }, onClick: () => decApply(decAsk, null) }, "\u00DCberspringen")
+        )
+      );
+    };
+
     const renderFragen = (area) => {
       const H = import_react.default.createElement;
       const sv = subView[area];
@@ -17730,7 +18340,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
         { k: "notizen" },
         { k: "training" },
         { k: "todos" },
-        { k: "aufmass", sub: "Kunden & Fotos", count: customers.filter((c) => !(c.filled > 0)).length + openQCount },
+        { k: "aufmass", sub: "Kunden & Fotos", count: customers.filter((c) => !(c.filled > 0) && !c.archived).length + openQCount },
         { k: "einwaende", sub: unlearnedAll > 0 ? "🔴 " + unlearnedAll + " lernen" : "Tür · Telefon · Tisch", warn: unlearnedAll > 0, count: unlearnedAll },
         { k: "reflexion", sub: showYearEndBanner ? "🔴 Endreflexion fällig" : showAnfangsPromptBanner ? "🔴 Anfangsreflexion offen" : "Anfangs- & Endreflexion", warn: !!(showYearEndBanner || showAnfangsPromptBanner) }
       ];
@@ -17738,13 +18348,15 @@ window.__mymPlan || (window.__mymPlan = (function () {
         "div",
         { key: "launcher", className: "launcher", role: "dialog", "aria-label": "Bereich wählen" },
         H("button", { className: "launcher-x", "aria-label": "Schließen", onClick: () => setShowLauncher(false) }, "✕"),
+        renderAreaEdit(),
+        renderKpi(),
         H(
           "div",
           { className: "launcher-inner tall" },
           H("div", { className: "launcher-eyebrow" }, "Master your life"),
           H("div", { className: "launcher-hello" }, "Guten ", H("em", null, hello)),
           H("div", { className: "launcher-date" }, formatLongDate(todayKey)),
-          H(
+          (appState.hiddenAreas || []).includes("daily") ? null : H(
             "button",
             { className: "launcher-tile launcher-hero", style: { animationDelay: "0.08s" }, onClick: () => goArea("daily") },
             H("span", { className: "launcher-hero-sun", "aria-hidden": true }),
@@ -17754,20 +18366,25 @@ window.__mymPlan || (window.__mymPlan = (function () {
           H(
             "div",
             { className: "launcher-mini" },
-            rows.map((r, i) => H(
+            rows.filter((r) => !(appState.hiddenAreas || []).includes(r.k)).map((r, i) => H(
               "button",
               { key: r.k, className: "launcher-mini-btn" + (r.warn ? " warn" : ""), style: { animationDelay: 0.18 + i * 0.06 + "s" }, onClick: () => goArea(r.k), "aria-label": areaInfo(r.k).label + (r.sub ? " – " + r.sub : "") },
               H("span", { className: "launcher-mini-ic" }, launcherIcon(r.k)),
               H("span", null, areaInfo(r.k).label),
               r.count > 0 ? H("span", { className: "launcher-count red mini" }, r.count) : r.warn ? H("span", { className: "launcher-dot" }) : null
             )),
-            appState.showBusiness ? H("button", { className: "launcher-mini-btn biz", style: { animationDelay: "0.6s" }, onClick: () => goArea("business") }, H("span", { className: "launcher-mini-ic" }, launcherIcon("business")), H("span", null, areaInfo("business").label)) : null
+            false ? H("button", { className: "launcher-mini-btn biz", style: { animationDelay: "0.6s" }, onClick: () => goArea("business") }, H("span", { className: "launcher-mini-ic" }, launcherIcon("business")), H("span", null, areaInfo("business").label)) : null
           ),
-          H("a", { className: "launcher-leads", href: /Android/i.test(navigator.userAgent || "") ? "intent:#Intent;package=com.salesrabbit.android.sales.universal;S.browser_fallback_url=" + encodeURIComponent("https://play.google.com/store/apps/details?id=com.salesrabbit.android.sales.universal") + ";end" : "https://play.google.com/store/apps/details?id=com.salesrabbit.android.sales.universal", target: "_blank", rel: "noopener" }, "Leads")
+          H("div", { className: "launcher-foot" }, appState.salesOn === false ? null : H("a", { className: "launcher-leads", href: /Android/i.test(navigator.userAgent || "") ? "intent:#Intent;package=com.salesrabbit.android.sales.universal;S.browser_fallback_url=" + encodeURIComponent("https://play.google.com/store/apps/details?id=com.salesrabbit.android.sales.universal") + ";end" : (/iPhone|iPad|iPod/i.test(navigator.userAgent || "") ? "https://apps.apple.com/app/id879884387" : "https://play.google.com/store/apps/details?id=com.salesrabbit.android.sales.universal"), target: "_blank", rel: "noopener" }, "Leads"), appState.salesOn === false ? null : H("button", { className: "launcher-leads", onClick: () => setShowKpi(true) }, "KPI")), H("div", { className: "launcher-top" }, H("button", { className: "launcher-leads", onClick: () => setShowAreaEdit(true) }, "Bereiche anpassen"), H("button", { className: "launcher-leads", onClick: () => {
+            goArea("daily");
+            setShowSettings(true);
+          } }, "Einstellungen"))
         )
       );
     };
     const LEAD_STEPS = [
+      { k: "deciders", q: "Wer sind die Entscheider?", type: "deciders" },
+      { k: "source", q: "Woher kommt der Lead?", type: "choice", opts: ["D2D", "Empfehlung"] },
       { k: "street", q: "Adresse", ph: "Straße und Hausnummer", type: "address" },
       { k: "name", q: "Vor- und Nachname", ph: "z.B. Anna Meier", type: "text" },
       { k: "phone", q: "Telefonnummer", ph: "z.B. 0171 1234567", type: "tel" },
@@ -17775,7 +18392,8 @@ window.__mymPlan || (window.__mymPlan = (function () {
       { k: "cost", q: "Stromkosten monatlich", ph: "z.B. 120", unit: "€ pro Monat", type: "number", tip: "💡 Erinnere ihn: Stromabrechnung zum Aufmaß bereithalten." },
       { k: "plan", q: "Was ist geplant?", ph: "z.B. PV-Anlage mit Speicher, Wallbox …", type: "area" },
       { k: "important", q: "Was ist ihm wichtig?", ph: "z.B. Unabhängigkeit, Preis, Optik …", type: "area" },
-      { k: "quotes", q: "Einschätzung: Holt er Angebote ein?", type: "choice", opts: ["Ja", "Nein"] }
+      { k: "quotes", q: "Einschätzung: Holt er Angebote ein?", type: "choice", opts: ["Ja", "Nein"] },
+      { k: "email", q: "E-Mail (optional)", ph: "z.B. anna@example.de", type: "email", unit: "Optional – du kannst das Feld leer lassen." }
     ];
     const telHref = (n) => "tel:" + String(n || "").replace(/[^0-9+]/g, "");
     const leadName = (l) => l.name || [l.first, l.last].filter(Boolean).join(" ");
@@ -17805,13 +18423,15 @@ window.__mymPlan || (window.__mymPlan = (function () {
         }
         data = __spreadProps(__spreadValues({}, data), { custId: cu.id });
       }
+      data = __spreadProps(__spreadValues({}, data), { source: data.source || "D2D" });
+      data = __spreadProps(__spreadValues({}, data), { kpiId: kpiAddLead(__spreadProps(__spreadValues({}, data), { apptDate: apptEdit && apptEdit.startDate || "" }), data.custId || "") });
       setApptEdit((e) => e ? __spreadProps(__spreadValues({}, e), { lead: data, title: [data.street, leadName(data)].filter(Boolean).join(", ") || e.title, location: e.location && e.location.trim() ? e.location : leadAddress(data) || e.location }) : e);
       setLeadWiz(null);
       okFx(createdCust ? "Lead übernommen · Kunde angelegt" : "Lead übernommen");
     };
     const renderLeadRow = () => {
       const H = import_react.default.createElement;
-      if (!apptEdit) return null;
+      if (!apptEdit || appState.salesOn === false) return null;
       const l = apptEdit.lead;
       if (!l) return H("button", { key: "leadbtn", className: "train-btn primary", style: { marginTop: 4, marginLeft: 0, width: "100%", padding: "12px 10px" }, onClick: openLeadWiz }, "🎯 Lead anlegen");
       return H(
@@ -17819,6 +18439,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
         { key: "leadcard", className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 4 } },
         H("div", { style: { fontWeight: 800, fontSize: 14 } }, "🎯 Lead"),
         H("div", { style: { fontSize: 14 } }, leadSummaryLine(l) || "—"),
+        
         leadAddress(l) ? H("a", { href: mapsHref(l), target: "_blank", rel: "noopener", onClick: (ev) => ev.stopPropagation(), style: { display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "📍 " + leadAddress(l)) : null,
         l.phone ? H("a", { href: telHref(l.phone), onClick: (ev) => ev.stopPropagation(), style: { display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "📞 " + l.phone) : null,
         H("div", { style: { display: "flex", gap: 8, alignItems: "center" } }, H("input", { className: "goal-reward-input", type: "email", inputMode: "email", autoComplete: "off", autoCapitalize: "off", style: { flex: 1, minWidth: 0, boxSizing: "border-box" }, value: l.email || "", placeholder: "✉ E-Mail hinzufügen", onChange: (ev) => {
@@ -17827,7 +18448,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
           const cu0 = l.custId ? custRef.current.find((c) => c.id === l.custId) : nmL ? custRef.current.find((c) => (c.name || "").trim().toLowerCase() === nmL) : null;
           if (cu0) updateCustomer(cu0.id, { email: v });
           setApptEdit((e) => e ? __spreadProps(__spreadValues({}, e), { lead: __spreadProps(__spreadValues({}, e.lead), { email: v }) }) : e);
-        } }), l.email && /\S+@\S+/.test(l.email) ? H("a", { href: "mailto:" + l.email.trim(), onClick: (ev) => ev.stopPropagation(), "aria-label": "E-Mail schreiben", style: { display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "✉") : null),
+        } }), l.email && /\S+@\S+/.test(l.email) ? H("button", { onClick: (ev) => { ev.stopPropagation(); setMailSheet({ lead: l, date: apptEdit.startDate, time: apptEdit.startTime }); }, "aria-label": "E-Mail schreiben", type: "button", style: { display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "8px 14px", borderRadius: 999, background: "linear-gradient(145deg, #EDAE75, #B5652F)", color: "#1a1206", fontWeight: 800, fontSize: 14, textDecoration: "none" } }, "✉") : null),
         l.quotes ? H("div", { style: { fontSize: 12, opacity: 0.8 } }, "Angebote: " + l.quotes) : null,
         H("div", { style: { display: "flex", gap: 14 } }, H("button", { className: "tiny-archive-link", onClick: openLeadWiz }, "✎ Bearbeiten"), H("button", { className: "tiny-archive-link", onClick: () => setApptEdit((e) => __spreadProps(__spreadValues({}, e), { lead: null })) }, "× Entfernen"))
       );
@@ -17857,7 +18478,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
         body = H(
           import_react.default.Fragment,
           null,
-          LEAD_STEPS.map((s2, n) => H("button", { key: s2.k, className: "nudge-item", style: { textAlign: "left", display: "flex", flexDirection: "column", gap: 2, color: "inherit", background: "none" }, onClick: () => goStep(n) }, H("span", { style: { fontSize: 11, opacity: 0.7 } }, s2.q), H("span", { style: { fontSize: 14, fontWeight: 700, whiteSpace: "pre-wrap" } }, (s2.k === "street" ? leadAddress(data) || "—" : s2.k === "name" ? leadName(data) || "—" : data[s2.k] ? data[s2.k] + (s2.unit && s2.type === "number" ? " " + s2.unit.split(" ")[0] : "") : "—")))),
+          LEAD_STEPS.map((s2, n) => H("button", { key: s2.k, className: "nudge-item", style: { textAlign: "left", display: "flex", flexDirection: "column", gap: 2, color: "inherit", background: "none" }, onClick: () => goStep(n) }, H("span", { style: { fontSize: 11, opacity: 0.7 } }, s2.q), H("span", { style: { fontSize: 14, fontWeight: 700, whiteSpace: "pre-wrap" } }, (s2.k === "deciders" ? data.deciderNames || "—" : s2.k === "street" ? leadAddress(data) || "—" : s2.k === "name" ? leadName(data) || "—" : data[s2.k] ? data[s2.k] + (s2.unit && s2.type === "number" ? " " + s2.unit.split(" ")[0] : "") : "—")))),
           H("button", { className: "train-btn primary", style: { marginTop: 6, marginLeft: 0, width: "100%", padding: "13px 10px" }, onClick: finishLeadWiz }, "✓ Lead übernehmen")
         );
       } else if (st.type === "choice") {
@@ -17865,6 +18486,20 @@ window.__mymPlan || (window.__mymPlan = (function () {
           setData({ [st.k]: o });
           goStep(step + 1);
         } }, o)));
+      } else if (st.type === "deciders") {
+        body = H(
+          import_react.default.Fragment,
+          null,
+          renderDeciderEditor("wiz", data.deciderList, (nl) => setData(deciderPatch(nl))),
+          H("button", { className: "train-btn primary", style: { marginLeft: 0, width: "100%", padding: "13px 10px" }, onClick: () => {
+            const v = (decDraft.wiz || "").trim();
+            if (v) {
+              setData(deciderPatch((data.deciderList || []).concat([{ n: v, away: false }])));
+              setDecDraft(Object.assign({}, decDraft, { wiz: "" }));
+            }
+            goStep(step + 1);
+          } }, "Weiter \u203A")
+        );
       } else if (st.type === "address") {
         body = H(
           import_react.default.Fragment,
@@ -17891,7 +18526,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
               ev.preventDefault();
               goStep(step + 1);
             }
-          } })) : H("input", __spreadProps(__spreadValues({ type: st.type === "number" ? "number" : st.type === "tel" ? "tel" : "text", inputMode: st.type === "number" ? "decimal" : st.type === "tel" ? "tel" : void 0, onKeyDown: (ev) => {
+          } })) : H("input", __spreadProps(__spreadValues({ type: st.type === "number" ? "number" : st.type === "tel" ? "tel" : st.type === "email" ? "email" : "text", inputMode: st.type === "number" ? "decimal" : st.type === "tel" ? "tel" : st.type === "email" ? "email" : void 0, autoCapitalize: st.type === "email" ? "off" : void 0, onKeyDown: (ev) => {
             if (ev.key === "Enter") goStep(step + 1);
           } }, common), { className: "lead-field appt-name-big" })),
           st.unit ? H("div", { className: "settings-note", style: { margin: 0 } }, st.unit) : null,
@@ -18071,7 +18706,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     (0, import_react.useEffect)(() => {
       if (!ready) return;
       const maybe = () => {
-        if (appState.alarmMode === "none" && appState.onboardingDone && appState.openNudge !== false) setOpenNudge(true);
+        if (appState.onboardingDone && appState.openNudge !== false) setOpenNudge(true);
       };
       if (!nudgeInitRef.current) {
         nudgeInitRef.current = true;
@@ -18105,7 +18740,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
       const onOutside = (e) => {
         try {
           const t = e.target;
-          if (!t || !t.closest) return;
+          if (!t || !t.closest || t.isConnected === false) return;
           if (!t.closest(".settings-pop") && !t.closest(".gear")) {
             setShowSettings(false);
             setShowAlarmSettings(false);
@@ -18321,9 +18956,6 @@ window.__mymPlan || (window.__mymPlan = (function () {
         if (dayRollRef.current !== curDay) {
           dayRollRef.current = curDay;
           setSelectedDay(curDay);
-        }
-        if (phase === "dashboard" && appState.alarmMode !== "none" && hhmm(t) === appState.alarmTime && appState.lastDismissedDate !== todayStr(t)) {
-          setPhase("locked");
         }
       }, 5e3);
       return () => clearInterval(iv);
@@ -18620,10 +19252,6 @@ window.__mymPlan || (window.__mymPlan = (function () {
       stopVibration();
       setPhase("dashboard");
     }
-    function triggerTestAlarm() {
-      setShowSettings(false);
-      setPhase("locked");
-    }
     function updateAlarmTime() {
       saveAppState(__spreadProps(__spreadValues({}, appState), { alarmTime: alarmTimeDraft }));
     }
@@ -18688,12 +19316,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     }
     function completeOnboarding() {
       const first = !appState.tourSeen;
-      saveAppState(__spreadProps(__spreadValues({}, appState), { onboardingDone: true, tourSeen: true }));
-      if (first) {
-        setTourPaused(false);
-        setActiveTab(TOUR_STEPS[0].tab);
-        setTourStep(0);
-      }
+      saveAppState(__spreadProps(__spreadValues({}, appState), { onboardingDone: true, tourSeen: true, guidePending: first }));
     }
     function resetAllData() {
       return __async(this, null, function* () {
@@ -19049,10 +19672,10 @@ window.__mymPlan || (window.__mymPlan = (function () {
       }
     }
     function isHabitLocked(h) {
-      return !!(h && h.lockedUntil && todayKey <= h.lockedUntil);
+      return !!(appState.redTermine === true && h && h.lockedUntil && todayKey <= h.lockedUntil);
     }
     function isApptLocked(a) {
-      return !!(a && a.lockedUntil && todayKey <= a.lockedUntil);
+      return !!(appState.redTermine === true && a && a.lockedUntil && todayKey <= a.lockedUntil);
     }
     function apptSpan(a) {
       if (a.allDay || !/^\d\d:\d\d$/.test(a.time || "")) return null;
@@ -19247,7 +19870,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
       }
       if (e.location && e.location.trim()) lines.push("Ort: " + e.location.trim());
       if (e.notes && e.notes.trim()) lines.push("Notizen: " + e.notes.trim());
-      if (e.lockedUntil && todayKey <= e.lockedUntil) lines.push("Gesperrt bis " + fmtDE(e.lockedUntil) + (e.lockReason ? " – " + e.lockReason : ""));
+      if (appState.redTermine === true && e.lockedUntil && todayKey <= e.lockedUntil) lines.push("Gesperrt bis " + fmtDE(e.lockedUntil) + (e.lockReason ? " – " + e.lockReason : ""));
       const text = lines.join("\n");
       const fallback = () => {
         try {
@@ -19276,7 +19899,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     function saveApptEditor() {
       const e = apptEdit;
       if (!e || !e.title.trim()) return;
-      if (e.lockedUntil && todayKey <= e.lockedUntil) {
+      if (appState.redTermine === true && e.lockedUntil && todayKey <= e.lockedUntil) {
         const newTitle = e.title.trim();
         const done = () => {
           playApptDoneSound();
@@ -19346,7 +19969,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
         showNotice("Das Ende der Wiederholung liegt vor dem Start.");
         return;
       }
-      const lockUntil = e.lock ? addDaysKey(todayKey, 31) : void 0;
+      const lockUntil = e.lock && appState.redTermine === true ? addDaysKey(todayKey, 31) : void 0;
       const patch = {
         title: e.title.trim(),
         time: e.allDay ? "ganzt\xE4gig" : e.startTime,
@@ -19433,6 +20056,8 @@ window.__mymPlan || (window.__mymPlan = (function () {
       const days = __spreadValues({}, daysData);
       const existing = days[dayKey];
       if (!existing) return;
+      const gone = (existing.appointments || []).find((a) => a.id === id);
+      if (gone && gone.lead) kpiMarkNotHeld(gone.lead, dayKey);
       days[dayKey] = __spreadProps(__spreadValues({}, existing), { appointments: (existing.appointments || []).filter((a) => a.id !== id) });
       saveDaysData(days);
     }
@@ -19921,7 +20546,34 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .am-sig { width: 100%; aspect-ratio: 5 / 2; display: block; background: #fff; border-radius: 14px; border: 1.5px dashed var(--hairline); touch-action: none; box-sizing: border-box; }
     .am-plan-msg { color: #E5392B; font-size: 14px; }
     a.am-link-btn { text-decoration: none; text-align: center; justify-content: center; font-size: 14px; }
-    a.launcher-leads { align-self: center; margin: auto auto 6px; padding: 4px 12px; font-size: 11px; line-height: 1.2; color: var(--fog); text-decoration: none; border: 1px solid var(--hairline); border-radius: 999px; opacity: 0.75; }
+    .launcher-foot { align-self: center; margin: auto auto 6px; flex-wrap: wrap; justify-content: center; display: flex; gap: 8px; align-items: center; }
+    .launcher-foot .launcher-leads { padding: 8px 18px; font-size: 13px; }
+    .kpi-rows, .kpi-quota { flex-shrink: 0; display: flex; flex-direction: column; border: 1px solid var(--hairline, rgba(128, 128, 128, 0.35)); border-radius: 14px; padding: 2px 14px; }
+    .kpi-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; font-size: 14px; border-bottom: 1px solid var(--hairline, rgba(128, 128, 128, 0.25)); }
+    .kpi-row:last-child { border-bottom: 0; }
+    .kpi-row b { font-size: 16px; font-weight: 700; white-space: nowrap; }
+    .kpi-quota-h { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.65; padding: 10px 0 2px; }
+    .kpi-qlbl { display: flex; flex-direction: column; gap: 1px; }
+    .kpi-qlbl small { font-size: 11px; opacity: 0.65; }
+    .kpi-table { flex-shrink: 0; display: flex; flex-direction: column; }
+    .kpi-th, .kpi-tr { display: grid; grid-template-columns: minmax(0, 1fr) 74px 66px 74px 26px; gap: 4px; align-items: center; }
+    .kpi-th { font-size: 8.5px; letter-spacing: 0.02em; text-transform: uppercase; opacity: 0.6; padding: 4px 4px 8px; text-align: center; }
+    .kpi-th span:first-child { text-align: left; }
+    .kpi-tr { width: 100%; padding: 11px 4px; background: transparent; border: 0; border-top: 1px solid var(--hairline, rgba(128, 128, 128, 0.25)); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .kpi-td-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; font-weight: 600; }
+    .kpi-td-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .kpi-td-name small { font-size: 11px; font-weight: 400; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .kpi-td-chk { text-align: center; font-size: 16px; opacity: 0.35; background: transparent; border: 0; color: inherit; font-family: inherit; padding: 8px 0; cursor: pointer; }
+    .kpi-td-chk.on { opacity: 1; color: var(--amber, #D6884E); font-weight: 700; }
+    .kpi-del { background: transparent; border: 0; color: inherit; opacity: 0.45; font-size: 20px; line-height: 1; padding: 6px 0; cursor: pointer; font-family: inherit; }
+    .kpi-pill { letter-spacing: 0.02em; justify-self: center; min-width: 62px; cursor: pointer; font-family: inherit; text-align: center; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid transparent; box-sizing: border-box; }
+    .kpi-pill.yes { background: linear-gradient(180deg, rgba(92, 184, 124, 0.30), rgba(46, 120, 76, 0.22)); color: #9BE0B2; border-color: rgba(120, 206, 150, 0.5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 6px rgba(46, 140, 84, 0.18); }
+    .kpi-pill.no { background: linear-gradient(180deg, rgba(222, 92, 80, 0.28), rgba(158, 50, 44, 0.22)); color: #F3A79D; border-color: rgba(236, 120, 106, 0.5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 6px rgba(190, 64, 54, 0.16); }
+    .md-root[data-theme="light"] .kpi-pill.yes { background: linear-gradient(180deg, rgba(60, 160, 100, 0.20), rgba(40, 130, 80, 0.14)); color: #1E7B46; border-color: rgba(40, 130, 80, 0.45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+    .md-root[data-theme="light"] .kpi-pill.no { background: linear-gradient(180deg, rgba(214, 80, 68, 0.18), rgba(190, 56, 48, 0.12)); color: #B13529; border-color: rgba(190, 56, 48, 0.45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+    .md-root[data-theme="light"] .kpi-td-chk.on { color: #B5652F; }
+    .launcher-top { position: fixed; top: calc(24px + env(safe-area-inset-top, 0px)); right: 64px; z-index: 5; display: flex; gap: 8px; align-items: center; }
+    .launcher-leads { margin: 0; padding: 4px 12px; font-size: 11px; line-height: 1.2; color: var(--fog); text-decoration: none; border: 1px solid var(--hairline); border-radius: 999px; opacity: 0.75; }
     .am-slot.req { border: 1.5px dashed rgba(229, 57, 43, 0.5); background: rgba(229, 57, 43, 0.06); }
     .am-req { color: #E5392B; font-weight: 700; }
     .am-sub-head { font-weight: 700; font-size: 17px; margin: 12px 2px 0; padding-bottom: 6px; border-bottom: 2px solid #F5C518; }
@@ -19931,6 +20583,91 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .goal-reward-input.am-cm-sel { width: 54px; min-width: 54px; padding: 6px 2px; font-size: 14px; text-align: center; border-radius: 10px; flex: none; }
     .am-cm-row { width: 120px !important; }
     .am-cm-wrap { align-items: flex-start; }
+    button.launcher-leads { background: transparent; cursor: pointer; font-family: inherit; }
+    .area-edit { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; gap: 12px; padding: max(28px, env(safe-area-inset-top, 0px)) 18px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--ink-950, #1b1109); color: var(--paper, #f6efe6); overflow-y: auto; }
+    .area-edit h3 { margin: 4px 0 0; font-size: 22px; }
+    .area-edit-note { font-size: 13px; opacity: 0.7; }
+    .area-edit-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(128, 128, 128, 0.28); background: var(--panel, rgba(246, 239, 230, 0.06)); color: inherit; font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; }
+    .area-edit-row .ae-ic { font-size: 20px; width: 28px; text-align: center; }
+    .area-edit-row .ae-name { flex: 1; }
+    .area-edit-row .ae-sw { width: 46px; height: 28px; border-radius: 999px; background: rgba(128, 128, 128, 0.35); position: relative; flex: none; transition: background 0.2s; }
+    .area-edit-row .ae-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
+    .area-edit-row.on .ae-sw { background: #D6884E; }
+    .area-edit-row.on .ae-sw::after { transform: translateX(18px); }
+    .area-edit-done { margin-top: 6px; padding: 14px; border-radius: 16px; border: 1px solid rgba(128, 128, 128, 0.4); background: var(--panel, transparent); color: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+    @supports (-webkit-touch-callout: none) {
+      input, textarea, select { font-size: max(16px, 1em) !important; }
+    }
+    .kpi-nav { display: flex; align-items: center; gap: 10px; }
+    .kpi-nav-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid rgba(128, 128, 128, 0.28); background: var(--panel, rgba(246, 239, 230, 0.06)); color: inherit; font-size: 22px; cursor: pointer; }
+    .kpi-month { flex: 1; text-align: center; font-size: 17px; font-weight: 700; }
+    .kpi-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi-stat { padding: 14px 8px; border-radius: 16px; border: 1px solid rgba(246, 239, 230, 0.18); background: rgba(246, 239, 230, 0.06); text-align: center; }
+    .kpi-num { font-size: 28px; font-weight: 700; }
+    .kpi-lbl { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+    .kpi-sub { font-size: 12px; font-weight: 400; opacity: 0.7; white-space: normal; }
+    .lead-held { display: flex; flex-direction: column; gap: 8px; }
+    .lead-held-lbl { font-size: 14px; font-weight: 700; }
+    .lead-held-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lead-held-btn { width: 100%; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(128, 128, 128, 0.45); background: transparent; color: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .lead-held-btn.on { background: linear-gradient(145deg, #EDAE75, #B5652F); color: #1a1206; border-color: transparent; }
+    .set-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 14px 2px; background: none; border: 0; border-top: 1px solid var(--hairline); color: var(--paper); font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
+    .set-head small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--fog-dim); line-height: 1.35; }
+    .set-chev { flex: none; font-size: 18px; color: var(--fog-dim); transition: transform 0.2s; }
+    .set-head.open .set-chev { transform: rotate(90deg); }
+    .set-body { padding: 2px 0 14px; }
+    .set-item { margin: 0 0 16px; }
+    .set-item-t { font-size: 14px; font-weight: 700; color: var(--paper); }
+    .set-item-d { font-size: 12.5px; color: var(--fog-dim); line-height: 1.5; margin: 3px 0 8px; }
+    .set-title { margin: 0 0 6px; font-size: 20px; font-weight: 700; color: var(--paper); }
+    .set-btn { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--ink-950); color: var(--fog); font-size: 13px; font-weight: 700; cursor: pointer; text-align: center; display: block; margin-bottom: 8px; }
+    a.set-btn { text-decoration: none; box-sizing: border-box; }
+    .mail-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mail-chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--ink-950); color: var(--fog); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .mail-preview { white-space: pre-wrap; font-size: 13px; line-height: 1.5; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--hairline); color: var(--fog); max-height: 180px; overflow-y: auto; }
+    .mail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mail-actions .set-btn { margin-bottom: 0; }
+    .mail-sheet > * { flex-shrink: 0; }
+    .set-item .theme-row { display: flex; width: 100%; gap: 8px; }
+    .set-item .theme-btn { flex: 1 1 0; min-width: 0; padding: 10px 8px; font-size: 13px; }
+    .set-back { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 4px 0 12px; margin-bottom: 4px; background: none; border: 0; border-bottom: 1px solid var(--hairline); color: var(--fog); font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; }
+    .set-back-t { font-size: 18px; color: var(--paper); }
+    .guide-card { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 1400; max-height: 52dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; background: var(--panel, #1b1109); color: var(--paper, #f6efe6); border: 1px solid var(--amber-dim, rgba(214, 136, 78, 0.5)); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); max-width: 520px; margin: 0 auto; }
+    .guide-top { display: flex; justify-content: space-between; align-items: center; }
+    .guide-count { font-size: 12px; opacity: 0.7; }
+    .guide-end { background: none; border: 0; color: inherit; opacity: 0.7; font-size: 13px; padding: 4px 6px; cursor: pointer; }
+    .guide-title { font-size: 18px; font-weight: 700; }
+    .guide-body { font-size: 14px; line-height: 1.5; opacity: 0.9; }
+    .guide-nav { display: flex; gap: 8px; }
+    .guide-btn { flex: 1; padding: 12px 10px; border-radius: 12px; border: 1px solid var(--amber-dim, rgba(214, 136, 78, 0.5)); background: transparent; color: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .guide-btn:disabled { opacity: 0.4; }
+    .guide-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .guide-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; border-radius: 12px; border: 1px solid var(--hairline, rgba(128, 128, 128, 0.4)); background: transparent; color: inherit; text-align: left; cursor: pointer; }
+    .guide-tile.on { border-color: var(--amber, #D6884E); background: rgba(214, 136, 78, 0.16); }
+    .guide-tile .gt-ic { font-size: 18px; }
+    .guide-tile .gt-t { font-size: 14px; font-weight: 700; }
+    .guide-tile .gt-s { font-size: 11px; opacity: 0.7; line-height: 1.3; }
+    .guide-full { position: fixed; inset: 0; z-index: 1500; background: var(--panel, #1b1109); color: var(--paper, #f6efe6); display: flex; align-items: center; justify-content: center; padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+    .guide-full-in { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 22px; }
+    .guide-full-title { font-size: 26px; text-align: center; }
+    .guide-tiles-full { gap: 10px; grid-auto-rows: 1fr; }
+    .guide-tiles-full .guide-tile { flex-direction: row; align-items: center; gap: 10px; padding: 18px 14px; min-height: 64px; }
+    .guide-tiles-full .guide-tile .gt-ic { font-size: 22px; }
+    .guide-tiles-full .guide-tile .gt-t { font-size: 15px; line-height: 1.25; }
+    .guide-hl { outline: 3px solid var(--amber, #D6884E) !important; outline-offset: 3px; border-radius: 12px; box-shadow: 0 0 0 6px rgba(214, 136, 78, 0.25) !important; position: relative; z-index: 2; }
+    .kpi-list { font-size: 13px; line-height: 1.6; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(246, 239, 230, 0.18); background: rgba(246, 239, 230, 0.06); }
+    .dec-box { display: flex; flex-direction: column; gap: 8px; }
+    .dec-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .dec-chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; border-radius: 999px; border: 1px solid rgba(128, 128, 128, 0.45); background: transparent; color: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .dec-chip small { font-weight: 700; color: #C93B2B; }
+    .dec-chip.away { border-color: #C93B2B; }
+    .dec-x { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 16px; opacity: 0.6; }
+    .dec-add { display: flex; gap: 8px; align-items: center; }
+    /* Tastatur: Fenster immer im sichtbaren Bereich zeigen */
+    html .day-modal-backdrop { inset: auto; left: 0; right: 0; bottom: auto; top: var(--vvt, 0px); height: var(--vvh, 100dvh); box-sizing: border-box; padding: 12px 24px; }
+    html .day-modal { max-height: calc(var(--vvh, 100dvh) - 24px); }
+    html .settings-pop, html .appt-editor, html .timeline-habit-add-form, html .timeline-add-form, html .delete-confirm { top: calc(var(--vvt, 0px) + var(--vvh, 100dvh) / 2); max-height: calc(var(--vvh, 100dvh) - 24px); overflow-y: auto; }
+
     button.area-hero { width: 100%; text-align: left; color: var(--paper); font: inherit; cursor: pointer; }
     .area-hero-home { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--fog); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--hairline); white-space: nowrap; }
     .train-head .train-sum { flex: 1; text-align: left; }
@@ -21303,28 +22040,6 @@ window.__mymPlan || (window.__mymPlan = (function () {
     if (!ready) {
       return /* @__PURE__ */ import_react.default.createElement("div", { className: "md-root", "data-theme": appState.theme, "data-bg": appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz"), "data-plain": appState.plainMode ? "true" : "false", "data-font": appState.fontChoice || "elegant", "data-accent": appState.accentChoice || "amber", style: { display: "flex", alignItems: "center", justifyContent: "center" } }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), /* @__PURE__ */ import_react.default.createElement("span", { className: "md-mono", style: { color: "#A79E8C", fontSize: 13 } }, "L\xE4dt \u2026"));
     }
-    if (phase === "locked") {
-      if (appState.alarmMode === "notext") {
-        return /* @__PURE__ */ import_react.default.createElement("div", { className: "md-root", "data-theme": appState.theme, "data-bg": appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz"), "data-plain": appState.plainMode ? "true" : "false", "data-font": appState.fontChoice || "elegant", "data-accent": appState.accentChoice || "amber" }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-wrap" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-eyebrow" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "lock-dot" }), " Wecker l\xE4uft"), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-clock" }, clock), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-sub" }, "Zeit aufzustehen."), /* @__PURE__ */ import_react.default.createElement("button", { className: "lock-btn", style: { marginTop: 30 }, onClick: dismissAlarmSimple }, "Wecker ausschalten")));
-      }
-      const mismatchIdx = firstMismatchIndex(copyText, appState.mandatorySentences);
-      const hasLiveError = mismatchIdx !== -1;
-      const isMatch = copyText.trim() === appState.mandatorySentences.trim();
-      return /* @__PURE__ */ import_react.default.createElement("div", { className: "md-root", "data-theme": appState.theme, "data-bg": appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz"), "data-plain": appState.plainMode ? "true" : "false", "data-font": appState.fontChoice || "elegant", "data-accent": appState.accentChoice || "amber" }, /* @__PURE__ */ import_react.default.createElement("style", null, styles), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-wrap" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-eyebrow" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "lock-dot" }), " Wecker l\xE4uft"), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-clock" }, clock), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-sub" }, missionStarted ? "Der Wecker ist jetzt still \u2014 schreibe in Ruhe zu Ende." : "Der Wecker geht aus, sobald der Text unten Wort f\xFCr Wort abgeschrieben ist. Am besten liest du ihn dabei bewusst \u2014 daf\xFCr steht er da."), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-card" }, /* @__PURE__ */ import_react.default.createElement("p", null, "Wortlaut zum Abschreiben \u2014 direkt \xFCber den Text schreiben"), /* @__PURE__ */ import_react.default.createElement("div", { className: "overlay-wrap" + (hasLiveError ? " error" : "") }, /* @__PURE__ */ import_react.default.createElement("div", { className: "ghost-text" + (hasLiveError ? " error" : ""), ref: ghostRef }, appState.mandatorySentences), /* @__PURE__ */ import_react.default.createElement(
-        "textarea",
-        {
-          ref: copyTextareaRef,
-          className: "overlay-textarea",
-          autoFocus: true,
-          value: copyText,
-          onChange: (e) => handleCopyChange(e.target.value),
-          onScroll: (e) => {
-            if (ghostRef.current) ghostRef.current.scrollTop = e.target.scrollTop;
-          },
-          rows: 6
-        }
-      )), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-counter" + (isMatch ? " ok" : "") }, isMatch ? "Text stimmt \xFCberein" : hasLiveError ? "Tippfehler an Position " + (mismatchIdx + 1) : "Weiter abschreiben \u2026"), hasLiveError && /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-error" }, "Nicht ganz richtig \u2014 schaue genau hin und korrigiere die Stelle."), /* @__PURE__ */ import_react.default.createElement("button", { className: "lock-btn", onClick: submitCopy, disabled: !isMatch }, "Wecker ausschalten"), copyError && !isMatch && /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-error" }, "Noch nicht exakt \u2014 vergleiche genau mit dem Text.")), /* @__PURE__ */ import_react.default.createElement("div", { className: "lock-hint" }, "Die App bleibt gesperrt, bis der Text exakt \xFCbereinstimmt. Handy-Lautst\xE4rke kann eine Website technisch nicht sperren \u2014 als R\xFCckversicherung vibriert das Ger\xE4t zus\xE4tzlich, solange der Wecker l\xE4uft.")));
-    }
     if (!appState.onboardingDone) {
       const step = ONBOARDING_STEPS[onboardingStep];
       const isLast = onboardingStep === ONBOARDING_STEPS.length - 1;
@@ -21394,7 +22109,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
       const base = a.recurrence === "weekdays" ? (a.weekdays || []).slice().sort().map((i) => WD_SHORT[i]).join(" ") : RECURRENCE_LABEL[a.recurrence];
       return base + (a.until ? ` bis ${fmtDE(a.until).slice(0, 6)}` : "");
     };
-    const apptEditLocked = !!(apptEdit && apptEdit.lockedUntil && todayKey <= apptEdit.lockedUntil);
+    const apptEditLocked = !!(appState.redTermine === true && apptEdit && apptEdit.lockedUntil && todayKey <= apptEdit.lockedUntil);
     const PRIORITY_ICON = { hoch: "\u{1F534}", mittel: "\u{1F7E1}", niedrig: "\u26AA" };
     const PRIORITY_ORDER = { hoch: 0, mittel: 1, keine: 2, niedrig: 3 };
     const ENERGY_ICON = { niedrig: "\u{1F50B}", mittel: "\u{1F50B}\u{1F50B}", hoch: "\u{1F50B}\u{1F50B}\u{1F50B}" };
@@ -21432,38 +22147,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
         } catch (err) {
         }
       }, 120);
-    } }, "Wochenziel eintragen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => saveAppState({ ...appState, mondayPromptDismissed: todayKey }) }, "Sp\xE4ter")), activeTab === "daily" && appState.showWeekGoal !== false && showWeekRolloverBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F4C5} Neue Woche \u2014 neues Wochenziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, pendingWeekRollover ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, 'Hast du dein Wochenziel erreicht: "', pendingWeekRollover.goal, '"?', pendingWeekRollover.punishment ? " Wenn nicht: " + pendingWeekRollover.punishment : "") : "Was ist dein Fokus diese Woche?"), pendingWeekRollover ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => archiveAndStartNewWeekGoal(true), style: { marginRight: 8 } }, "Ja, erreicht"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => archiveAndStartNewWeekGoal(false) }, "Nein")) : /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => archiveAndStartNewWeekGoal(false) }, "Neues Wochenziel eintragen")), activeTab === "daily" && appState.showMonthGoal !== false && showMonthRolloverBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F3C6} Neuer Monat \u2014 neues Monatsziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, pendingMonthRollover ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, 'Hast du dein Monatsziel erreicht: "', pendingMonthRollover.goal, '"?', pendingMonthRollover.punishment ? " Wenn nicht: " + pendingMonthRollover.punishment : "") : "Was willst du diesen Monat erreichen?"), pendingMonthRollover ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => archiveAndStartNewMonthGoal(true), style: { marginRight: 8 } }, "Ja, erreicht"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => archiveAndStartNewMonthGoal(false) }, "Nein")) : /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => archiveAndStartNewMonthGoal(false) }, "Neues Monatsziel eintragen"))), /* @__PURE__ */ import_react.default.createElement("div", { className: "topbar", style: { order: -1e3 } }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("div", { className: "eyebrow" }, "Master Your Life"), /* @__PURE__ */ import_react.default.createElement("div", { className: "clock-mini" }, "Aktuelle Zeit ", clock, appState.alarmMode !== "none" ? /* @__PURE__ */ import_react.default.createElement("span", { className: "wecker-click", onClick: () => setShowAlarmSettings(true) }, " \xB7 Wecker ", `${appState.alarmTime} Uhr`) : null)), /* @__PURE__ */ import_react.default.createElement("div", { className: "topbar-gears" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "gear", onClick: () => setShowAlarmSettings((s) => !s), "aria-label": "Wecker-Einstellungen" }, "\u23F0"), /* @__PURE__ */ import_react.default.createElement("button", { className: "gear", onClick: () => setShowSettings((s) => !s), "aria-label": "Einstellungen" }, "\u2699")), showAlarmSettings && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-pop" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", onClick: () => setShowAlarmSettings(false), "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4, marginBottom: 8 } }, "Der Wecker ist das Herzst\xFCck der App. Am besten stellst du ihn so ein, dass er dich wirklich zum Aufstehen bringt, statt dass du ihn im Halbschlaf wegtippst."), /* @__PURE__ */ import_react.default.createElement("label", null, "Wecker-Art"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (alarmModeDraft === "text" ? " active" : ""), onClick: () => setAlarmModeDraft("text") }, "Mit Text"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (alarmModeDraft === "notext" ? " active" : ""), onClick: () => setAlarmModeDraft("notext") }, "Ohne Text"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (alarmModeDraft === "none" ? " active" : ""), onClick: () => setAlarmModeDraft("none") }, "Kein Wecker")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, alarmModeDraft === "text" && "Der Wecker geht erst aus, wenn ein Text exakt abgeschrieben ist. Dort hinein kannst du deine Ziele, Affirmationen oder einen Satz schreiben, der dich morgens in die richtige Richtung schiebt \u2014 so liest du das Wichtigste, bevor der Tag beginnt.", alarmModeDraft === "notext" && 'Ein Knopf schaltet den Wecker aus \u2014 einfacher, aber leichter zu "snoozen".', alarmModeDraft === "none" && "Der Wecker ist komplett deaktiviert \u2014 die App weckt dich nicht."), alarmModeDraft !== "none" && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 10 } }, "Weckzeit"), /* @__PURE__ */ import_react.default.createElement("input", { type: "time", value: alarmTimeDraft, onChange: (e) => setAlarmTimeDraft(e.target.value) })), /* @__PURE__ */ import_react.default.createElement(
-      "button",
-      {
-        className: "save-btn" + (savedFlash === "alarm" ? " saved" : ""),
-        style: { marginTop: 10 },
-        onClick: () => {
-          saveAppState(__spreadProps(__spreadValues({}, appState), { alarmMode: alarmModeDraft, alarmTime: alarmModeDraft !== "none" ? alarmTimeDraft : appState.alarmTime }));
-          setTourFlags((f) => __spreadProps(__spreadValues({}, f), { alarm: true }));
-          flashSaved("alarm");
-        }
-      },
-      savedFlash === "alarm" ? alarmModeDraft === "none" ? "\u2713 Wecker deaktiviert" : "\u2713 Wecker aktiviert" : alarmModeDraft === "none" ? "Wecker deaktivieren" : "Wecker aktivieren"
-    ), appState.alarmMode !== alarmModeDraft || alarmModeDraft !== "none" && appState.alarmTime !== alarmTimeDraft ? /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, color: "var(--amber)" } }, "Noch nicht \xFCbernommen \u2014 erst mit dem Knopf oben wird die \xC4nderung aktiv.") : appState.alarmMode !== "none" && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, color: "var(--signal)" } }, "\u2713 Aktiv: ", appState.alarmMode === "text" ? "Mit Text" : "Ohne Text", " um ", appState.alarmTime, " Uhr"), appState.alarmMode !== "none" && /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", style: { marginTop: 2 }, onClick: () => {
-      setAlarmModeDraft("none");
-      saveAppState(__spreadProps(__spreadValues({}, appState), { alarmMode: "none" }));
-      setTourFlags((f) => __spreadProps(__spreadValues({}, f), { alarm: true }));
-      flashSaved("off");
-    } }, savedFlash === "off" ? "\u2713 Wecker ausgeschaltet" : "Wecker jetzt ausschalten"), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 10 } }, "Verlassen der App beim Wecker erschweren"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.blockExit !== false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { blockExit: true })) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.blockExit === false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { blockExit: false })) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2 } }, "Bei \u201eAn\u201c fragt der Browser nach, wenn du die Seite w\xE4hrend des Weckers schlie\xDFen willst, und der Wecker klingelt beim Zur\xFCckkommen sofort weiter. Ein echtes Sperren des Handys kann eine Website technisch nicht \u2014 der Startbildschirm-Knopf bleibt immer erreichbar."), alarmModeDraft === "text" && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Pflichttext zum Abschreiben (Ziele, Affirmationen, ein Leitsatz)"), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "settings-textarea" + (savedFlash === "text" ? " saved" : ""), value: sentencesDraft, onChange: (e) => setSentencesDraft(e.target.value), rows: 5 }), /* @__PURE__ */ import_react.default.createElement("button", { className: "save-btn" + (savedFlash === "text" ? " saved" : ""), onClick: () => {
-        updateSentences();
-        flashSaved("text");
-      } }, savedFlash === "text" ? "\u2713 Text gespeichert" : "Text speichern")), alarmModeDraft !== "none" && /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Eigener Wecker-Sound"), customAudioName ? /* @__PURE__ */ import_react.default.createElement("div", { className: "audio-current" }, "\u2713 ", customAudioName) : /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Standard: eigens komponiertes motivierendes Wecker-Riff (in der App erzeugt). Eigene MP3 hochladen \u2014 sie bleibt dauerhaft gespeichert und steht beim n\xE4chsten Start wieder bereit. Spotify-Songs lassen sich technisch nicht einbinden, daf\xFCr br\xE4uchte es einen echten Server + Spotify-Premium-Login."), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Eigener Sound (Musik von deinem Ger\xE4t):")), /* @__PURE__ */ import_react.default.createElement("div", { className: "audio-file-row" }, /* @__PURE__ */ import_react.default.createElement("input", { type: "file", accept: "audio/*", onChange: handleCustomAudioSelect }), customAudioName && /* @__PURE__ */ import_react.default.createElement("button", { className: "audio-clear-btn", onClick: clearCustomAudio }, "Entfernen")), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: triggerTestAlarm, style: { marginTop: 8 } }, "Wecker jetzt testen"))), showSettings && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-pop" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "pop-close", onClick: () => setShowSettings(false), "aria-label": "Schlie\xDFen" }, "\xD7"), /* @__PURE__ */ import_react.default.createElement("label", null, "Sounds"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.soundsEnabled ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { soundsEnabled: true })) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.soundsEnabled ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { soundsEnabled: false })) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Gilt f\xFCr Erfolgs-/Jubel-/Klick-T\xF6ne. Der Wecker selbst klingelt immer, unabh\xE4ngig davon."), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Hintergrund"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.theme === "dark" ? " active" : ""), onClick: () => setTheme("dark") }, "Schwarz"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn light" + (appState.theme === "light" ? " active" : ""), onClick: () => setTheme("light") }, "Wei\xDF")), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap", marginTop: 6 } }, (appState.theme === "light" ? [["creme", "Creme"], ["weiss", "Tiefwei\xDF"], ["hellgrau", "Hellgrau"], ["sand", "Sand"]] : [["schwarz", "Tiefschwarz"], ["warm", "Warmbraun"], ["grau", "Anthrazit"], ["marine", "Marine"], ["wald", "Waldgr\xFCn"]]).map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.bgChoice || (appState.theme === "light" ? "creme" : "schwarz")) === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { bgChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Farbton"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["amber", "Amber"], ["blau", "Blau"], ["gruen", "Gr\xFCn"], ["lila", "Lila"], ["rot", "Rot"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.accentChoice || "amber") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { accentChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Schriftart"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["elegant", "Elegant"], ["modern", "Modern"], ["rund", "Rund"], ["klassisch", "Klassisch"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.fontChoice || "elegant") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { fontChoice: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 6 } }, "Darstellung"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.plainMode ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { plainMode: false })) }, "Gestaltet"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.plainMode ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { plainMode: true })) }, "Schlicht")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Schlicht: normale Schrift, kaum Farbe, minimales Design \u2014 \xFCberschreibt Schriftart und Farbton."), renderPauseCard(), renderRedUnlockCard(), renderSuccessCard(), renderGcalCard(), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: () => {
-      setShowSettings(false);
-      setTourPaused(false);
-      setActiveTab(TOUR_STEPS[0].tab);
-      setTourStep(0);
-    }, style: { marginTop: 6 } }, "\u{1F9ED} Tour nochmal starten"), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Tage des Jahres beim Monatsziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Die Punktereihe mit \u201eTag 210 von 365\u201c \xFCber dem Jahresziel."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showYearStrip !== false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showYearStrip: true })) }, "Anzeigen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showYearStrip === false ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showYearStrip: false })) }, "Ausblenden")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Daten sichern"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Speichert alles \u2014 Ziele, Termine, Habits, To-Dos, Notizen, Reflexionen, Aufmaß-Kunden und deren Fotos \u2014 in eine Datei. Vor jedem Ger\xE4tewechsel oder neuer Installation zu empfehlen."), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: exportAllData }, "\u{1F4BE} Sicherung herunterladen"), /* @__PURE__ */ import_react.default.createElement("label", { className: "test-btn", style: { marginTop: 6, display: "block", textAlign: "center", cursor: "pointer" } }, "\u{1F4C2} Sicherung einspielen", /* @__PURE__ */ import_react.default.createElement("input", { type: "file", accept: "application/json,.json", onChange: importAllData, style: { display: "none" } })), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Beim \xD6ffnen springen zu"), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row", style: { flexWrap: "wrap" } }, [["none", "Nichts"], ["monthGoal", "Monatsziel"], ["yearGoal", "Jahresziel"], ["weekGoal", "Wochenziel"], ["calendar", "Kalender"]].map(([id, label]) => /* @__PURE__ */ import_react.default.createElement("button", { key: id, className: "theme-btn" + ((appState.startSection || "none") === id ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { startSection: id })) }, label))), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2 } }, "Bei \u201eNichts\u201c bleibt die App oben stehen, wo du sie verlassen hast."), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Mehrere Ziele je Zeitraum"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Normalerweise ein Ziel pro Jahr, Monat und Woche \u2014 das h\xE4lt den Fokus. Wer mehr braucht, schaltet es hier frei."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.multiGoals ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { multiGoals: true })) }, "Erlauben"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.multiGoals ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { multiGoals: false })) }, "Nur ein Ziel")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Wochenziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Jeden Montag fragt die App nach einem neuen Wochenziel. Wer das nicht braucht, schaltet es aus."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showWeekGoal !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, showWeekGoal: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showWeekGoal === false ? " active" : ""), onClick: () => saveAppState({ ...appState, showWeekGoal: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Monatsziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Optional \u2014 ausgeschaltet verschwinden Monatsziel und die Monats-Erinnerung."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showMonthGoal !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, showMonthGoal: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showMonthGoal === false ? " active" : ""), onClick: () => saveAppState({ ...appState, showMonthGoal: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Belohnung & Strafe"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Unter jedem Ziel kannst du eine Belohnung und eine Strafe festlegen."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showRewards !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, showRewards: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showRewards === false ? " active" : ""), onClick: () => saveAppState({ ...appState, showRewards: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Hinweis beim \xD6ffnen"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Wenn der Wecker aus ist, erinnert dich die App beim \xD6ffnen an deine KPIs und Termine."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.openNudge !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, openNudge: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.openNudge === false ? " active" : ""), onClick: () => saveAppState({ ...appState, openNudge: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Pflicht-Begr\xFCndung bei verpassten KPIs"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Hast du gestern deine KPIs nicht gemacht, musst du in mindestens 10 Worten begr\xFCnden, warum \u2014 und was du beim n\xE4chsten Mal anders machst."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.missedExcuse !== false ? " active" : ""), onClick: () => saveAppState({ ...appState, missedExcuse: true }) }, "An"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.missedExcuse === false ? " active" : ""), onClick: () => saveAppState({ ...appState, missedExcuse: false }) }, "Aus")), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Symbole in \xDCberschriften"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Tippe ein eigenes Emoji ein oder leere das Feld, wenn du keins willst."), /* @__PURE__ */ import_react.default.createElement("div", { className: "sec-icon-grid" }, [["month", "Monatsziel"], ["today", "Heute geplant"], ["todos", "To-Dos"], ["business", "Business"]].map(([key, label]) => /* @__PURE__ */ import_react.default.createElement("div", { key, className: "sec-icon-row" }, /* @__PURE__ */ import_react.default.createElement("input", { className: "sec-icon-input", maxLength: 2, value: (appState.sectionIcons || {})[key] || "", onChange: (e) => saveAppState(__spreadProps(__spreadValues({}, appState), { sectionIcons: __spreadProps(__spreadValues({}, appState.sectionIcons || {}), { [key]: e.target.value }) })), "aria-label": label }), /* @__PURE__ */ import_react.default.createElement("span", null, label)))), /* @__PURE__ */ import_react.default.createElement("label", { style: { marginTop: 12 } }, "Business-Bereich"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -2, marginBottom: 6 } }, "Umsatz, Kosten und Steuer-Orientierung \u2014 vor allem f\xFCr Selbstst\xE4ndige. Als eigener Reiter oben."), /* @__PURE__ */ import_react.default.createElement("div", { className: "theme-row" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (appState.showBusiness ? " active" : ""), onClick: () => saveAppState(__spreadProps(__spreadValues({}, appState), { showBusiness: true })) }, "Anzeigen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "theme-btn" + (!appState.showBusiness ? " active" : ""), onClick: () => {
-      if (activeTab === "business") setActiveTab("daily");
-      saveAppState(__spreadProps(__spreadValues({}, appState), { showBusiness: false }));
-    } }, "Ausblenden")), /* @__PURE__ */ import_react.default.createElement("button", { className: "test-btn", onClick: () => {
-      setShowSettings(false);
-      setResetConfirmOpen(true);
-    }, style: { marginTop: 6 } }, "\u{1F5D1} App zur\xFCcksetzen"), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: 12, textAlign: "center", opacity: 0.7 } }, APP_BUILD))), (() => {
+    } }, "Wochenziel eintragen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => saveAppState({ ...appState, mondayPromptDismissed: todayKey }) }, "Sp\xE4ter")), activeTab === "daily" && appState.showWeekGoal !== false && showWeekRolloverBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F4C5} Neue Woche \u2014 neues Wochenziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, pendingWeekRollover ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, 'Hast du dein Wochenziel erreicht: "', pendingWeekRollover.goal, '"?', pendingWeekRollover.punishment ? " Wenn nicht: " + pendingWeekRollover.punishment : "") : "Was ist dein Fokus diese Woche?"), pendingWeekRollover ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => archiveAndStartNewWeekGoal(true), style: { marginRight: 8 } }, "Ja, erreicht"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => archiveAndStartNewWeekGoal(false) }, "Nein")) : /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => archiveAndStartNewWeekGoal(false) }, "Neues Wochenziel eintragen")), activeTab === "daily" && appState.showMonthGoal !== false && showMonthRolloverBanner && /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-title" }, "\u{1F3C6} Neuer Monat \u2014 neues Monatsziel"), /* @__PURE__ */ import_react.default.createElement("div", { className: "prompt-banner-text" }, pendingMonthRollover ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, 'Hast du dein Monatsziel erreicht: "', pendingMonthRollover.goal, '"?', pendingMonthRollover.punishment ? " Wenn nicht: " + pendingMonthRollover.punishment : "") : "Was willst du diesen Monat erreichen?"), pendingMonthRollover ? /* @__PURE__ */ import_react.default.createElement(import_react.default.Fragment, null, /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => archiveAndStartNewMonthGoal(true), style: { marginRight: 8 } }, "Ja, erreicht"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => archiveAndStartNewMonthGoal(false) }, "Nein")) : /* @__PURE__ */ import_react.default.createElement("button", { className: "prompt-banner-btn", onClick: () => archiveAndStartNewMonthGoal(false) }, "Neues Monatsziel eintragen"))), /* @__PURE__ */ import_react.default.createElement("div", { className: "topbar", style: { order: -1e3 } }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("div", { className: "eyebrow" }, "Master Your Life"), /* @__PURE__ */ import_react.default.createElement("div", { className: "clock-mini" }, "Aktuelle Zeit ", clock)), /* @__PURE__ */ import_react.default.createElement("div", { className: "topbar-gears" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "gear", onClick: () => setShowSettings((s) => !s), "aria-label": "Einstellungen" }, "\u2699")), renderSettingsPanel()), (() => {
       const todaysPriorities = prioritiesFor(todayKey);
       const hasAny = todaysPriorities.some((p) => p.text.trim());
       if (!hasAny) return null;
@@ -22117,10 +22801,6 @@ window.__mymPlan || (window.__mymPlan = (function () {
               openApptEditor(selectedDay, a);
             }
           },
-          /* @__PURE__ */ import_react.default.createElement("span", { className: "habit-check" + (apptDone ? " checked" : ""), onClick: (e) => {
-            e.stopPropagation();
-            toggleHabit(selectedDay, a.id);
-          }, "aria-label": "Termin erledigt" }, apptDone ? "\u2713" : ""),
           /* @__PURE__ */ import_react.default.createElement("span", { className: "timeline-block-text" }, (() => {
             if (a.allDay) return "Ganzt\xE4gig";
             const dm = parseInt(a.duration, 10);
@@ -22305,7 +22985,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     } }, "Auslassen")), (apptEdit.exceptions || []).length > 0 && /* @__PURE__ */ import_react.default.createElement("div", null, (apptEdit.exceptions || []).slice().sort().map((d) => /* @__PURE__ */ import_react.default.createElement("button", { key: d, className: "skip-chip", onClick: () => {
       setSeriesException(apptEdit.seriesId, d, false);
       setApptEdit({ ...apptEdit, exceptions: (apptEdit.exceptions || []).filter((x) => x !== d) });
-    } }, fmtDE(d).slice(0, 6) + " \xD7")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Tipp auf ein Datum, um den Tag wieder einzuschalten."))), !apptEditLocked && !apptEdit.isBirthday && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "\u{1F512} Unl\xF6schbar \u2014 31 Tage sperren"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-toggle" + (apptEdit.lock ? " on" : ""), onClick: () => setApptEdit({ ...apptEdit, lock: !apptEdit.lock }), "aria-label": "31 Tage sperren" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-toggle-knob" }))), !apptEditLocked && apptEdit.lock && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Nach dem Speichern ist der Termin 31 Tage lang knallrot und nicht l\xF6schbar, nur Titel und Uhrzeit bleiben \xE4nderbar \u2014 und auf diese Uhrzeit kann kein anderer Termin gelegt werden."), !apptEditLocked && apptEdit.lock && /* @__PURE__ */ import_react.default.createElement("textarea", { className: "appt-editor-input", rows: 3, value: apptEdit.lockReason || "", onChange: (e) => setApptEdit({ ...apptEdit, lockReason: e.target.value }), placeholder: "Warum ist dieser Termin unl\xF6schbar? Diesen Text siehst du, sobald du ihn l\xF6schen willst \u2014 schreib ihn jetzt, solange du motiviert bist." }), /* @__PURE__ */ import_react.default.createElement("input", { className: "appt-editor-input", value: apptEdit.location, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { location: e.target.value })), placeholder: "Ort hinzuf\xFCgen" }), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "appt-editor-input appt-editor-notes", rows: 5, value: apptEdit.notes, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { notes: e.target.value })), placeholder: "Beschreibung hinzuf\xFCgen" }), apptEdit.recurring && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: 2 } }, "Wiederkehrender Termin \u2014 beim Speichern fragen wir: nur dieser Termin oder alle?"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn danger", style: { marginTop: 10 }, onClick: () => {
+    } }, fmtDE(d).slice(0, 6) + " \xD7")), /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note" }, "Tipp auf ein Datum, um den Tag wieder einzuschalten."))), appState.redTermine === true && !apptEditLocked && !apptEdit.isBirthday && /* @__PURE__ */ import_react.default.createElement("div", { className: "appt-editor-row" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-editor-label" }, "\u{1F512} Unl\xF6schbar \u2014 31 Tage sperren"), /* @__PURE__ */ import_react.default.createElement("button", { className: "appt-toggle" + (apptEdit.lock ? " on" : ""), onClick: () => setApptEdit({ ...apptEdit, lock: !apptEdit.lock }), "aria-label": "31 Tage sperren" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "appt-toggle-knob" }))), !apptEditLocked && apptEdit.lock && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: -4 } }, "Nach dem Speichern ist der Termin 31 Tage lang knallrot und nicht l\xF6schbar, nur Titel und Uhrzeit bleiben \xE4nderbar \u2014 und auf diese Uhrzeit kann kein anderer Termin gelegt werden."), !apptEditLocked && apptEdit.lock && /* @__PURE__ */ import_react.default.createElement("textarea", { className: "appt-editor-input", rows: 3, value: apptEdit.lockReason || "", onChange: (e) => setApptEdit({ ...apptEdit, lockReason: e.target.value }), placeholder: "Warum ist dieser Termin unl\xF6schbar? Diesen Text siehst du, sobald du ihn l\xF6schen willst \u2014 schreib ihn jetzt, solange du motiviert bist." }), /* @__PURE__ */ import_react.default.createElement("input", { className: "appt-editor-input", value: apptEdit.location, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { location: e.target.value })), placeholder: "Ort hinzuf\xFCgen" }), /* @__PURE__ */ import_react.default.createElement("textarea", { className: "appt-editor-input appt-editor-notes", rows: 5, value: apptEdit.notes, onChange: (e) => setApptEdit(__spreadProps(__spreadValues({}, apptEdit), { notes: e.target.value })), placeholder: "Beschreibung hinzuf\xFCgen" }), apptEdit.recurring && /* @__PURE__ */ import_react.default.createElement("div", { className: "settings-note", style: { marginTop: 2 } }, "Wiederkehrender Termin \u2014 beim Speichern fragen wir: nur dieser Termin oder alle?"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn danger", style: { marginTop: 10 }, onClick: () => {
       const dayKey = apptEdit.dayKey;
       const a = { id: apptEdit.id, recurring: apptEdit.recurring, seriesId: apptEdit.seriesId, title: apptEdit.title, lockedUntil: apptEdit.lockedUntil, lockReason: apptEdit.lockReason };
       if (isApptLocked(a)) {
@@ -22333,7 +23013,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
       const fn = seriesChoice.onAll;
       setSeriesChoice(null);
       fn();
-    } }, "Alle Termine der Serie"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setSeriesChoice(null) }, "Abbrechen")), lockInfo && renderLockInfoBox(), renderSuccessModals(), renderLauncher(), renderHomeFab(), renderSubLauncher(), renderLeadWiz(), renderPop(), missedForced && (() => {
+    } }, "Alle Termine der Serie"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setSeriesChoice(null) }, "Abbrechen")), lockInfo && renderLockInfoBox(), renderSuccessModals(), renderLauncher(), renderHomeFab(), renderSubLauncher(), renderLeadWiz(), renderMailSheet(), renderDecAsk(), renderGuide(), renderPop(), missedForced && (() => {
       const words = excuseDraft.trim().split(/\s+/).filter(Boolean).length;
       const ok = words >= 10;
       const prev = excuseLog.length ? excuseLog[excuseLog.length - 1] : null;
