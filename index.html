@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 192 \u2014 18.12.2026";
+  var APP_BUILD = "Aufbau 198 \u2014 18.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -15471,6 +15471,9 @@ ${stamp}
     const belegVideoRef = (0, import_react.useRef)(null);
     const belegStreamRef = (0, import_react.useRef)(null);
     const belegPickRef = (0, import_react.useRef)(null);
+    const belegCatRef = (0, import_react.useRef)("");
+    const [verteilEdit, setVerteilEdit] = (0, import_react.useState)(false);
+    const [verteilLater, setVerteilLater] = (0, import_react.useState)(false);
     const belegAttachRef = (0, import_react.useRef)(null);
     const [belegNew, setBelegNew] = (0, import_react.useState)(null);
     const [belegOcrMsg, setBelegOcrMsg] = (0, import_react.useState)("");
@@ -15553,7 +15556,7 @@ ${stamp}
     };
     const BELEG_MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
     const belegKey = (d) => String(d || "").slice(0, 7);
-    const belegLabel = (k) => BELEG_MON[(+k.slice(5, 7) || 1) - 1] + " " + k.slice(0, 4);
+    const belegLabel = (k) => k === "brief" ? "Briefe" : BELEG_MON[(+k.slice(5, 7) || 1) - 1] + " " + k.slice(0, 4);
     const belegDe = (d) => { const p = String(d || "").split("-"); return p.length === 3 ? p[2] + "." + p[1] + "." + p[0] : ""; };
     const belegDb = () => window.__mymBelegDb || (window.__mymBelegDb = new Promise((res, rej) => {
       const rq = indexedDB.open("mym-belege", 1);
@@ -15817,6 +15820,7 @@ ${stamp}
     };
     const belegAdd = async (files, look, crop) => {
       const att = belegAttachRef.current;
+      const cat = att ? "" : belegCatRef.current || "";
       let list = Array.from(files || []).filter((f) => /^image\//.test(f.type) || /pdf/i.test(f.type) || /\.pdf$/i.test(f.name || ""));
       if (!list.length) { showNotice("Keine Bilder oder PDFs erkannt"); return; }
       if (att) { list = list.slice(0, 1); belegAttachRef.current = null; }
@@ -15833,8 +15837,8 @@ ${stamp}
           if (att) {
             saveBelege(belegRef.current.map((b) => b.id === att ? Object.assign({}, b, { kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", sent: 0 }) : b));
           } else {
-            metas.push({ id, d: belegFileDate(f), kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", note: "", sent: 0, ts: Date.now() + n });
-            if (!isPdf) ocrIds.push(id);
+            metas.push(Object.assign({ id, d: belegFileDate(f), kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", note: "", sent: 0, ts: Date.now() + n }, cat ? { cat } : {}));
+            if (!isPdf && !cat) ocrIds.push(id);
           }
           imgs[id] = data;
           n++;
@@ -15845,7 +15849,7 @@ ${stamp}
         if (metas.length) saveBelege([...belegRef.current, ...metas]);
         setBelegImgs((cur) => Object.assign({}, cur, imgs));
         if (att) { setBelegCam(false); setBelegCamN(0); }
-        okFx(att ? "Beleg hinzugefügt" : n === 1 ? "Beleg gespeichert" : n + " Belege gespeichert");
+        okFx(att ? "Beleg hinzugefügt" : cat ? (n === 1 ? "Brief gespeichert" : n + " Briefe gespeichert") : n === 1 ? "Beleg gespeichert" : n + " Belege gespeichert");
         if (ocrIds.length && appState.belegOcr !== false) belegOcrGo(ocrIds);
       } else setStorageWarning(true);
     };
@@ -15854,7 +15858,7 @@ ${stamp}
       const onPaste = (ev) => {
         try {
           const fl = Array.from((ev.clipboardData && ev.clipboardData.files) || []);
-          if (fl.length) { ev.preventDefault(); belegAdd(fl, appState.belegLook !== false, appState.belegCrop !== false); }
+          if (fl.length) { ev.preventDefault(); belegCatRef.current = ""; belegAdd(fl, appState.belegLook !== false, appState.belegCrop !== false); }
         } catch (e) {}
       };
       document.addEventListener("paste", onPaste);
@@ -15895,7 +15899,9 @@ ${stamp}
     };
     const BELEG_SUBJ_DEF = "Belege {Monat}";
     const BELEG_BODY_DEF = "Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie die Belege für {Monat} ({Anzahl}).\n\nBei Rückfragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n{Name}";
-    const belegFill = (t, mk, n) => String(t).replace(/\{Monat\}/g, belegLabel(mk)).replace(/\{Anzahl\}/g, n + (n === 1 ? " Beleg" : " Belege")).replace(/\{Name\}/g, (appState.taxName || "").trim() || "Fabian Weber");
+    const BRIEF_SUBJ_DEF = "Briefe";
+    const BRIEF_BODY_DEF = "Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie eingescannte Briefe ({Anzahl}).\n\nBei Rückfragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n{Name}";
+    const belegFill = (t, mk, n) => String(t).replace(/\{Monat\}/g, belegLabel(mk)).replace(/\{Anzahl\}/g, mk === "brief" ? n + (n === 1 ? " Brief" : " Briefe") : n + (n === 1 ? " Beleg" : " Belege")).replace(/\{Name\}/g, (appState.taxName || "").trim() || "Fabian Weber");
     const belegJpegSize = (b) => {
       let i = 2;
       while (i + 9 < b.length) {
@@ -15976,20 +15982,24 @@ ${stamp}
       if (cur) words.push(cur);
       return words.map((w) => "=?UTF-8?B?" + belegB64(enc.encode(w), false) + "?=").join("\r\n ");
     };
-    const belegMime = (to, subject, body, zipBlob, zipName) => new Promise(async (res, rej) => {
+    const belegMime = (to, subject, body, atts) => new Promise(async (res, rej) => {
       try {
         const enc = new TextEncoder(), bd = "mym" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-        const zbytes = new Uint8Array(await zipBlob.arrayBuffer());
         const head = (to ? "To: " + to + "\r\n" : "") + "Subject: " + belegSubjEnc(subject) + "\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"" + bd + "\"\r\n\r\n";
         const txt = "--" + bd + "\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" + belegB64(enc.encode(body), true) + "\r\n";
-        const att = "--" + bd + "\r\nContent-Type: application/zip; name=\"" + zipName + "\"\r\nContent-Disposition: attachment; filename=\"" + zipName + "\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" + belegB64(zbytes, true) + "\r\n--" + bd + "--\r\n";
-        res(new Blob([head, txt, att], { type: "message/rfc822" }));
+        const chunks = [head, txt];
+        for (const a of atts) {
+          const ab = new Uint8Array(await a.blob.arrayBuffer());
+          chunks.push("--" + bd + "\r\nContent-Type: " + (a.type || "application/octet-stream") + "; name=\"" + a.name + "\"\r\nContent-Disposition: attachment; filename=\"" + a.name + "\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" + belegB64(ab, true) + "\r\n");
+        }
+        chunks.push("--" + bd + "--\r\n");
+        res(new Blob(chunks, { type: "message/rfc822" }));
       } catch (e) {
         rej(e);
       }
     });
-    const belegDraft = async (tok, to, subject, body, zipBlob, zipName) => {
-      const mime = await belegMime(to, subject, body, zipBlob, zipName);
+    const belegDraft = async (tok, to, subject, body, atts) => {
+      const mime = await belegMime(to, subject, body, atts);
       const r = await fetch("https://gmail.googleapis.com/upload/gmail/v1/users/me/drafts?uploadType=media", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "message/rfc822" }, body: mime });
       if (!r.ok) {
         let m = "";
@@ -16001,7 +16011,11 @@ ${stamp}
       return r.json();
     };
     const belegSend = async (mk, force) => {
-      const missN = belegRef.current.filter((b) => belegKey(b.d) === mk && b.kind === "note").length;
+      const isBr = mk === "brief";
+      const inSel = (b) => isBr ? b.cat === "brief" : b.cat !== "brief" && belegKey(b.d) === mk;
+      const tSubj = isBr ? appState.taxBriefSubject || BRIEF_SUBJ_DEF : appState.taxSubject || BELEG_SUBJ_DEF;
+      const tBody = isBr ? appState.taxBriefBody || BRIEF_BODY_DEF : appState.taxBody || BELEG_BODY_DEF;
+      const missN = isBr ? 0 : belegRef.current.filter((b) => inSel(b) && b.kind === "note").length;
       if (missN && !force) {
         askConfirm("Bei " + missN + (missN === 1 ? " Eintrag" : " Einträgen") + " fehlt noch der Beleg. Trotzdem senden?", () => belegSend(mk, true), "Trotzdem senden");
         return;
@@ -16009,11 +16023,11 @@ ${stamp}
       const useDraft = !!(gcalCfgRef.current && gcalCfgRef.current.clientId) && appState.belegDraft !== false;
       let tokP = null;
       if (useDraft) { tokP = belegGmailToken(); tokP.catch(() => {}); }
-      const items = belegRef.current.filter((b) => belegKey(b.d) === mk && b.kind !== "note").sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
-      if (!items.length) { showNotice("In diesem Monat gibt es noch keinen Beleg zum Senden"); return; }
-      setBelegBusy("Belege werden vorbereitet …");
+      const items = belegRef.current.filter((b) => inSel(b) && b.kind !== "note" && (!isBr || !b.sent)).sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
+      if (!items.length) { showNotice(isBr ? "Es gibt keine Briefe, die noch nicht gesendet wurden" : "In diesem Monat gibt es noch keinen Beleg zum Senden"); return; }
+      setBelegBusy(isBr ? "Briefe werden vorbereitet …" : "Belege werden vorbereitet …");
       const files = [];
-      const folder = "Belege_" + BELEG_MON[+mk.slice(5, 7) - 1] + "_" + mk.slice(0, 4);
+      const folder = isBr ? "Briefe_" + todayStr() : "Belege_" + BELEG_MON[+mk.slice(5, 7) - 1] + "_" + mk.slice(0, 4);
       try {
         const all = await belegTx("readonly", (st) => st.getAll());
         const map = {};
@@ -16023,12 +16037,12 @@ ${stamp}
           const r = map[b.id];
           if (!r) return;
           cnt[b.d] = (cnt[b.d] || 0) + 1;
-          files.push({ base: "Beleg_" + b.d + "_" + String(cnt[b.d]).padStart(2, "0") + (b.kind === "pdf" ? ".pdf" : ".jpg"), bytes: belegBytes(r.data), pdf: b.kind === "pdf" });
+          files.push({ base: (isBr ? "Brief_" : "Beleg_") + b.d + "_" + String(cnt[b.d]).padStart(2, "0") + (b.kind === "pdf" ? ".pdf" : ".jpg"), bytes: belegBytes(r.data), pdf: b.kind === "pdf" });
         });
         if (!files.length) throw new Error("empty");
       } catch (e) {
         setBelegBusy("");
-        showNotice("Belege konnten nicht vorbereitet werden");
+        showNotice(isBr ? "Briefe konnten nicht vorbereitet werden" : "Belege konnten nicht vorbereitet werden");
         return;
       }
       setBelegBusy("");
@@ -16061,21 +16075,85 @@ ${stamp}
         setBelegBusy("");
         if (total() > 24e6) showNotice("Die Mail ist sehr groß – evtl. nimmt sie dein Anbieter nicht an");
       }
+      if (isBr) {
+        const mail = (appState.taxMail || "").trim();
+        const subject = belegFill(tSubj, mk, items.length);
+        const body = belegFill(tBody, mk, items.length);
+        const imgs = files.filter((f) => !f.pdf).map((f) => Object.assign({ bytes: f.bytes }, belegJpegSize(f.bytes))).filter((f) => f.w && f.h);
+        const atts = [];
+        if (imgs.length) atts.push({ name: "Briefe_" + todayStr() + ".pdf", blob: new Blob([belegPdf(imgs)], { type: "application/pdf" }), type: "application/pdf" });
+        files.filter((f) => f.pdf).forEach((f) => atts.push({ name: f.base, blob: new Blob([f.bytes], { type: "application/pdf" }), type: "application/pdf" }));
+        const markDone = () => {
+          saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b));
+          okFx("Als gesendet markiert");
+        };
+        const done = () => askConfirm("Hast du die E-Mail mit den Briefen abgeschickt?", markDone, "Ja, gesendet");
+        if (useDraft) {
+          try {
+            setBelegBusy("Entwurf wird in Gmail angelegt …");
+            const tok = await tokP;
+            const d = await belegDraft(tok, mail, subject, body, atts);
+            setBelegBusy("");
+            if (!appState.belegGmailOk) saveAppState(Object.assign({}, appState, { belegGmailOk: true }));
+            const ua = navigator.userAgent || "";
+            askConfirm("Der Entwurf liegt in Gmail unter „Entwürfe“ – mit Empfänger, Text und den Briefen als PDF. Jetzt Gmail öffnen?", () => {
+              try {
+                if (/Android/i.test(ua)) window.location.href = "intent://#Intent;package=com.google.android.gm;end";
+                else if (/iPhone|iPad|iPod/i.test(ua)) window.location.href = "googlegmail://";
+                else window.open("https://mail.google.com/mail/u/0/#drafts" + (d && d.message && d.message.id ? "?compose=" + d.message.id : ""), "_blank");
+              } catch (e) {}
+              setTimeout(done, 800);
+            }, "Gmail öffnen");
+            return;
+          } catch (e) {
+            setBelegBusy("");
+            showNotice((e && e.message ? e.message : "Gmail-Entwurf nicht möglich") + " – es geht über Teilen weiter");
+          }
+        }
+        let r = "no";
+        try {
+          const fl = atts.map((a) => new File([a.blob], a.name, { type: "application/pdf" }));
+          if (navigator.canShare && navigator.canShare({ files: fl })) {
+            if (mail) { try { navigator.clipboard.writeText(mail).catch(() => {}); } catch (e) {} }
+            await navigator.share({ files: fl, title: subject, text: body });
+            r = "ok";
+          }
+        } catch (e) {
+          r = e && e.name === "AbortError" ? "abort" : "no";
+        }
+        if (r === "abort") return;
+        if (r === "ok") { done(); return; }
+        try {
+          atts.forEach((a, i) => setTimeout(() => {
+            const url = URL.createObjectURL(a.blob);
+            const el = document.createElement("a");
+            el.href = url; el.download = a.name;
+            document.body.appendChild(el); el.click(); el.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 8000);
+          }, i * 400));
+        } catch (e) {}
+        showNotice("PDF gespeichert – bitte an die E-Mail anhängen");
+        setTimeout(() => {
+          try { window.location.href = "mailto:" + encodeURIComponent(mail).replace(/%40/g, "@") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body); } catch (e) {}
+          done();
+        }, 900 + atts.length * 400);
+        return;
+      }
       const parts = [files];
       if (useDraft) {
         try {
           setBelegBusy("Entwurf wird in Gmail angelegt …");
           const tok = await tokP;
           const zipName = folder + ".zip";
-          const subject = belegFill(appState.taxSubject || BELEG_SUBJ_DEF, mk, items.length);
-          const body = belegFill(appState.taxBody || BELEG_BODY_DEF, mk, items.length);
+          const subject = belegFill(tSubj, mk, items.length);
+          const body = belegFill(tBody, mk, items.length);
           const zip = belegZip(files.map((f) => ({ name: folder + "/" + f.base, bytes: f.bytes })));
-          const d = await belegDraft(tok, (appState.taxMail || "").trim(), subject, body, zip, zipName);
+          const d = await belegDraft(tok, (appState.taxMail || "").trim(), subject, body, [{ name: zipName, blob: zip, type: "application/zip" }]);
           setBelegBusy("");
           if (!appState.belegGmailOk) saveAppState(Object.assign({}, appState, { belegGmailOk: true }));
           const ua = navigator.userAgent || "";
           const markDone = () => {
-            saveBelege(belegRef.current.map((b) => belegKey(b.d) === mk ? Object.assign({}, b, { sent: Date.now() }) : b));
+            saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b));
             okFx("Als gesendet markiert");
           };
           askConfirm("Der Entwurf liegt in Gmail unter „Entwürfe“ – mit Empfänger, Text und ZIP-Datei. Jetzt Gmail öffnen?", () => {
@@ -16084,7 +16162,7 @@ ${stamp}
               else if (/iPhone|iPad|iPod/i.test(ua)) window.location.href = "googlegmail://";
               else window.open("https://mail.google.com/mail/u/0/#drafts" + (d && d.message && d.message.id ? "?compose=" + d.message.id : ""), "_blank");
             } catch (e) {}
-            setTimeout(() => askConfirm("Hast du die E-Mail mit den Belegen für " + belegLabel(mk) + " in Gmail abgeschickt?", markDone, "Ja, gesendet"), 800);
+            setTimeout(() => askConfirm(isBr ? "Hast du die E-Mail mit den Briefen in Gmail abgeschickt?" : "Hast du die E-Mail mit den Belegen für " + belegLabel(mk) + " in Gmail abgeschickt?", markDone, "Ja, gesendet"), 800);
           }, "Gmail öffnen");
           return;
         } catch (e) {
@@ -16094,19 +16172,19 @@ ${stamp}
       }
       const mail = (appState.taxMail || "").trim();
       const markSent = () => {
-        saveBelege(belegRef.current.map((b) => belegKey(b.d) === mk ? Object.assign({}, b, { sent: Date.now() }) : b));
+        saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b));
         okFx("Als gesendet markiert");
       };
       const sendPart = async (pi) => {
         const pf = parts[pi], np = parts.length;
         const suffix = np > 1 ? " (Teil " + (pi + 1) + " von " + np + ")" : "";
-        const subject = belegFill(appState.taxSubject || BELEG_SUBJ_DEF, mk, items.length) + suffix;
-        const body = belegFill(appState.taxBody || BELEG_BODY_DEF, mk, items.length) + (np > 1 ? "\n\n(Teil " + (pi + 1) + " von " + np + ")" : "");
+        const subject = belegFill(tSubj, mk, items.length) + suffix;
+        const body = belegFill(tBody, mk, items.length) + (np > 1 ? "\n\n(Teil " + (pi + 1) + " von " + np + ")" : "");
         const zipName = folder + (np > 1 ? "_Teil" + (pi + 1) : "");
         const zip = belegZip(pf.map((f) => ({ name: folder + "/" + f.base, bytes: f.bytes })));
         const next = () => {
           if (pi + 1 < np) askConfirm("Hast du die E-Mail" + suffix + " abgeschickt? Dann geht es mit Teil " + (pi + 2) + " von " + np + " weiter.", () => sendPart(pi + 1), "Weiter mit Teil " + (pi + 2));
-          else askConfirm("Hast du die E-Mail mit den Belegen für " + belegLabel(mk) + " abgeschickt?", markSent, "Ja, gesendet");
+          else askConfirm(isBr ? "Hast du die E-Mail mit den Briefen abgeschickt?" : "Hast du die E-Mail mit den Belegen für " + belegLabel(mk) + " abgeschickt?", markSent, "Ja, gesendet");
         };
         const tryShare = async (arr) => {
           try {
@@ -16120,8 +16198,8 @@ ${stamp}
         };
         const mk2 = (f) => new File([f.bytes], f.base, { type: f.pdf ? "application/pdf" : "image/jpeg" });
         let r = await tryShare([new File([zip], zipName + ".zip", { type: "application/zip" })]);
-        if (r === "no" && appState.belegPdfFallback === true && pf.length <= 10) r = await tryShare(pf.map(mk2));
-        if (r === "no" && appState.belegPdfFallback === true) {
+        if (r === "no" && appState.belegPdfFallback !== false && pf.length <= 10) r = await tryShare(pf.map(mk2));
+        if (r === "no" && appState.belegPdfFallback !== false) {
           try {
             const imgs = pf.filter((f) => !f.pdf).map((f) => Object.assign({ bytes: f.bytes }, belegJpegSize(f.bytes))).filter((f) => f.w && f.h);
             const pdfs = pf.filter((f) => f.pdf);
@@ -16213,7 +16291,7 @@ ${stamp}
     };
     const belegDue = (() => {
       const cur = todayStr().slice(0, 7), m = {};
-      belege.forEach((b) => { const k = belegKey(b.d); if (!b.sent && b.kind !== "note" && k < cur) m[k] = (m[k] || 0) + 1; });
+      belege.forEach((b) => { const k = belegKey(b.d); if (!b.sent && b.kind !== "note" && b.cat !== "brief" && k < cur) m[k] = (m[k] || 0) + 1; });
       return Object.keys(m).sort().map((k) => ({ k, n: m[k] }));
     })();
     const belegDay = Math.min(28, Math.max(1, +appState.taxDay || 1));
@@ -16221,12 +16299,34 @@ ${stamp}
     const belegActive = belegToday >= belegDay;
     const belegCurM = todayStr().slice(0, 7);
     const belegNeed = belegActive && appState.taxRemind !== false && (belegDue.length > 0 || appState.belegSeen !== belegCurM);
+    const VT_DEF = ["Umsatzsteuer", "Steuern", "Sparen"];
+    const verteilItems = Array.isArray(appState.verteilItems) ? appState.verteilItems : VT_DEF;
+    const verteilOn = appState.verteilRemind !== false;
+    const verteilDay = Math.min(28, Math.max(1, +appState.verteilDay || 1));
+    const verteilM = todayStr().slice(0, 7);
+    const verteilTicks = appState.verteilM === verteilM && Array.isArray(appState.verteilT) ? appState.verteilT : [];
+    const verteilDone = appState.verteilDoneM === verteilM || (verteilItems.length > 0 && verteilItems.every((_, i) => verteilTicks.includes(i)));
+    const verteilDue = verteilOn && +todayStr().slice(8, 10) >= verteilDay && !verteilDone;
     const belegMissing = belege.filter((b) => b.kind === "note").length;
     const belegUnsent = belege.filter((b) => !b.sent && b.kind !== "note").length;
-    const belegBadge = (appState.taxRemind !== false ? belegUnsent + (belegUnsent === 0 && belegNeed ? 1 : 0) : 0) + belegMissing;
+    const belegBadge = (appState.taxRemind !== false ? belegUnsent + (belegUnsent === 0 && belegNeed ? 1 : 0) : 0) + belegMissing + (verteilDue ? 1 : 0);
     (0, import_react.useEffect)(() => {
       if (showBelege && ready && appState.belegSeen !== belegCurM) saveAppState(Object.assign({}, appState, { belegSeen: belegCurM }));
     }, [showBelege, ready]);
+    const renderVerteilRemind = () => {
+      const H = import_react.default.createElement;
+      if (!ready || showBelege || openNudge || guideStep >= 0 || !appState.onboardingDone) return null;
+      if (!verteilDue || verteilLater) return null;
+      if (belegNeed && appState.taxRemind !== false && appState.belegSnooze !== todayStr()) return null;
+      return H(
+        "div",
+        { key: "verteilremind", className: "delete-confirm", style: { zIndex: 985 } },
+        H("div", { className: "delete-confirm-text", style: { fontWeight: 700, fontSize: 17 } }, "Gewinn verteilen"),
+        H("div", { className: "settings-note" }, "Verteile deinen Gewinn bei der Bank: " + (verteilItems.filter((x) => (x || "").trim()).join(", ") || "Töpfe festlegen") + "."),
+        H("button", { className: "delete-confirm-btn", onClick: () => { setVerteilLater(true); setShowBelege(true); } }, "Öffnen"),
+        H("button", { className: "delete-confirm-btn cancel", onClick: () => setVerteilLater(true) }, "Später")
+      );
+    };
     const renderBelegRemind = () => {
       const H = import_react.default.createElement;
       if (!ready || showBelege || openNudge || guideStep >= 0 || !appState.onboardingDone) return null;
@@ -16247,7 +16347,7 @@ ${stamp}
       if (!showBelege) return null;
       const look = appState.belegLook !== false, crop = appState.belegCrop !== false;
       const byMonth = {};
-      belege.forEach((b) => { const k = belegKey(b.d); (byMonth[k] = byMonth[k] || []).push(b); });
+      belege.filter((b) => b.cat !== "brief").forEach((b) => { const k = belegKey(b.d); (byMonth[k] = byMonth[k] || []).push(b); });
       const keys = Object.keys(byMonth).sort().reverse();
       const pick = (cam, attachId) => {
         try { document.querySelectorAll(".bel-file-input").forEach((n) => n.remove()); } catch (e) {}
@@ -16282,13 +16382,32 @@ ${stamp}
         { className: "area-edit", role: "dialog", "aria-label": "Buchhaltung" },
         H("h3", null, "Buchhaltung"),
         H("div", { className: "bel-actions" },
-          H("button", { className: "bel-btn", onClick: () => { setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true); } }, H("span", { className: "bel-ic" }, "📷"), H("span", null, "Scannen")),
-          H("button", { className: "bel-btn", onClick: () => pick(false) }, H("span", { className: "bel-ic" }, "🗂️"), H("span", null, "Datei wählen")),
-          H("button", { className: "bel-btn", onClick: clip }, H("span", { className: "bel-ic" }, "📋"), H("span", null, "Einfügen"))
+          H("button", { className: "bel-btn", onClick: () => { belegCatRef.current = ""; setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true); } }, H("span", { className: "bel-ic" }, "📷"), H("span", null, "Scannen")),
+          H("button", { className: "bel-btn", onClick: () => { belegCatRef.current = ""; pick(false); } }, H("span", { className: "bel-ic" }, "🗂️"), H("span", null, "Datei wählen")),
+          H("button", { className: "bel-btn", onClick: () => { belegCatRef.current = ""; clip(); } }, H("span", { className: "bel-ic" }, "📋"), H("span", null, "Einfügen"))
         ),
         H("button", { className: "bel-btn row", style: { flexShrink: 0 }, onClick: () => setBelegNew({ text: "", d: todayStr() }) }, "✏️ Eintrag ohne Beleg"),
         belegBusy ? H("div", { className: "area-edit-note" }, belegBusy) : null,
         belegOcrMsg ? H("div", { className: "area-edit-note" }, belegOcrMsg) : null,
+        (() => {
+          const BL = belege.filter((b) => b.cat === "brief").sort((a, b) => a.ts - b.ts);
+          const bopen = BL.filter((b) => !b.sent).length;
+          return H("div", { key: "briefe", className: "bel-month" },
+            H("div", { className: "bel-month-h" },
+              H("div", { className: "bel-month-t" }, H("b", null, "Briefe"), H("span", { className: "bel-month-s" }, BL.length + (BL.length === 1 ? " Brief" : " Briefe") + (bopen ? " · " + bopen + " offen" : BL.length ? " · gesendet ✓" : ""))),
+              H("button", { className: "bel-send", disabled: !bopen, style: { opacity: bopen ? 1 : 0.45 }, onClick: () => belegSend("brief") }, "Senden")
+            ),
+            H("div", { className: "bel-brief-act" },
+              H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true); } }, "📷 Scannen"),
+              H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; pick(false); } }, "🗂️ Datei"),
+              H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; clip(); } }, "📋 Einfügen")
+            ),
+            BL.length ? H("div", { className: "bel-grid" }, BL.map((b) => H("button", { key: b.id, className: "bel-th", onClick: () => setBelegView(b.id), "aria-label": "Brief ansehen" },
+              b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Brief" }),
+              H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
+            ))) : H("div", { className: "settings-note", style: { margin: 0 } }, "Briefe scannen und mit einem Tipp an den Steuerberater schicken.")
+          );
+        })(),
         keys.length ? keys.map((k) => {
           const L = byMonth[k].slice().sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
           const open = L.filter((b) => !b.sent && b.kind !== "note").length, miss = L.filter((b) => b.kind === "note").length, docs = L.length - miss;
@@ -16304,6 +16423,30 @@ ${stamp}
           );
         }) : H("div", { className: "area-edit-note" }, "Noch keine Belege. Scanne mit der Kamera, wähle Dateien oder füge ein Bild aus der Zwischenablage ein. Alle Belege eines Monats landen in einem Ordner in der ZIP-Datei."),
         H("div", { className: "bel-set" },
+          H("div", { className: "bel-set-h" }, "Gewinn verteilen"),
+          H("div", { className: "area-edit-note" }, verteilDone ? "\u2713 F\u00FCr " + belegLabel(verteilM) + " erledigt" : "Verteile deinen Gewinn bei der Bank auf diese T\u00F6pfe (" + belegLabel(verteilM) + ")."),
+          verteilEdit ? H("div", { className: "vt-edit" },
+            verteilItems.map((n, i) => H("div", { key: i, className: "vt-edit-row" },
+              H("input", { className: "goal-reward-input", value: n, placeholder: "z. B. Steuern 25 %", onChange: (ev) => saveAppState(Object.assign({}, appState, { verteilItems: verteilItems.map((x, j) => j === i ? ev.target.value : x) })) }),
+              H("button", { className: "bel-send", "aria-label": "Entfernen", onClick: () => saveAppState(Object.assign({}, appState, { verteilItems: verteilItems.filter((_, j) => j !== i), verteilM: verteilM, verteilT: verteilTicks.filter((t) => t !== i).map((t) => t > i ? t - 1 : t) })) }, "\u00D7")
+            )),
+            H("button", { className: "bel-send", style: { alignSelf: "flex-start" }, onClick: () => saveAppState(Object.assign({}, appState, { verteilItems: verteilItems.concat([""]) })) }, "+ Hinzuf\u00FCgen")
+          ) : H("div", { className: "am-checklist" }, verteilItems.map((n, i) => {
+            const on = verteilTicks.includes(i);
+            return H("button", { key: i, className: "am-chk-row" + (on ? " on" : ""), "aria-pressed": on, onClick: () => {
+              const next = on ? verteilTicks.filter((t) => t !== i) : verteilTicks.concat([i]);
+              if (!on && verteilItems.every((_, j) => j === i || verteilTicks.includes(j))) playCelebrationSound();
+              saveAppState(Object.assign({}, appState, { verteilM: verteilM, verteilT: next }));
+            } }, H("span", { className: "am-chk-box" }, on ? "\u2713" : ""), H("span", null, n || "\u2013"));
+          })),
+          H("div", { className: "vt-btns" },
+            H("button", { className: "bel-send", onClick: () => setVerteilEdit(!verteilEdit) }, verteilEdit ? "Fertig" : "T\u00F6pfe bearbeiten"),
+            !verteilDone && !verteilEdit ? H("button", { className: "bel-send", onClick: () => saveAppState(Object.assign({}, appState, { verteilDoneM: verteilM })) }, "F\u00FCr diesen Monat erledigt") : null
+          ),
+          H("div", { className: "am-checklist" }, row("Monatliche Erinnerung", verteilOn, () => saveAppState(Object.assign({}, appState, { verteilRemind: !verteilOn })))),
+          verteilOn ? H("label", { className: "bel-date" }, H("span", null, "Erinnern am"), H("select", { className: "goal-reward-input", "aria-label": "Erinnerungstag Gewinn verteilen", value: verteilDay, onChange: (ev) => saveAppState(Object.assign({}, appState, { verteilDay: +ev.target.value })) }, Array.from({ length: 28 }, (_, i) => H("option", { key: i + 1, value: i + 1 }, (i + 1) + ". des Monats")))) : null
+        ),
+        H("div", { className: "bel-set" },
           H("div", { className: "bel-set-h" }, "Steuerberater"),
           H("input", { className: "goal-reward-input", type: "email", inputMode: "email", placeholder: "E-Mail des Steuerberaters", value: appState.taxMail || "", onChange: (ev) => saveAppState(Object.assign({}, appState, { taxMail: ev.target.value })) }),
           H("div", { className: "set-item-t" }, "Betreff"),
@@ -16312,10 +16455,14 @@ ${stamp}
           H("textarea", { className: "goal-reward-input", rows: 9, style: { fontFamily: "inherit", resize: "vertical" }, value: appState.taxBody != null ? appState.taxBody : BELEG_BODY_DEF, onChange: (ev) => saveAppState(Object.assign({}, appState, { taxBody: ev.target.value })) }),
           H("div", { className: "area-edit-note" }, "Platzhalter: {Monat}, {Anzahl}, {Name}"),
           appState.taxSubject != null || appState.taxBody != null ? H("button", { className: "bel-send", style: { alignSelf: "flex-start" }, onClick: () => saveAppState(Object.assign({}, appState, { taxSubject: null, taxBody: null })) }, "Standardtext") : null,
+          H("div", { className: "set-item-t" }, "Betreff für Briefe"),
+          H("input", { className: "goal-reward-input", value: appState.taxBriefSubject != null ? appState.taxBriefSubject : BRIEF_SUBJ_DEF, onChange: (ev) => saveAppState(Object.assign({}, appState, { taxBriefSubject: ev.target.value })) }),
+          H("div", { className: "set-item-t" }, "Nachricht für Briefe"),
+          H("textarea", { className: "goal-reward-input", rows: 7, style: { fontFamily: "inherit", resize: "vertical" }, value: appState.taxBriefBody != null ? appState.taxBriefBody : BRIEF_BODY_DEF, onChange: (ev) => saveAppState(Object.assign({}, appState, { taxBriefBody: ev.target.value })) }),
           H("input", { className: "goal-reward-input", placeholder: "Dein Name (Grußformel)", value: appState.taxName != null ? appState.taxName : "Fabian Weber", onChange: (ev) => saveAppState(Object.assign({}, appState, { taxName: ev.target.value })) }),
           H("div", { className: "area-edit-note" }, (gcalCfgRef.current && gcalCfgRef.current.clientId) ? "Gmail-Entwurf ist möglich: Die App legt die Mail mit Empfänger, Text und ZIP als Entwurf in deinem Gmail an." : "Für einen fertigen Gmail-Entwurf mit ZIP: Google-Client-ID unter Einstellungen → Google Kalender eintragen und in Google Cloud die Gmail API aktivieren."),
           (gcalCfgRef.current && gcalCfgRef.current.clientId) ? H("div", { className: "am-checklist" }, row("Als Gmail-Entwurf anlegen", appState.belegDraft !== false, () => saveAppState(Object.assign({}, appState, { belegDraft: appState.belegDraft === false })))) : null,
-          H("div", { className: "am-checklist" }, row("Falls ZIP nicht teilbar: als PDF anhängen", appState.belegPdfFallback === true, () => saveAppState(Object.assign({}, appState, { belegPdfFallback: appState.belegPdfFallback !== true })))),
+          H("div", { className: "am-checklist" }, row("Falls ZIP nicht teilbar: als PDF anhängen", appState.belegPdfFallback !== false, () => saveAppState(Object.assign({}, appState, { belegPdfFallback: appState.belegPdfFallback === false })))),
           H("div", { className: "set-item-t" }, "Mail-App, falls Teilen nicht geht"),
           H("div", { className: "am-checklist" },
             row("Standard-Mail-App", (appState.taxApp || "std") === "std", () => saveAppState(Object.assign({}, appState, { taxApp: "std" }))),
@@ -16751,6 +16898,25 @@ ${stamp}
     };
     const renderAufmass = (area) => {
       const H = import_react.default.createElement;
+      const custChecks = (c) => [
+        ["Abgeschlossen", !!c.archived, () => {
+          if (c.archived) {
+            updateCustomer(c.id, { archived: false, archivedAt: 0 });
+            kpiCloseByCust(c.id, false);
+          } else {
+            updateCustomer(c.id, { archived: true, archivedAt: Date.now() });
+            kpiCloseByCust(c.id, true);
+            okFx("Kunde abgeschlossen \u2013 im Archiv");
+          }
+        }],
+        ["Planung", !!c.planUp, () => updateCustomer(c.id, { planUp: !c.planUp }), "Planung hochgeladen"],
+        ["Angebot", !!c.offerUp, () => updateCustomer(c.id, { offerUp: !c.offerUp }), "Angebot hochgeladen"],
+        ["Finanzierung", !!c.finDone, () => updateCustomer(c.id, { finDone: !c.finDone }), "Finanzierung durch"],
+        ["Bezahlt", !!c.paid, () => {
+          if (!c.paid) playCelebrationSound();
+          updateCustomer(c.id, { paid: !c.paid, paidAt: c.paid ? 0 : Date.now() });
+        }]
+      ];
       const cust = amCust ? customers.find((c) => c.id === amCust) : null;
       if (!cust) {
         const createCust = () => {
@@ -16772,21 +16938,23 @@ ${stamp}
             setAmCust(c.id);
             kpiAskDeciders(c.id);
           } },
-          H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (arch ? "Abgeschlossen am " + amDateDE(new Date(c.archivedAt || Date.now())) : (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos") + (c.montageDate ? " \u00B7 Montage " + c.montageDate.split("-").reverse().join(".") + (c.montageTime ? ", " + c.montageTime : "") : "")), (() => {
+          H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (arch ? "Abgeschlossen am " + amDateDE(new Date(c.archivedAt || Date.now())) : (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos")), (() => {
             const oq = questions.filter((q) => q.custId === c.id && !q.answered).length;
             return oq ? H("span", { className: "am-cust-q" }, "\u2753 " + oq + (oq === 1 ? " offene Frage" : " offene Fragen")) : null;
           })()),
           (c.filled || 0) === 0 && !c.archived ? H("span", { className: "am-cust-flag" }, "Keine Bilder") : null,
               H("span", { className: "am-cust-chev" }, "›")
         );
-        const custRow = (c, arch) => !arch ? custBtn(c, arch) : H(
+        const custRow = (c, arch) => H(
           "div",
-          { key: c.id, style: { display: "flex", alignItems: "center", gap: 8 } },
-          H("div", { style: { flex: 1, minWidth: 0, display: "flex" } }, custBtn(c, arch)),
-          H("button", { className: "kpi-pill " + (c.paid ? "yes" : "no"), style: { flexShrink: 0, minWidth: 74 }, "aria-label": "Bezahlt umschalten", onClick: () => {
-            if (!c.paid) playCelebrationSound();
-            updateCustomer(c.id, { paid: !c.paid, paidAt: c.paid ? 0 : Date.now() });
-          } }, c.paid ? "Bezahlt" : "Offen")
+          { key: c.id, className: "am-cust-wrap" },
+          custBtn(c, arch),
+          H(
+            "div",
+            { className: "am-lchips" },
+            custChecks(c).map((r) => H("button", { key: r[0], className: "am-lchip" + (r[1] ? " on" : ""), "aria-pressed": r[1], "aria-label": (r[3] || r[0]) + " umschalten", onClick: r[2] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[0]))),
+            H("label", { className: "am-lchip am-lchip-date" + (c.montageDate ? " on" : "") }, H("span", null, "Montage"), H("input", { type: "date", "aria-label": "Montagetermin", value: c.montageDate || "", onChange: (ev) => updateCustomer(c.id, { montageDate: ev.target.value }) }))
+          )
         );
         const paidN = archList.filter((c) => c.paid).length;
         return H(
@@ -16862,25 +17030,7 @@ ${stamp}
           H("div", { className: "am-field" }, H("input", { className: "goal-reward-input am-name", style: { flex: 1, minWidth: 0, boxSizing: "border-box", fontWeight: 700, fontSize: 18 }, value: cust.name, placeholder: "Vor- und Nachname", onChange: (ev) => updateCustomer(cust.id, { name: ev.target.value }) }), copyBtn(cust.name)),
           renderDriveRow(),
           cust.archived ? H("div", { className: "settings-note", style: { margin: 0 } }, "\uD83D\uDCC1 Im Archiv seit " + amDateDE(new Date(cust.archivedAt || Date.now()))) : null,
-          H("div", { className: "am-checklist" }, [
-            ["Abgeschlossen", !!cust.archived, () => {
-              if (cust.archived) {
-                updateCustomer(cust.id, { archived: false, archivedAt: 0 });
-                kpiCloseByCust(cust.id, false);
-              } else {
-                updateCustomer(cust.id, { archived: true, archivedAt: Date.now() });
-                kpiCloseByCust(cust.id, true);
-                okFx("Kunde abgeschlossen \u2013 im Archiv");
-              }
-            }],
-            ["Planung hochgeladen", !!cust.planUp, () => updateCustomer(cust.id, { planUp: !cust.planUp })],
-            ["Angebot hochgeladen", !!cust.offerUp, () => updateCustomer(cust.id, { offerUp: !cust.offerUp })],
-            ["Finanzierung durch", !!cust.finDone, () => updateCustomer(cust.id, { finDone: !cust.finDone })],
-            ["Bezahlt", !!cust.paid, () => {
-              if (!cust.paid) playCelebrationSound();
-              updateCustomer(cust.id, { paid: !cust.paid, paidAt: cust.paid ? 0 : Date.now() });
-            }]
-          ].map((r) => H("button", { key: r[0], className: "am-chk-row" + (r[1] ? " on" : ""), onClick: r[2], "aria-pressed": r[1] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[0])))),
+          H("div", { className: "am-checklist" }, custChecks(cust).map((r) => H("button", { key: r[0], className: "am-chk-row" + (r[1] ? " on" : ""), onClick: r[2], "aria-pressed": r[1] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[3] || r[0])))),
           H("div", { className: "am-montage" }, H("div", { className: "am-montage-l" }, "Montagetermin"), H("div", { className: "am-montage-row" }, H("input", { type: "date", className: "goal-reward-input", "aria-label": "Montage Datum", value: cust.montageDate || "", onChange: (ev) => updateCustomer(cust.id, { montageDate: ev.target.value }) }), H("input", { type: "time", className: "goal-reward-input", "aria-label": "Montage Uhrzeit", value: cust.montageTime || "", onChange: (ev) => updateCustomer(cust.id, { montageTime: ev.target.value }) }), cust.montageDate ? H("button", { className: "am-montage-x", "aria-label": "Montagetermin entfernen", onClick: () => updateCustomer(cust.id, { montageDate: "", montageTime: "" }) }, "\u00D7") : null))
         ),
         H(
@@ -19176,6 +19326,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
         renderBelege(),
         renderBelegCam(),
         renderBelegRemind(),
+        renderVerteilRemind(),
         H(
           "div",
           { className: "launcher-inner tall" },
@@ -21244,17 +21395,17 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .move-btns button { background: var(--panel-2); border: 1px solid var(--hairline); color: var(--fog); width: 34px; height: 34px; border-radius: 6px; font-size: 15px; padding: 0; line-height: 1; }
     .move-btns { gap: 2px; }
     .move-btns button:hover { color: var(--paper); border-color: var(--amber-dim); }
-    .launcher { position: fixed; inset: 0; z-index: 900; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 18px calc(28px + env(safe-area-inset-bottom, 0px)); color: #f6efe6; background: radial-gradient(120% 65% at 50% -8%, rgba(214,136,78,0.32), transparent 62%), radial-gradient(90% 55% at 100% 100%, rgba(214,136,78,0.16), transparent 58%), linear-gradient(180deg, #19130f 0%, #0c0907 100%); animation: launcherIn 0.4s ease both; }
+    .launcher { position: fixed; inset: 0; z-index: 900; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 18px calc(28px + env(safe-area-inset-bottom, 0px)); color: #f6efe6; background: radial-gradient(120% 65% at 50% -8%, rgba(var(--ac-rgb),0.32), transparent 62%), radial-gradient(90% 55% at 100% 100%, rgba(var(--ac-rgb),0.16), transparent 58%), linear-gradient(180deg, #19130f 0%, #0c0907 100%); animation: launcherIn 0.4s ease both; }
     .launcher-inner { width: min(440px, 100%); display: flex; flex-direction: column; gap: 22px; margin: auto; }
     .launcher-x { position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); right: 14px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: rgba(246,239,230,0.8); font-size: 15px; }
     .launcher-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(246,239,230,0.5); text-align: center; }
     .launcher-hello { font-family: 'Playfair Display', serif; font-weight: 800; font-size: 38px; line-height: 1.05; text-align: center; margin-top: -8px; }
-    .launcher-hello em { color: #E9A66B; font-weight: 600; }
+    .launcher-hello em { color: rgb(var(--ac-rgb)); font-weight: 600; }
     .launcher-date { text-align: center; color: rgba(246,239,230,0.6); font-size: 14px; margin-top: -14px; }
     .launcher-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 4px; }
-    .launcher-tile { text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; min-height: 156px; padding: 16px; border-radius: 22px; color: #f6efe6; background: linear-gradient(155deg, rgba(255,255,255,0.11), rgba(255,255,255,0.03)); border: 1px solid rgba(233,166,107,0.3); box-shadow: 0 16px 36px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.09); animation: tileUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; transition: transform 0.18s ease, border-color 0.18s ease; }
-    .launcher-tile:active { transform: scale(0.96); border-color: rgba(233,166,107,0.75); }
-    .launcher-badge { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 25px; background: linear-gradient(145deg, #EDAE75, #B5652F); box-shadow: 0 8px 18px rgba(214,136,78,0.38), inset 0 1px 0 rgba(255,255,255,0.35); }
+    .launcher-tile { text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; min-height: 156px; padding: 16px; border-radius: 22px; color: #f6efe6; background: linear-gradient(155deg, rgba(255,255,255,0.11), rgba(255,255,255,0.03)); border: 1px solid rgba(var(--ac-rgb),0.3); box-shadow: 0 16px 36px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.09); animation: tileUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; transition: transform 0.18s ease, border-color 0.18s ease; }
+    .launcher-tile:active { transform: scale(0.96); border-color: rgba(var(--ac-rgb),0.75); }
+    .launcher-badge { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 25px; background: linear-gradient(145deg, rgb(var(--ac-lt2)), rgb(var(--ac-dk2))); box-shadow: 0 8px 18px rgba(var(--ac-rgb),0.38), inset 0 1px 0 rgba(255,255,255,0.35); }
     .launcher-title { font-family: 'Playfair Display', serif; font-weight: 800; font-size: 22px; line-height: 1.1; }
     .launcher-sub { font-size: 12px; color: rgba(246,239,230,0.6); margin-top: 4px; line-height: 1.3; }
     .launcher-extras { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
@@ -21264,10 +21415,10 @@ window.__mymPlan || (window.__mymPlan = (function () {
 
     /* ---------- Aufbau 121 ---------- */
     .launcher-rows { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
-    .launcher-row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 20px; color: #f6efe6; background: linear-gradient(155deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)); border: 1px solid rgba(233,166,107,0.28); box-shadow: 0 10px 26px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08); animation: tileUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .launcher-row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 20px; color: #f6efe6; background: linear-gradient(155deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)); border: 1px solid rgba(var(--ac-rgb),0.28); box-shadow: 0 10px 26px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08); animation: tileUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .launcher-row:active { transform: scale(0.97); }
     .launcher-row.warn { border-color: rgba(255,90,77,0.7); box-shadow: 0 10px 26px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,90,77,0.25), 0 0 24px rgba(255,90,77,0.18); }
-    .launcher-row-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: linear-gradient(145deg, #EDAE75, #B5652F); flex-shrink: 0; }
+    .launcher-row-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: linear-gradient(145deg, rgb(var(--ac-lt2)), rgb(var(--ac-dk2))); flex-shrink: 0; }
     .launcher-row-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .launcher-row-title { font-family: 'Playfair Display', serif; font-weight: 800; font-size: 18px; }
     .launcher-row-sub { font-size: 12px; color: rgba(246,239,230,0.65); }
@@ -21275,7 +21426,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .launcher-row-chev { font-size: 24px; color: rgba(246,239,230,0.5); }
     .launcher-inner.tall { min-height: calc(100vh - 60px); min-height: calc(100dvh - 60px); justify-content: flex-start; padding-top: 40px; }
     .launcher-mini { margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 24px; }
-    .launcher-mini-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; border-radius: 18px; border: 1px solid rgba(233,166,107,0.28); background: linear-gradient(155deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)); color: #f6efe6; font-size: 13px; font-weight: 700; text-align: center; line-height: 1.15; box-shadow: 0 8px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08); animation: tileUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .launcher-mini-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; border-radius: 18px; border: 1px solid rgba(var(--ac-rgb),0.28); background: linear-gradient(155deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)); color: #f6efe6; font-size: 13px; font-weight: 700; text-align: center; line-height: 1.15; box-shadow: 0 8px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08); animation: tileUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .launcher-mini-btn:active { transform: scale(0.96); }
     .launcher-mini-ic { font-size: 24px; line-height: 1; }
     .launcher-mini-btn.warn { }
@@ -21284,16 +21435,16 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .launcher-mini-btn.biz { grid-column: 1 / -1; min-height: 0; flex-direction: row; padding: 10px; font-size: 13px; }
     .launcher-mini-btn .launcher-count, .launcher-mini-btn .launcher-dot { position: absolute; top: 8px; right: 8px; }
     /* ---------- Aufbau 122 ---------- */
-    .md-root[data-theme="light"] .launcher { color: var(--paper); background: radial-gradient(120% 65% at 50% -8%, rgba(214,136,78,0.22), transparent 62%), radial-gradient(90% 55% at 100% 100%, rgba(214,136,78,0.12), transparent 58%), linear-gradient(180deg, var(--ink-950) 0%, var(--ink-900) 100%); }
+    .md-root[data-theme="light"] .launcher { color: var(--paper); background: radial-gradient(120% 65% at 50% -8%, rgba(var(--ac-rgb),0.22), transparent 62%), radial-gradient(90% 55% at 100% 100%, rgba(var(--ac-rgb),0.12), transparent 58%), linear-gradient(180deg, var(--ink-950) 0%, var(--ink-900) 100%); }
     .md-root[data-theme="light"] .launcher-x, .md-root[data-theme="light"] .launcher-back, .md-root[data-theme="light"] .launcher-extra { border-color: var(--hairline); background: rgba(0,0,0,0.04); color: var(--paper); }
     .md-root[data-theme="light"] .launcher-eyebrow, .md-root[data-theme="light"] .launcher-date { color: var(--fog); }
-    .md-root[data-theme="light"] .launcher-hello em { color: #B5652F; }
-    .md-root[data-theme="light"] .launcher-tile, .md-root[data-theme="light"] .launcher-row, .md-root[data-theme="light"] .launcher-mini-btn { color: var(--paper); background: var(--panel); border-color: rgba(181,101,47,0.34); box-shadow: 0 10px 26px rgba(60,40,20,0.10), inset 0 1px 0 rgba(255,255,255,0.9); }
-    .md-root[data-theme="light"] .launcher-tile:active { border-color: rgba(181,101,47,0.8); }
+    .md-root[data-theme="light"] .launcher-hello em { color: rgb(var(--ac-dk2)); }
+    .md-root[data-theme="light"] .launcher-tile, .md-root[data-theme="light"] .launcher-row, .md-root[data-theme="light"] .launcher-mini-btn { color: var(--paper); background: var(--panel); border-color: rgba(var(--ac-rgb),0.34); box-shadow: 0 10px 26px rgba(60,40,20,0.10), inset 0 1px 0 rgba(255,255,255,0.9); }
+    .md-root[data-theme="light"] .launcher-tile:active { border-color: rgba(var(--ac-rgb),0.8); }
     .md-root[data-theme="light"] .launcher-sub, .md-root[data-theme="light"] .launcher-row-sub, .md-root[data-theme="light"] .launcher-row-chev { color: var(--fog); }
     .md-root[data-theme="light"] .launcher-count:not(.red) { background: rgba(0,0,0,0.1); color: var(--paper); }
     .md-root[data-theme="light"] .launcher-count.red { box-shadow: 0 0 10px rgba(229,57,43,0.35); }
-    .md-root[data-theme="light"] .area-hero { background: radial-gradient(120% 140% at 0% 0%, rgba(214,136,78,0.2), transparent 60%), var(--panel); box-shadow: 0 10px 24px rgba(60,40,20,0.1); border-color: rgba(181,101,47,0.34); }
+    .md-root[data-theme="light"] .area-hero { background: radial-gradient(120% 140% at 0% 0%, rgba(var(--ac-rgb),0.2), transparent 60%), var(--panel); box-shadow: 0 10px 24px rgba(60,40,20,0.1); border-color: rgba(var(--ac-rgb),0.34); }
     .am-cust { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--hairline); background: var(--panel-2); color: var(--paper); }
     .am-cust.empty { border-color: #E5392B; }
     .am-cust-flag { padding: 3px 9px; border-radius: 999px; background: #E5392B; color: #fff; font-size: 11px; font-weight: 800; flex-shrink: 0; }
@@ -21325,18 +21476,18 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .am-viewer-btn { padding: 12px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #f6efe6; font-weight: 700; font-size: 14px; }
     .am-viewer-btn.danger { color: #ff8a7e; border-color: rgba(255,90,77,0.6); }
     .launcher-mini { margin-top: 4px; padding-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .launcher-mini-btn { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 62px; padding: 11px 14px; border-radius: 18px; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 15.5px; letter-spacing: 0.01em; text-align: left; border: 1px solid rgba(233,166,107,0.22); background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.012)); box-shadow: 0 6px 18px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
-    .launcher-mini-ic { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #E9A66B; border: 1px solid rgba(233,166,107,0.38); background: radial-gradient(circle at 30% 25%, rgba(233,166,107,0.2), rgba(233,166,107,0.03)); }
-    .md-root[data-theme="light"] .launcher-mini-ic { color: #B5652F; border-color: rgba(181,101,47,0.38); background: radial-gradient(circle at 30% 25%, rgba(214,136,78,0.2), rgba(214,136,78,0.04)); }
+    .launcher-mini-btn { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 62px; padding: 11px 14px; border-radius: 18px; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 15.5px; letter-spacing: 0.01em; text-align: left; border: 1px solid rgba(var(--ac-rgb),0.22); background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.012)); box-shadow: 0 6px 18px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
+    .launcher-mini-ic { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: rgb(var(--ac-rgb)); border: 1px solid rgba(var(--ac-rgb),0.38); background: radial-gradient(circle at 30% 25%, rgba(var(--ac-rgb),0.2), rgba(var(--ac-rgb),0.03)); }
+    .md-root[data-theme="light"] .launcher-mini-ic { color: rgb(var(--ac-dk2)); border-color: rgba(var(--ac-rgb),0.38); background: radial-gradient(circle at 30% 25%, rgba(var(--ac-rgb),0.2), rgba(var(--ac-rgb),0.04)); }
     .launcher-mini-btn.biz { justify-content: center; min-height: 54px; font-size: 15.5px; padding: 10px; }
-    .launcher-badge, .area-hero-badge, .launcher-row-icon { background: radial-gradient(circle at 30% 25%, rgba(233,166,107,0.24), rgba(233,166,107,0.05)); border: 1px solid rgba(233,166,107,0.42); box-shadow: none; }
-    .md-root .launcher-tile.launcher-hero { position: relative; overflow: hidden; flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; min-height: 150px; padding: 22px 20px; border-radius: 28px; margin-top: 6px; color: #2a1703; border: 1px solid rgba(255,230,170,0.85); background: radial-gradient(90% 120% at 100% 0%, #FFE59A 0%, rgba(255,214,120,0) 60%), linear-gradient(135deg, #FFC85C 0%, #F59A3B 55%, #E6772B 100%); box-shadow: 0 18px 40px rgba(230,119,43,0.35), inset 0 1px 0 rgba(255,255,255,0.55); }
-    .launcher-hero-sun { position: absolute; right: -34px; top: -34px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, #FFF6CF 0%, #FFE08A 45%, rgba(255,224,138,0) 70%); opacity: 0.9; pointer-events: none; }
+    .launcher-badge, .area-hero-badge, .launcher-row-icon { background: radial-gradient(circle at 30% 25%, rgba(var(--ac-rgb),0.24), rgba(var(--ac-rgb),0.05)); border: 1px solid rgba(var(--ac-rgb),0.42); box-shadow: none; }
+    .md-root .launcher-tile.launcher-hero { position: relative; overflow: hidden; flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; min-height: 150px; padding: 22px 20px; border-radius: 28px; margin-top: 6px; color: var(--hon); border: 1px solid rgba(var(--hl),0.85); background: radial-gradient(90% 120% at 100% 0%, rgb(var(--hl)) 0%, rgba(var(--hl),0) 60%), linear-gradient(135deg, rgb(var(--hl)) 0%, rgb(var(--hm)) 55%, rgb(var(--hd)) 100%); box-shadow: 0 18px 40px rgba(var(--hd),0.35), inset 0 1px 0 rgba(255,255,255,0.55); }
+    .launcher-hero-sun { position: absolute; right: -34px; top: -34px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, #ffffff 0%, rgb(var(--hl)) 45%, rgba(var(--hl),0) 70%); opacity: 0.9; pointer-events: none; }
     .launcher-hero-ic { position: relative; width: 64px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 34px; background: rgba(255,255,255,0.55); box-shadow: 0 8px 18px rgba(150,70,10,0.25), inset 0 1px 0 rgba(255,255,255,0.8); flex-shrink: 0; }
     .launcher-hero-text { position: relative; }
     .launcher-hero-title { font-family: 'Playfair Display', serif; font-weight: 800; font-size: 34px; line-height: 1.05; }
-    .launcher-hero-sub { font-size: 13.5px; margin-top: 4px; color: rgba(42,23,3,0.75); font-weight: 600; }
-    .home-fab { position: fixed; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 700; display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px; border-radius: 23px; border: 1px solid rgba(255,230,170,0.85); background: linear-gradient(135deg, #FFC85C, #F59A3B); color: #2a1703; font-weight: 800; font-size: 14px; box-shadow: 0 10px 24px rgba(230,119,43,0.4); }
+    .launcher-hero-sub { font-size: 13.5px; margin-top: 4px; color: var(--hon); font-weight: 600; }
+    .home-fab { position: fixed; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 700; display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px; border-radius: 23px; border: 1px solid rgba(var(--hl),0.85); background: linear-gradient(135deg, rgb(var(--hl)), rgb(var(--hm))); color: var(--hon); font-weight: 800; font-size: 14px; box-shadow: 0 10px 24px rgba(var(--hd),0.4); }
     .home-fab:active { transform: scale(0.95); }
     .am-drive { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 14px; font-size: 13px; }
     .am-drive-ic { font-size: 16px; opacity: 0.7; flex-shrink: 0; }
@@ -21362,9 +21513,9 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .am-ed-bar { padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.05); }
     .am-ed-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
     .am-ed-btn { border: 1px solid rgba(255,255,255,0.28); background: transparent; color: #F6EFE6; border-radius: 999px; padding: 9px 14px; font-size: 14px; cursor: pointer; }
-    .am-ed-btn.on { background: rgba(237,174,117,0.25); border-color: #EDAE75; }
+    .am-ed-btn.on { background: rgba(var(--ac-rgb),0.25); border-color: rgb(var(--ac-lt2)); }
     .am-ed-col { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); padding: 0; cursor: pointer; }
-    .am-ed-col.on { border-color: #fff; box-shadow: 0 0 0 2px #EDAE75; }
+    .am-ed-col.on { border-color: #fff; box-shadow: 0 0 0 2px rgb(var(--ac-lt2)); }
     .am-ed-input { flex: 1; min-width: 0; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); color: #F6EFE6; border-radius: 12px; padding: 10px 12px; font-size: 16px; }
     .am-cm-wrap { display: flex; flex-direction: column; gap: 6px; align-items: center; }
     .am-cm-row { display: flex; align-items: center; gap: 4px; width: 78px; }
@@ -21398,7 +21549,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .kpi-pill.no { background: linear-gradient(180deg, rgba(222, 92, 80, 0.28), rgba(158, 50, 44, 0.22)); color: #F3A79D; border-color: rgba(236, 120, 106, 0.5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 6px rgba(190, 64, 54, 0.16); }
     .md-root[data-theme="light"] .kpi-pill.yes { background: linear-gradient(180deg, rgba(60, 160, 100, 0.20), rgba(40, 130, 80, 0.14)); color: #1E7B46; border-color: rgba(40, 130, 80, 0.45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6); }
     .md-root[data-theme="light"] .kpi-pill.no { background: linear-gradient(180deg, rgba(214, 80, 68, 0.18), rgba(190, 56, 48, 0.12)); color: #B13529; border-color: rgba(190, 56, 48, 0.45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6); }
-    .md-root[data-theme="light"] .kpi-td-chk.on { color: #B5652F; }
+    .md-root[data-theme="light"] .kpi-td-chk.on { color: rgb(var(--ac-dk2)); }
     .launcher-top { position: fixed; top: calc(24px + env(safe-area-inset-top, 0px)); right: 64px; z-index: 5; display: flex; gap: 8px; align-items: center; }
     .launcher-leads { margin: 0; padding: 4px 12px; font-size: 11px; line-height: 1.2; color: var(--fog); text-decoration: none; border: 1px solid var(--hairline); border-radius: 999px; opacity: 0.75; }
     .am-slot.req { border: 1.5px dashed rgba(229, 57, 43, 0.5); background: rgba(229, 57, 43, 0.06); }
@@ -21419,7 +21570,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .area-edit-row .ae-name { flex: 1; }
     .area-edit-row .ae-sw { width: 46px; height: 28px; border-radius: 999px; background: rgba(128, 128, 128, 0.35); position: relative; flex: none; transition: background 0.2s; }
     .area-edit-row .ae-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
-    .area-edit-row.on .ae-sw { background: #D6884E; }
+    .area-edit-row.on .ae-sw { background: var(--amber); }
     .area-edit-row.on .ae-sw::after { transform: translateX(18px); }
     .area-edit-done { margin-top: 6px; padding: 14px; border-radius: 16px; border: 1px solid rgba(128, 128, 128, 0.4); background: var(--panel, transparent); color: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
     @supports (-webkit-touch-callout: none) {
@@ -21437,7 +21588,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .lead-held-lbl { font-size: 14px; font-weight: 700; }
     .lead-held-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .lead-held-btn { width: 100%; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(128, 128, 128, 0.45); background: transparent; color: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-    .lead-held-btn.on { background: linear-gradient(145deg, #EDAE75, #B5652F); color: #1a1206; border-color: transparent; }
+    .lead-held-btn.on { background: linear-gradient(145deg, rgb(var(--ac-lt2)), rgb(var(--ac-dk2))); color: #1a1206; border-color: transparent; }
     .set-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 14px 2px; background: none; border: 0; border-top: 1px solid var(--hairline); color: var(--paper); font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
     .set-head small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--fog-dim); line-height: 1.35; }
     .set-chev { flex: none; font-size: 18px; color: var(--fog-dim); transition: transform 0.2s; }
@@ -21459,18 +21610,18 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .set-item .theme-btn { flex: 1 1 0; min-width: 0; padding: 10px 8px; font-size: 13px; }
     .set-back { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 4px 0 12px; margin-bottom: 4px; background: none; border: 0; border-bottom: 1px solid var(--hairline); color: var(--fog); font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; }
     .set-back-t { font-size: 18px; color: var(--paper); }
-    .guide-card { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 1400; max-height: 52dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; background: var(--panel, #1b1109); color: var(--paper, #f6efe6); border: 1px solid var(--amber-dim, rgba(214, 136, 78, 0.5)); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); max-width: 520px; margin: 0 auto; }
+    .guide-card { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 1400; max-height: 52dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; background: var(--panel, #1b1109); color: var(--paper, #f6efe6); border: 1px solid var(--amber-dim, rgba(var(--ac-rgb), 0.5)); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); max-width: 520px; margin: 0 auto; }
     .guide-top { display: flex; justify-content: space-between; align-items: center; }
     .guide-count { font-size: 12px; opacity: 0.7; }
     .guide-end { background: none; border: 0; color: inherit; opacity: 0.7; font-size: 13px; padding: 4px 6px; cursor: pointer; }
     .guide-title { font-size: 18px; font-weight: 700; }
     .guide-body { font-size: 14px; line-height: 1.5; opacity: 0.9; }
     .guide-nav { display: flex; gap: 8px; }
-    .guide-btn { flex: 1; padding: 12px 10px; border-radius: 12px; border: 1px solid var(--amber-dim, rgba(214, 136, 78, 0.5)); background: transparent; color: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .guide-btn { flex: 1; padding: 12px 10px; border-radius: 12px; border: 1px solid var(--amber-dim, rgba(var(--ac-rgb), 0.5)); background: transparent; color: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
     .guide-btn:disabled { opacity: 0.4; }
     .guide-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .guide-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; border-radius: 12px; border: 1px solid var(--hairline, rgba(128, 128, 128, 0.4)); background: transparent; color: inherit; text-align: left; cursor: pointer; }
-    .guide-tile.on { border-color: var(--amber, #D6884E); background: rgba(214, 136, 78, 0.16); }
+    .guide-tile.on { border-color: var(--amber, #D6884E); background: rgba(var(--ac-rgb), 0.16); }
     .guide-tile .gt-ic { font-size: 18px; }
     .guide-tile .gt-t { font-size: 14px; font-weight: 700; }
     .guide-tile .gt-s { font-size: 11px; opacity: 0.7; line-height: 1.3; }
@@ -21481,7 +21632,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .guide-tiles-full .guide-tile { flex-direction: row; align-items: center; gap: 10px; padding: 18px 14px; min-height: 64px; }
     .guide-tiles-full .guide-tile .gt-ic { font-size: 22px; }
     .guide-tiles-full .guide-tile .gt-t { font-size: 15px; line-height: 1.25; }
-    .guide-hl { outline: 3px solid var(--amber, #D6884E) !important; outline-offset: 3px; border-radius: 12px; box-shadow: 0 0 0 6px rgba(214, 136, 78, 0.25) !important; position: relative; z-index: 2; }
+    .guide-hl { outline: 3px solid var(--amber, #D6884E) !important; outline-offset: 3px; border-radius: 12px; box-shadow: 0 0 0 6px rgba(var(--ac-rgb), 0.25) !important; position: relative; z-index: 2; }
     .kpi-list { font-size: 13px; line-height: 1.6; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(246, 239, 230, 0.18); background: rgba(246, 239, 230, 0.06); }
     .dec-box { display: flex; flex-direction: column; gap: 8px; }
     .dec-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -21547,6 +21698,47 @@ window.__mymPlan || (window.__mymPlan = (function () {
     html .bel-th-red { background: rgba(200, 50, 50, 0.92); }
     html .bel-miss-box { padding: 22px 8px; text-align: center; border-radius: 12px; border: 1px solid rgba(209, 75, 75, 0.7); background: rgba(209, 75, 75, 0.10); color: #D14B4B; font-weight: 600; }
     html .bel-red-btn { border-color: rgba(209, 75, 75, 0.7); color: #D14B4B; }
+
+    html .am-cust-wrap { display: flex; flex-direction: column; gap: 8px; padding: 0 0 12px; border-radius: 16px; border: 1px solid var(--hairline); background: var(--panel-2); flex-shrink: 0; }
+    html .am-cust-wrap .am-cust { border: 0; background: none; border-radius: 16px 16px 0 0; padding-bottom: 4px; }
+    html .am-lchips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px; }
+    html .am-lchip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 7px; border-radius: 999px; border: 1px solid rgba(128, 128, 128, 0.32); background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; flex-shrink: 0; }
+    html .am-lchip .am-chk-box { width: 18px; height: 18px; border-radius: 6px; font-size: 12px; }
+    html .am-lchip.on .am-chk-box { background: linear-gradient(180deg, rgba(92, 184, 124, 0.30), rgba(46, 120, 76, 0.22)); border-color: rgba(120, 206, 150, 0.6); color: #9BE0B2; }
+    html .md-root[data-theme="light"] .am-lchip.on .am-chk-box { background: linear-gradient(180deg, rgba(60, 160, 100, 0.20), rgba(40, 130, 80, 0.14)); border-color: rgba(40, 130, 80, 0.55); color: #1E7B46; }
+    html .am-lchip-date { padding: 3px 8px 3px 11px; }
+    html .am-lchip-date input { border: 0; background: none; color: inherit; font: inherit; font-size: 13px; width: 112px; padding: 3px 0; min-width: 0; }
+
+    html .bel-brief-act { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    html .bel-btn.small { flex-direction: row; padding: 10px 4px; font-size: 13.5px; border-radius: 14px; }
+
+    html .vt-edit { display: flex; flex-direction: column; gap: 8px; }
+    html .vt-edit-row { display: flex; gap: 8px; align-items: center; }
+    html .vt-edit-row input { flex: 1; min-width: 0; box-sizing: border-box; }
+    html .vt-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+
+    /* Akzentfarben fuer Startseite & Co. */
+    html .md-root { --ac-rgb: 233,166,107; --ac-lt2: 237,174,117; --ac-dk2: 181,101,47; --hl: 255,200,92; --hm: 245,154,59; --hd: 230,119,43; --hon: var(--hon); }
+    html .md-root[data-theme="light"] { --ac-rgb: 181,101,47; }
+    html .md-root[data-accent="blau"] { --ac-lt2: 140,170,230; --ac-dk2: 58,95,181; --hl: 160,190,240; --hm: 110,147,214; --hd: 70,105,180; --hon: #0c1830; --ac-rgb: 110,147,214; }
+    html .md-root[data-accent="gruen"] { --ac-lt2: 150,205,130; --ac-dk2: 62,122,44; --hl: 170,220,150; --hm: 127,184,106; --hd: 80,140,64; --hon: #11230b; --ac-rgb: 127,184,106; }
+    html .md-root[data-accent="lila"] { --ac-lt2: 195,160,228; --ac-dk2: 123,79,174; --hl: 205,175,235; --hm: 176,138,214; --hd: 130,90,180; --hon: #21113a; --ac-rgb: 176,138,214; }
+    html .md-root[data-accent="rot"] { --ac-lt2: 230,145,135; --ac-dk2: 181,67,47; --hl: 235,160,150; --hm: 214,122,110; --hd: 175,80,66; --hon: #3a0f0a; --ac-rgb: 214,122,110; }
+    html .md-root[data-theme="light"][data-accent="blau"] { --ac-rgb: 58,95,181; }
+    html .md-root[data-theme="light"][data-accent="gruen"] { --ac-rgb: 62,122,44; }
+    html .md-root[data-theme="light"][data-accent="lila"] { --ac-rgb: 123,79,174; }
+    html .md-root[data-theme="light"][data-accent="rot"] { --ac-rgb: 181,67,47; }
+    html .md-root[data-theme="dark"][data-plain="true"][data-accent="amber"] { --ac-rgb: 227,180,90; }
+    html .md-root[data-theme="light"][data-plain="true"][data-accent="amber"] { --ac-rgb: 154,106,34; }
+    html .md-root[data-theme="dark"] .launcher { color: var(--paper); background: radial-gradient(120% 65% at 50% -8%, rgba(var(--ac-rgb), 0.32), transparent 62%), radial-gradient(90% 55% at 100% 100%, rgba(var(--ac-rgb), 0.16), transparent 58%), linear-gradient(180deg, var(--ink-900) 0%, var(--ink-950) 100%); }
+    html .md-root[data-theme="dark"] .launcher-eyebrow, html .md-root[data-theme="dark"] .launcher-date { color: var(--fog); }
+    html .md-root .launcher-hello em { color: rgb(var(--ac-rgb)); }
+    html .md-root[data-theme="dark"][data-bg="schwarz"] { --fog-dim: #707070; }
+    html .md-root[data-theme="dark"][data-bg="grau"] { --fog-dim: #727A85; }
+    html .md-root[data-theme="dark"][data-bg="marine"] { --fog-dim: #6E7D98; }
+    html .md-root[data-theme="dark"][data-bg="wald"] { --fog-dim: #6F8D7B; }
+    html .md-root[data-theme="light"][data-bg="weiss"] { --fog-dim: #8A8F96; }
+    html .md-root[data-theme="light"][data-bg="hellgrau"] { --fog-dim: #858B93; }
     button.area-hero { width: 100%; text-align: left; color: var(--paper); font: inherit; cursor: pointer; }
     .area-hero-home { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--fog); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--hairline); white-space: nowrap; }
     .train-head .train-sum { flex: 1; text-align: left; }
@@ -21607,7 +21799,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .launcher-badge .lb-cover { font-size: 9.5px; font-weight: 800; line-height: 1.15; max-width: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Playfair Display', serif; }
     .nb-ic-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
     .nb-ic-btn { height: 40px; font-size: 20px; border: 1px solid var(--hairline); border-radius: 12px; background: transparent; cursor: pointer; padding: 0; }
-    .nb-ic-btn.sel { border-color: #D6884E; background: rgba(214,136,78,0.18); }
+    .nb-ic-btn.sel { border-color: var(--amber); background: rgba(var(--ac-rgb),0.18); }
     .nb-tile-wrap .launcher-row-chev { display: none; }
     .nb-tile-del { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--hairline); background: transparent; font-size: 13px; line-height: 1; z-index: 2; cursor: pointer; color: inherit; opacity: 0.75; }
     .launcher-count.mini { min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; border-radius: 9px; }
@@ -21616,22 +21808,22 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .launcher-grid.stack .launcher-tile { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 0; gap: 14px; padding: 14px 16px; }
     .launcher-tile-text { flex: 1; min-width: 0; }
     .wiz-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.12); overflow: hidden; }
-    .wiz-bar-fill { height: 100%; background: linear-gradient(90deg, #EDAE75, #B5652F); transition: width 0.3s ease; }
-    .timeline-call { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; background: linear-gradient(145deg, #EDAE75, #B5652F); box-shadow: 0 3px 8px rgba(0,0,0,0.3); margin-left: 6px; }
+    .wiz-bar-fill { height: 100%; background: linear-gradient(90deg, rgb(var(--ac-lt2)), rgb(var(--ac-dk2))); transition: width 0.3s ease; }
+    .timeline-call { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; background: linear-gradient(145deg, rgb(var(--ac-lt2)), rgb(var(--ac-dk2))); box-shadow: 0 3px 8px rgba(0,0,0,0.3); margin-left: 6px; }
     .wiz-anim { animation: wizIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) both; }
     @keyframes wizIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     .pop-ok { position: fixed; inset: 0; z-index: 1400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none; animation: popFade 1.1s ease both; }
-    .pop-ok-circle { width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 800; color: #1a1206; background: linear-gradient(145deg, #F3BD8A, #B5652F); box-shadow: 0 0 0 0 rgba(237,174,117,0.55), 0 18px 50px rgba(0,0,0,0.45); animation: popCircle 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .pop-ok-circle { width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 800; color: #1a1206; background: linear-gradient(145deg, rgb(var(--ac-lt2)), rgb(var(--ac-dk2))); box-shadow: 0 0 0 0 rgba(var(--ac-rgb),0.55), 0 18px 50px rgba(0,0,0,0.45); animation: popCircle 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .pop-ok-txt { padding: 8px 18px; border-radius: 999px; background: rgba(20,14,8,0.82); color: #f6efe6; font-size: 14px; font-weight: 700; backdrop-filter: blur(6px); animation: wizIn 0.5s 0.12s cubic-bezier(0.16, 1, 0.3, 1) both; }
-    @keyframes popCircle { 0% { transform: scale(0.3); opacity: 0; } 40% { transform: scale(1.12); opacity: 1; box-shadow: 0 0 0 26px rgba(237,174,117,0), 0 18px 50px rgba(0,0,0,0.45); } 100% { transform: scale(1); } }
+    @keyframes popCircle { 0% { transform: scale(0.3); opacity: 0; } 40% { transform: scale(1.12); opacity: 1; box-shadow: 0 0 0 26px rgba(var(--ac-rgb),0), 0 18px 50px rgba(0,0,0,0.45); } 100% { transform: scale(1); } }
     @keyframes popFade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
     .train-btn, .prompt-banner-btn, .delete-confirm-btn, .area-back, .launcher-mini-btn, .launcher-row, .train-chip { transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.2s ease; }
     .train-btn:active, .prompt-banner-btn:active, .delete-confirm-btn:active, .area-back:active, .train-chip:active { transform: scale(0.965); filter: brightness(1.08); }
     .launcher-tile { transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease; }
-    .launcher-tile:hover { border-color: rgba(233,166,107,0.6); }
+    .launcher-tile:hover { border-color: rgba(var(--ac-rgb),0.6); }
     .nudge-item { animation: wizIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .pop-ok { gap: 12px; }
-    .pop-ok-circle { width: 84px; height: 84px; font-size: 38px; font-weight: 500; color: #F3BD8A; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.12), rgba(20,14,8,0.92) 62%); border: 1.5px solid rgba(237,174,117,0.7); box-shadow: 0 24px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12); backdrop-filter: blur(10px); animation: popCircle2 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .pop-ok-circle { width: 84px; height: 84px; font-size: 38px; font-weight: 500; color: rgb(var(--ac-lt2)); background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.12), rgba(20,14,8,0.92) 62%); border: 1.5px solid rgba(var(--ac-rgb),0.7); box-shadow: 0 24px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12); backdrop-filter: blur(10px); animation: popCircle2 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
     @keyframes popCircle2 { from { transform: scale(0.86); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     .pop-ok-txt { background: rgba(20,14,8,0.7); border: 1px solid rgba(255,255,255,0.1); font-weight: 600; letter-spacing: 0.02em; }
     .launcher-count { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; background: rgba(255,255,255,0.14); color: #fff; }
@@ -21639,12 +21831,12 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .launcher-back { position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); left: 14px; height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: rgba(246,239,230,0.85); font-size: 14px; font-weight: 600; }
     .launcher-tile[style*="--qc"] { border-color: var(--qc); }
     .area-back { align-self: flex-start; margin-bottom: 10px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--panel); color: var(--fog); font-size: 13px; font-weight: 700; }
-    .area-hero { display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 14px; border-radius: 22px; border: 1px solid rgba(233,166,107,0.3); background: radial-gradient(120% 140% at 0% 0%, rgba(214,136,78,0.3), transparent 60%), linear-gradient(155deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); box-shadow: 0 14px 30px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08); }
-    .area-hero-badge { width: 54px; height: 54px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 28px; background: linear-gradient(145deg, #EDAE75, #B5652F); box-shadow: 0 8px 18px rgba(214,136,78,0.4), inset 0 1px 0 rgba(255,255,255,0.35); flex-shrink: 0; }
+    .area-hero { display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 14px; border-radius: 22px; border: 1px solid rgba(var(--ac-rgb),0.3); background: radial-gradient(120% 140% at 0% 0%, rgba(var(--ac-rgb),0.3), transparent 60%), linear-gradient(155deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); box-shadow: 0 14px 30px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08); }
+    .area-hero-badge { width: 54px; height: 54px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 28px; background: linear-gradient(145deg, rgb(var(--ac-lt2)), rgb(var(--ac-dk2))); box-shadow: 0 8px 18px rgba(var(--ac-rgb),0.4), inset 0 1px 0 rgba(255,255,255,0.35); flex-shrink: 0; }
     .area-hero-title { font-family: 'Playfair Display', serif; font-weight: 800; font-size: 26px; line-height: 1.05; }
     .area-hero-sub { font-size: 12.5px; color: var(--fog); margin-top: 3px; }
-    .premium-card { border-radius: 22px !important; border: 1px solid rgba(233,166,107,0.22) !important; background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015)), var(--panel) !important; box-shadow: 0 14px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
-    .train-card { border-radius: 22px; border: 1px solid rgba(233,166,107,0.25); background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015)), var(--panel); box-shadow: 0 14px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
+    .premium-card { border-radius: 22px !important; border: 1px solid rgba(var(--ac-rgb),0.22) !important; background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015)), var(--panel) !important; box-shadow: 0 14px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
+    .train-card { border-radius: 22px; border: 1px solid rgba(var(--ac-rgb),0.25); background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015)), var(--panel); box-shadow: 0 14px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
     .closing-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .closing-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 12px 6px; border-radius: 14px; border: 1px solid var(--hairline); background: rgba(255,255,255,0.03); }
     .closing-stat b { font-size: 24px; font-weight: 800; }
@@ -21653,7 +21845,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     .closing-stat.red b { color: #FF4B3E; }
     .closing-stat.green { border-color: rgba(47,191,91,0.5); background: rgba(47,191,91,0.08); }
     .closing-stat.green b { color: #2FBF5B; }
-    .sched-banner { position: sticky; top: 8px; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border-radius: 16px; background: linear-gradient(145deg, #EDAE75, #B5652F); color: #1a1206; box-shadow: 0 10px 24px rgba(0,0,0,0.45); }
+    .sched-banner { position: sticky; top: 8px; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border-radius: 16px; background: linear-gradient(145deg, rgb(var(--ac-lt2)), rgb(var(--ac-dk2))); color: #1a1206; box-shadow: 0 10px 24px rgba(0,0,0,0.45); }
     .sched-banner .tiny-archive-link { color: #1a1206; text-decoration: underline; }
     .top-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
     .top-tabs .top-tab { padding: 12px 2px; min-width: 0; font-size: 11px; white-space: nowrap; letter-spacing: -0.01em; }
