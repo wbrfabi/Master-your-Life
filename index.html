@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 198 \u2014 18.12.2026";
+  var APP_BUILD = "Aufbau 202 \u2014 18.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -15473,6 +15473,7 @@ ${stamp}
     const belegPickRef = (0, import_react.useRef)(null);
     const belegCatRef = (0, import_react.useRef)("");
     const [verteilEdit, setVerteilEdit] = (0, import_react.useState)(false);
+    const [belegFold, setBelegFold] = (0, import_react.useState)({});
     const [verteilLater, setVerteilLater] = (0, import_react.useState)(false);
     const belegAttachRef = (0, import_react.useRef)(null);
     const [belegNew, setBelegNew] = (0, import_react.useState)(null);
@@ -16323,7 +16324,7 @@ ${stamp}
         { key: "verteilremind", className: "delete-confirm", style: { zIndex: 985 } },
         H("div", { className: "delete-confirm-text", style: { fontWeight: 700, fontSize: 17 } }, "Gewinn verteilen"),
         H("div", { className: "settings-note" }, "Verteile deinen Gewinn bei der Bank: " + (verteilItems.filter((x) => (x || "").trim()).join(", ") || "Töpfe festlegen") + "."),
-        H("button", { className: "delete-confirm-btn", onClick: () => { setVerteilLater(true); setShowBelege(true); } }, "Öffnen"),
+        H("button", { className: "delete-confirm-btn", onClick: () => { setVerteilLater(true); setBelegFold((c) => Object.assign({}, c, { verteil: true })); setShowBelege(true); } }, "Öffnen"),
         H("button", { className: "delete-confirm-btn cancel", onClick: () => setVerteilLater(true) }, "Später")
       );
     };
@@ -16376,6 +16377,10 @@ ${stamp}
       };
       belegPickRef.current = pick;
       const cur = belegView ? belege.find((b) => b.id === belegView) : null;
+      const foldHead = (key, title, hint, red) => {
+        const op = !!belegFold[key];
+        return H("button", { key: "fh" + key, className: "bel-fold-h", "aria-expanded": op, onClick: () => setBelegFold((c) => Object.assign({}, c, { [key]: !c[key] })) }, H("span", { className: "bel-set-h" }, title), hint ? H("span", { className: "bel-fold-hint" + (red ? " red" : "") }, hint) : null, H("span", { className: "am-larr" }, op ? "\u25B4" : "\u25BE"));
+      };
       const row = (label, on, fn) => H("button", { key: label, className: "am-chk-row" + (on ? " on" : ""), onClick: fn, "aria-pressed": on }, H("span", { className: "am-chk-box" }, on ? "✓" : ""), H("span", null, label));
       return H(
         "div",
@@ -16405,7 +16410,7 @@ ${stamp}
             BL.length ? H("div", { className: "bel-grid" }, BL.map((b) => H("button", { key: b.id, className: "bel-th", onClick: () => setBelegView(b.id), "aria-label": "Brief ansehen" },
               b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Brief" }),
               H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
-            ))) : H("div", { className: "settings-note", style: { margin: 0 } }, "Briefe scannen und mit einem Tipp an den Steuerberater schicken.")
+            ))) : null
           );
         })(),
         keys.length ? keys.map((k) => {
@@ -16421,9 +16426,10 @@ ${stamp}
               H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
             )))
           );
-        }) : H("div", { className: "area-edit-note" }, "Noch keine Belege. Scanne mit der Kamera, wähle Dateien oder füge ein Bild aus der Zwischenablage ein. Alle Belege eines Monats landen in einem Ordner in der ZIP-Datei."),
-        H("div", { className: "bel-set" },
-          H("div", { className: "bel-set-h" }, "Gewinn verteilen"),
+        }) : H("div", { className: "area-edit-note" }, "Noch keine Belege."),
+        H("div", { className: "bel-set bel-fold" },
+          foldHead("verteil", "Gewinn verteilen", verteilDone ? "\u2713 erledigt" : verteilDue ? "offen" : "", !verteilDone && verteilDue),
+          belegFold.verteil ? H("div", { className: "bel-fold-body" },
           H("div", { className: "area-edit-note" }, verteilDone ? "\u2713 F\u00FCr " + belegLabel(verteilM) + " erledigt" : "Verteile deinen Gewinn bei der Bank auf diese T\u00F6pfe (" + belegLabel(verteilM) + ")."),
           verteilEdit ? H("div", { className: "vt-edit" },
             verteilItems.map((n, i) => H("div", { key: i, className: "vt-edit-row" },
@@ -16445,10 +16451,13 @@ ${stamp}
           ),
           H("div", { className: "am-checklist" }, row("Monatliche Erinnerung", verteilOn, () => saveAppState(Object.assign({}, appState, { verteilRemind: !verteilOn })))),
           verteilOn ? H("label", { className: "bel-date" }, H("span", null, "Erinnern am"), H("select", { className: "goal-reward-input", "aria-label": "Erinnerungstag Gewinn verteilen", value: verteilDay, onChange: (ev) => saveAppState(Object.assign({}, appState, { verteilDay: +ev.target.value })) }, Array.from({ length: 28 }, (_, i) => H("option", { key: i + 1, value: i + 1 }, (i + 1) + ". des Monats")))) : null
-        ),
-        H("div", { className: "bel-set" },
-          H("div", { className: "bel-set-h" }, "Steuerberater"),
+        ) : null),
+        H("div", { className: "bel-set bel-fold" },
+          foldHead("tax", "Steuerberater & Einstellungen", ""),
+          belegFold.tax ? H("div", { className: "bel-fold-body" },
           H("input", { className: "goal-reward-input", type: "email", inputMode: "email", placeholder: "E-Mail des Steuerberaters", value: appState.taxMail || "", onChange: (ev) => saveAppState(Object.assign({}, appState, { taxMail: ev.target.value })) }),
+          foldHead("txt", "Mail-Texte", ""),
+          belegFold.txt ? H("div", { className: "bel-fold-body" },
           H("div", { className: "set-item-t" }, "Betreff"),
           H("input", { className: "goal-reward-input", value: appState.taxSubject != null ? appState.taxSubject : BELEG_SUBJ_DEF, onChange: (ev) => saveAppState(Object.assign({}, appState, { taxSubject: ev.target.value })) }),
           H("div", { className: "set-item-t" }, "Nachricht"),
@@ -16460,6 +16469,9 @@ ${stamp}
           H("div", { className: "set-item-t" }, "Nachricht für Briefe"),
           H("textarea", { className: "goal-reward-input", rows: 7, style: { fontFamily: "inherit", resize: "vertical" }, value: appState.taxBriefBody != null ? appState.taxBriefBody : BRIEF_BODY_DEF, onChange: (ev) => saveAppState(Object.assign({}, appState, { taxBriefBody: ev.target.value })) }),
           H("input", { className: "goal-reward-input", placeholder: "Dein Name (Grußformel)", value: appState.taxName != null ? appState.taxName : "Fabian Weber", onChange: (ev) => saveAppState(Object.assign({}, appState, { taxName: ev.target.value })) }),
+          ) : null,
+          foldHead("set", "Weitere Einstellungen", ""),
+          belegFold.set ? H("div", { className: "bel-fold-body" },
           H("div", { className: "area-edit-note" }, (gcalCfgRef.current && gcalCfgRef.current.clientId) ? "Gmail-Entwurf ist möglich: Die App legt die Mail mit Empfänger, Text und ZIP als Entwurf in deinem Gmail an." : "Für einen fertigen Gmail-Entwurf mit ZIP: Google-Client-ID unter Einstellungen → Google Kalender eintragen und in Google Cloud die Gmail API aktivieren."),
           (gcalCfgRef.current && gcalCfgRef.current.clientId) ? H("div", { className: "am-checklist" }, row("Als Gmail-Entwurf anlegen", appState.belegDraft !== false, () => saveAppState(Object.assign({}, appState, { belegDraft: appState.belegDraft === false })))) : null,
           H("div", { className: "am-checklist" }, row("Falls ZIP nicht teilbar: als PDF anhängen", appState.belegPdfFallback !== false, () => saveAppState(Object.assign({}, appState, { belegPdfFallback: appState.belegPdfFallback === false })))),
@@ -16476,7 +16488,8 @@ ${stamp}
             row("Erinnerung an die Belege", appState.taxRemind !== false, () => saveAppState(Object.assign({}, appState, { taxRemind: appState.taxRemind === false })))
           ),
           appState.taxRemind !== false ? H("label", { className: "bel-date" }, H("span", null, "Erinnern am"), H("select", { className: "goal-reward-input", "aria-label": "Erinnerungstag", value: belegDay, onChange: (ev) => saveAppState(Object.assign({}, appState, { taxDay: +ev.target.value })) }, Array.from({ length: 28 }, (_, i) => H("option", { key: i + 1, value: i + 1 }, (i + 1) + ". des Monats")))) : null
-        ),
+          ) : null
+        ) : null),
         H("button", { className: "area-edit-done", onClick: () => setShowBelege(false) }, "Fertig"),
         cur ? H("div", { className: "day-modal-backdrop", style: { zIndex: 1260 }, onClick: () => setBelegView("") },
           H("div", { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 10, maxHeight: "88dvh", overflowY: "auto" }, onClick: (ev) => ev.stopPropagation() },
@@ -16912,11 +16925,18 @@ ${stamp}
         ["Planung", !!c.planUp, () => updateCustomer(c.id, { planUp: !c.planUp }), "Planung hochgeladen"],
         ["Angebot", !!c.offerUp, () => updateCustomer(c.id, { offerUp: !c.offerUp }), "Angebot hochgeladen"],
         ["Finanzierung", !!c.finDone, () => updateCustomer(c.id, { finDone: !c.finDone }), "Finanzierung durch"],
+        ["Montage", !!c.montageDone, () => { if (!c.montageDone) playCelebrationSound(); updateCustomer(c.id, { montageDone: !c.montageDone }); }, "Montage abgeschlossen"],
         ["Bezahlt", !!c.paid, () => {
           if (!c.paid) playCelebrationSound();
           updateCustomer(c.id, { paid: !c.paid, paidAt: c.paid ? 0 : Date.now() });
         }]
       ];
+      const custCall = (c, openIt) => {
+        if (!c.montageDone) return null;
+        const ph = (c.phone || "").trim();
+        if (!ph) return openIt ? H("button", { key: "call", className: "am-call", onClick: openIt }, "\uD83D\uDCDE Telefonnummer eintragen (Empfehlung fragen)") : null;
+        return H("a", { key: "call", className: "am-call", href: "tel:" + ph.replace(/[^+0-9]/g, "") }, "\uD83D\uDCDE Empfehlung fragen \u00B7 " + ph);
+      };
       const cust = amCust ? customers.find((c) => c.id === amCust) : null;
       if (!cust) {
         const createCust = () => {
@@ -16938,24 +16958,33 @@ ${stamp}
             setAmCust(c.id);
             kpiAskDeciders(c.id);
           } },
-          H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (arch ? "Abgeschlossen am " + amDateDE(new Date(c.archivedAt || Date.now())) : (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos")), (() => {
+          H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (arch ? "Abgeschlossen am " + amDateDE(new Date(c.archivedAt || Date.now())) : (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos") + (c.montageDate ? " \u00B7 Montage " + c.montageDate.split("-").reverse().join(".") + (c.montageTime ? ", " + c.montageTime : "") : "")), (() => {
             const oq = questions.filter((q) => q.custId === c.id && !q.answered).length;
             return oq ? H("span", { className: "am-cust-q" }, "\u2753 " + oq + (oq === 1 ? " offene Frage" : " offene Fragen")) : null;
           })()),
           (c.filled || 0) === 0 && !c.archived ? H("span", { className: "am-cust-flag" }, "Keine Bilder") : null,
               H("span", { className: "am-cust-chev" }, "›")
         );
-        const custRow = (c, arch) => H(
-          "div",
-          { key: c.id, className: "am-cust-wrap" },
-          custBtn(c, arch),
-          H(
+        const custRow = (c, arch) => {
+          const chk = custChecks(c), miss = chk.filter((r) => !r[1]).length, open = !!amChkOpen[c.id];
+          return H(
             "div",
-            { className: "am-lchips" },
-            custChecks(c).map((r) => H("button", { key: r[0], className: "am-lchip" + (r[1] ? " on" : ""), "aria-pressed": r[1], "aria-label": (r[3] || r[0]) + " umschalten", onClick: r[2] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[0]))),
-            H("label", { className: "am-lchip am-lchip-date" + (c.montageDate ? " on" : "") }, H("span", null, "Montage"), H("input", { type: "date", "aria-label": "Montagetermin", value: c.montageDate || "", onChange: (ev) => updateCustomer(c.id, { montageDate: ev.target.value }) }))
-          )
-        );
+            { key: c.id, className: "am-cust-wrap" },
+            custBtn(c, arch),
+            H("button", { className: "am-lopen", "aria-expanded": open, "aria-label": "Checkliste " + (open ? "schlie\u00DFen" : "\u00F6ffnen"), onClick: () => setAmChkOpen((cur) => Object.assign({}, cur, { [c.id]: !cur[c.id] })) },
+              miss ? H("span", { className: "am-lcount" }, miss) : H("span", { className: "am-lok" }, "\u2713"),
+              H("span", null, miss ? (miss === 1 ? "Noch 1 Punkt offen" : "Noch " + miss + " Punkte offen") : "Alles erledigt"),
+              H("span", { className: "am-larr" }, open ? "\u25B4" : "\u25BE")
+            ),
+            open ? H(
+              "div",
+              { className: "am-lchips" },
+              chk.map((r) => H("button", { key: r[0], className: "am-lchip" + (r[1] ? " on" : ""), "aria-pressed": r[1], "aria-label": (r[3] || r[0]) + " umschalten", onClick: r[2] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[0]))),
+              H("label", { className: "am-lchip am-lchip-date" + (c.montageDate ? " on" : "") }, H("span", null, "Montagetermin"), H("input", { type: "date", "aria-label": "Montagetermin", value: c.montageDate || "", onChange: (ev) => updateCustomer(c.id, { montageDate: ev.target.value }) }))
+            ) : null,
+            custCall(c, () => { tapNav(); setAmCust(c.id); })
+          );
+        };
         const paidN = archList.filter((c) => c.paid).length;
         return H(
           import_react.default.Fragment,
@@ -17031,7 +17060,8 @@ ${stamp}
           renderDriveRow(),
           cust.archived ? H("div", { className: "settings-note", style: { margin: 0 } }, "\uD83D\uDCC1 Im Archiv seit " + amDateDE(new Date(cust.archivedAt || Date.now()))) : null,
           H("div", { className: "am-checklist" }, custChecks(cust).map((r) => H("button", { key: r[0], className: "am-chk-row" + (r[1] ? " on" : ""), onClick: r[2], "aria-pressed": r[1] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[3] || r[0])))),
-          H("div", { className: "am-montage" }, H("div", { className: "am-montage-l" }, "Montagetermin"), H("div", { className: "am-montage-row" }, H("input", { type: "date", className: "goal-reward-input", "aria-label": "Montage Datum", value: cust.montageDate || "", onChange: (ev) => updateCustomer(cust.id, { montageDate: ev.target.value }) }), H("input", { type: "time", className: "goal-reward-input", "aria-label": "Montage Uhrzeit", value: cust.montageTime || "", onChange: (ev) => updateCustomer(cust.id, { montageTime: ev.target.value }) }), cust.montageDate ? H("button", { className: "am-montage-x", "aria-label": "Montagetermin entfernen", onClick: () => updateCustomer(cust.id, { montageDate: "", montageTime: "" }) }, "\u00D7") : null))
+          H("div", { className: "am-montage" }, H("div", { className: "am-montage-l" }, "Montagetermin"), H("div", { className: "am-montage-row" }, H("input", { type: "date", className: "goal-reward-input", "aria-label": "Montage Datum", value: cust.montageDate || "", onChange: (ev) => updateCustomer(cust.id, { montageDate: ev.target.value }) }), H("input", { type: "time", className: "goal-reward-input", "aria-label": "Montage Uhrzeit", value: cust.montageTime || "", onChange: (ev) => updateCustomer(cust.id, { montageTime: ev.target.value }) }), cust.montageDate ? H("button", { className: "am-montage-x", "aria-label": "Montagetermin entfernen", onClick: () => updateCustomer(cust.id, { montageDate: "", montageTime: "" }) }, "\u00D7") : null)),
+          custCall(cust, null)
         ),
         H(
           "div",
@@ -17097,6 +17127,7 @@ ${stamp}
         renderPlanCard(cust, allRecs),
         renderLinksCard(),
         renderPhotoEditor(),
+        renderCustObj(cust),
         viewer ? H(
           "div",
           { className: "am-viewer", onClick: () => setAmViewer("") },
@@ -17553,6 +17584,65 @@ ${stamp}
       });
       if (ch) saveQuestions(next);
     }, [ready, questions.length, customers.length]);
+    const [coOpen, setCoOpen] = (0, import_react.useState)(false);
+    const CO_EMPTY = { ch: "table", text: "", answer: "", status: "", objs: [], lost: "", could: "", note: "", day: "" };
+    const [coDraft, setCoDraft] = (0, import_react.useState)(CO_EMPTY);
+    (0, import_react.useEffect)(() => {
+      setCoOpen(false);
+      setCoDraft(CO_EMPTY);
+    }, [amCust]);
+    const CO_CH = [["door", "\uD83D\uDEAA An der T\u00FCr"], ["phone", "\uD83D\uDCDE Telefon"], ["table", "\uD83E\uDE91 Am Tisch"]];
+    const renderCustObj = (c) => {
+      const H = import_react.default.createElement;
+      const d = coDraft, set = (p) => setCoDraft(Object.assign({}, d, p));
+      const mine = objections.filter((o) => o.custId === c.id).slice().sort((a, b) => (b.day + b.time).localeCompare(a.day + a.time));
+      const isTable = d.ch === "table";
+      const hasText = d.text.trim().length > 0;
+      const canSave = isTable ? (hasText || d.objs.length > 0) : hasText;
+      const p2 = (n) => String(n).padStart(2, "0");
+      const save = () => {
+        if (!canSave) return;
+        const now = new Date(), time = p2(now.getHours()) + ":" + p2(now.getMinutes()), day = d.day || todayStr();
+        let entry;
+        if (isTable) {
+          const objs = d.objs.concat(hasText ? [{ text: d.text.trim(), answer: d.answer.trim() }] : []);
+          entry = { id: newId("o"), channel: "closing", objs, text: d.note.trim(), customer: (c.name || "").trim(), custId: c.id, lost: d.lost, couldWin: d.lost === "yes" ? d.could : "", answer: "", status: "", day, time };
+        } else {
+          entry = { id: newId("o"), channel: d.ch, text: d.text.trim(), customer: (c.name || "").trim(), custId: c.id, answer: d.answer.trim(), status: d.status, learned: false, day, time };
+        }
+        saveObjections([entry, ...objections]);
+        setCoDraft(Object.assign({}, CO_EMPTY, { ch: d.ch }));
+        okFx("Einwand gespeichert \u2013 jetzt auch unter Einw\u00E4nde");
+      };
+      const chips = (opts, cur, on) => H("div", { className: "train-chips" }, opts.map(([k, l]) => H("button", { key: k || "x", className: "train-chip" + (cur === k ? " on" : ""), "aria-pressed": cur === k, onClick: () => on(k) }, l)));
+      const ta = (v, ph, rows, on) => H("textarea", { className: "goal-reward-input", rows, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: v, placeholder: ph, onChange: (ev) => on(ev.target.value) });
+      return H(
+        "div",
+        { key: "custobj", className: "section premium-card", style: { display: "flex", flexDirection: "column", gap: 10 } },
+        H("button", { className: "bel-fold-h", "aria-expanded": coOpen, onClick: () => setCoOpen(!coOpen) }, H("span", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "\uD83D\uDEE1\uFE0F Einw\u00E4nde bekommen"), mine.length ? H("span", { className: "bel-fold-hint" }, mine.length) : null, H("span", { className: "am-larr" }, coOpen ? "\u25B4" : "\u25BE")),
+        coOpen ? H(
+          "div",
+          { className: "bel-fold-body" },
+          chips(CO_CH, d.ch, (k) => set({ ch: k })),
+          ta(d.text, "Einwand \u2014 was hat der Kunde gesagt?", 3, (v) => set({ text: v })),
+          ta(d.answer, "Richtige Antwort (optional)", 2, (v) => set({ answer: v })),
+          isTable ? H(
+            import_react.default.Fragment,
+            null,
+            d.objs.map((o, k) => H("div", { key: k, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 2 } }, H("div", { style: { fontWeight: 700, fontSize: 14, whiteSpace: "pre-wrap" } }, "\u201E" + o.text + "\u201C"), o.answer ? H("div", { style: { fontSize: 13 } }, "\u2705 " + o.answer) : null)),
+            H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start", opacity: hasText ? 1 : 0.45 }, disabled: !hasText, onClick: () => set({ objs: d.objs.concat([{ text: d.text.trim(), answer: d.answer.trim() }]), text: "", answer: "" }) }, "\uFF0B Weiterer Einwand"),
+            H("div", { className: "set-item-t" }, "Kunde verloren?"),
+            chips([["no", "Nein, gewonnen"], ["yes", "Ja, verloren"]], d.lost, (k) => set({ lost: k })),
+            d.lost === "yes" ? H(import_react.default.Fragment, null, H("div", { className: "set-item-t" }, "H\u00E4ttest du ihn gewinnen k\u00F6nnen?"), chips([["yes", "Ja"], ["no", "Nein"]], d.could, (k) => set({ could: k }))) : null,
+            ta(d.note, "Was nimmst du mit? (optional)", 2, (v) => set({ note: v }))
+          ) : chips([["", "Offen"], ["solved", "\u2713 Gel\u00F6st"], ["lost", "\u2717 Verloren"]], d.status, (k) => set({ status: k })),
+          H("label", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 13 } }, "Datum", H("input", { type: "date", value: d.day || todayStr(), max: todayStr(), onChange: (ev) => set({ day: ev.target.value }) })),
+          H("button", { className: "train-btn primary", style: { marginLeft: 0, opacity: canSave ? 1 : 0.45 }, disabled: !canSave, onClick: save }, "Einwand speichern"),
+          mine.length ? H("div", { className: "set-item-t" }, "Bei diesem Kunden") : null,
+          mine.map((o) => H("div", { key: o.id, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 3 } }, H("div", { style: { fontSize: 12, opacity: 0.8 } }, (o.channel === "closing" ? "\uD83E\uDE91 Am Tisch" : o.channel === "door" ? "\uD83D\uDEAA An der T\u00FCr" : "\uD83D\uDCDE Telefon") + " \u00B7 " + amDateDE(new Date(o.day + "T12:00:00"))), (o.channel === "closing" ? (o.objs || []).map((x) => x.text) : [o.text]).map((t, k) => H("div", { key: k, style: { fontWeight: 700, fontSize: 14, whiteSpace: "pre-wrap" } }, "\u201E" + t + "\u201C")), o.channel === "closing" && o.lost ? H("div", { style: { fontSize: 13, color: o.lost === "no" ? "#2FBF5B" : "#E5392B", fontWeight: 700 } }, o.lost === "no" ? "\u2713 Kunde gewonnen" : "Verloren") : null))
+        ) : null
+      );
+    };
     const renderCustQuestions = (custId, cu) => {
       const H = import_react.default.createElement;
       const mine = questions.filter((q) => custId ? q.custId === custId : !q.custId);
@@ -18415,6 +18505,37 @@ window.__mymPlan || (window.__mymPlan = (function () {
     const PLAN_MAP = [["Hausansicht", "HAUSANSICHT"], ["Dachbelegung 1", "DACHBELEGUNG 1"], ["Dachbelegung 2", "DACHBELEGUNG 2"], ["Dachbelegung 3", "DACHBELEGUNG 3"], ["Dachbelegung 4", "DACHBELEGUNG 4"], ["Dach Foto ohne Belegung", "DACH FOTO OHNE BELEGUNG"], ["Eventueller Gerüst Standort", "EVENTUELLER GERÜST STANDORT"], ["Ziegeldeckmaß Höhe", "ZIEGELDECKMASS HÖHE"], ["Ziegeldeckmaß Breite", "ZIEGELDECKMASS BREITE"], ["Traufenhöhe", "TRAUFENHÖHE"], ["1. Kabelweg", "1. KABELWEG"], ["2. Kabelweg", "2. KABELWEG"], ["3. Kabelweg", "3. KABELWEG"], ["@AC", ""], ["4. Kabelweg", "4. KABELWEG"], ["5. Kabelweg", "5. KABELWEG"], ["6. Kabelweg", "6. KABELWEG"], ["7. Kabelweg", "7. KABELWEG"], ["8. Kabelweg", "8. KABELWEG"], ["9. Kabelweg", "9. KABELWEG"], ["10. Kabelweg", "10. KABELWEG"], ["Zählerschrank", "ZÄHLERSCHRANK"], ["Zähler", "ZÄHLER"], ["Zählerschrank Raum Struktur", "ZÄHLERSCHRANK RAUM STRUKTUR"], ["Speicher & Wechselrichter Raum Struktur", "SPEICHER & WECHSELRICHTER RAUM STRUKTUR"], ["Erdung", "ERDUNG"], ["Hausanschlusskasten", "HAUSANSCHLUSSKASTEN"], ["@ZUSATZ", ""], ["Zusatz Foto 1", "ZUSATZ FOTO 1"], ["Zusatz Foto 2", "ZUSATZ FOTO 2"], ["Zusatz Foto 3", "ZUSATZ FOTO 3"], ["Zusatz Foto 4", "ZUSATZ FOTO 4"], ["Zusatz Foto 5", "ZUSATZ FOTO 5"]];
     const [planCfg, setPlanCfg] = (0, import_react.useState)({ berater: "Fabian Weber", email: "f.weber@bessereerde.solar" });
     const [amArchOpen, setAmArchOpen] = (0, import_react.useState)(false);
+    const [amChkOpen, setAmChkOpen] = (0, import_react.useState)({});
+    const [bookTodoId, setBookTodoId] = (0, import_react.useState)("");
+    const todoToBook = async (t, nb) => {
+      const txt = (t.text || "").trim();
+      if (!txt) return;
+      const add = (pages) => {
+        const arr = Array.isArray(pages) && pages.length ? pages.slice() : [{ id: "n1", title: "Seite 1", content: "" }];
+        const li = arr.length - 1, base = (arr[li].content || "").replace(/\s+$/, "");
+        arr[li] = Object.assign({}, arr[li], { content: (base ? base + "\n\n" : "") + txt + "\n" });
+        return arr;
+      };
+      try {
+        if (nb.id === activeNotebookId) {
+          saveNotesPages(add(notesPages));
+        } else {
+          const key = nb.id === "default" ? "notes-pages" : "notes-pages-" + nb.id;
+          const res = await window.storage.get(key, false);
+          let cur = [];
+          try { cur = res && res.value ? JSON.parse(res.value) : []; } catch (e) {}
+          const ok = await window.storage.set(key, JSON.stringify(add(cur)), false);
+          if (!ok) { setStorageWarning(true); return; }
+        }
+        saveTodos(todos.filter((x) => x.id !== t.id));
+        setBookTodoId("");
+        setTodoOpenId("");
+        playTapSound();
+        showNotice("\uD83D\uDCD3 In \u201E" + nb.name + "\u201C verschoben");
+      } catch (e) {
+        showNotice("Verschieben nicht m\u00F6glich");
+      }
+    };
     const [planBusy, setPlanBusy] = (0, import_react.useState)(false);
     const [planMsg, setPlanMsg] = (0, import_react.useState)("");
     const [sigHas, setSigHas] = (0, import_react.useState)(false);
@@ -19207,6 +19328,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
                 { className: "quad-actions" },
                 !t.done ? H("button", { className: "quad-act", onClick: () => startSchedFromTodo(t) }, "📅 Terminieren") : null,
                 H("button", { className: "quad-act", onClick: () => setMoveTodoId(moveTodoId === t.id ? "" : t.id) }, "↔ Verschieben"),
+                H("button", { className: "quad-act", onClick: () => { setMoveTodoId(""); setBookTodoId(bookTodoId === t.id ? "" : t.id); } }, "\uD83D\uDCD3 In Buch"),
                 H("button", { className: "quad-act danger", onClick: () => {
                   removeTodo(t.id);
                   setTodoOpenId("");
@@ -19219,7 +19341,8 @@ window.__mymPlan || (window.__mymPlan = (function () {
                 playTapSound();
                 buzz([8, 26, 10]);
                 showNotice(x.icon + " Verschoben nach „" + x.label + "“");
-              } }, x.icon + " " + x.label))) : null
+              } }, x.icon + " " + x.label))) : null,
+              isOpen && bookTodoId === t.id ? H("div", { className: "quad-actions" }, notebooks.map((nb) => H("button", { key: nb.id, className: "quad-act", onClick: () => todoToBook(t, nb) }, (nb.icon || "\uD83D\uDCD3") + " " + nb.name))) : null
             );
           })
         );
@@ -21739,6 +21862,22 @@ window.__mymPlan || (window.__mymPlan = (function () {
     html .md-root[data-theme="dark"][data-bg="wald"] { --fog-dim: #6F8D7B; }
     html .md-root[data-theme="light"][data-bg="weiss"] { --fog-dim: #8A8F96; }
     html .md-root[data-theme="light"][data-bg="hellgrau"] { --fog-dim: #858B93; }
+
+    html .am-lopen { display: flex; align-items: center; gap: 10px; margin: 0 14px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(128, 128, 128, 0.3); background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; flex-shrink: 0; }
+    html .am-lopen .am-larr { margin-left: auto; opacity: 0.7; }
+    html .am-lcount { min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; background: #E5392B; color: #fff; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+    html .am-lok { min-width: 22px; height: 22px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: #1E7B46; border: 1.5px solid rgba(40, 130, 80, 0.55); box-sizing: border-box; }
+    html .md-root[data-theme="dark"] .am-lok { color: #9BE0B2; border-color: rgba(120, 206, 150, 0.6); }
+    html a.am-call, html button.am-call { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(var(--ac-rgb), 0.5); background: rgba(var(--ac-rgb), 0.1); color: inherit; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; flex-shrink: 0; box-sizing: border-box; }
+    html .am-montage + a.am-call { margin: 10px 0 0; }
+
+    html .bel-fold { border-top: 1px solid rgba(128, 128, 128, 0.22); padding-top: 2px; }
+    html .bel-fold-h { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 2px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; flex-shrink: 0; }
+    html .bel-fold-h .bel-set-h { margin: 0; }
+    html .bel-fold-h .am-larr { margin-left: auto; opacity: 0.7; }
+    html .bel-fold-hint { font-size: 13px; opacity: 0.65; }
+    html .bel-fold-hint.red { color: #E5392B; opacity: 1; font-weight: 700; }
+    html .bel-fold-body { display: flex; flex-direction: column; gap: 10px; padding: 0 0 8px; }
     button.area-hero { width: 100%; text-align: left; color: var(--paper); font: inherit; cursor: pointer; }
     .area-hero-home { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--fog); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--hairline); white-space: nowrap; }
     .train-head .train-sum { flex: 1; text-align: left; }
