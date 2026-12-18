@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 189 \u2014 17.12.2026";
+  var APP_BUILD = "Aufbau 192 \u2014 18.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -15471,6 +15471,9 @@ ${stamp}
     const belegVideoRef = (0, import_react.useRef)(null);
     const belegStreamRef = (0, import_react.useRef)(null);
     const belegPickRef = (0, import_react.useRef)(null);
+    const belegAttachRef = (0, import_react.useRef)(null);
+    const [belegNew, setBelegNew] = (0, import_react.useState)(null);
+    const [belegOcrMsg, setBelegOcrMsg] = (0, import_react.useState)("");
     const belegRef = (0, import_react.useRef)([]);
     const belegZipRef = (0, import_react.useRef)(null);
     const [decDraft, setDecDraft] = (0, import_react.useState)({});
@@ -15736,29 +15739,114 @@ ${stamp}
       img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); };
       img.src = url;
     });
+    const belegParseDate = (text) => {
+      text = String(text || "");
+      const now = new Date(), maxT = now.getTime() + 864e5, minT = new Date(now.getFullYear() - 5, 0, 1).getTime();
+      const MN = { jan: 1, feb: 2, "mär": 3, mae: 3, mar: 3, apr: 4, mai: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, nov: 11, dez: 12 };
+      const found = [];
+      const add = (y, m, d, idx) => {
+        y = +y; m = +m; d = +d;
+        if (y < 100) y += 2e3;
+        const t = new Date(y, m - 1, d);
+        if (t.getFullYear() !== y || t.getMonth() !== m - 1 || t.getDate() !== d) return;
+        if (t.getTime() > maxT || t.getTime() < minT) return;
+        const before = text.slice(Math.max(0, idx - 28), idx);
+        found.push({ key: y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0"), kw: /(datum|date|rechnungs|beleg|bestell|kauf|\bam:?\s*$)/i.test(before) });
+      };
+      let m;
+      const r1 = /(^|[^\d.\/-])(0?[1-9]|[12]\d|3[01])\s?[.\/-]\s?(0?[1-9]|1[0-2])\s?[.\/-]\s?(20\d{2}|\d{2})(?!\d)/g;
+      while ((m = r1.exec(text))) add(m[4], m[3], m[2], m.index + m[1].length);
+      const r2 = /(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/g;
+      while ((m = r2.exec(text))) add(m[1], m[2], m[3], m.index);
+      const r3 = /(\d{1,2})\.?\s*(Jan|Feb|M[aä]e?r|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)[a-zäö]*\.?\s*(20\d{2})/gi;
+      while ((m = r3.exec(text))) add(m[3], MN[m[2].toLowerCase().slice(0, 3)] || 0, m[1], m.index);
+      if (!found.length) return "";
+      const sc = {};
+      found.forEach((f) => { sc[f.key] = (sc[f.key] || 0) + 1 + (f.kw ? 3 : 0); });
+      return Object.keys(sc).sort((a, b) => sc[b] - sc[a] || (a < b ? -1 : 1))[0];
+    };
+    window.__mymParseDate = belegParseDate;
+    const belegOcrRef = (0, import_react.useRef)({ run: false, q: [], total: 0 });
+    const belegTessLoad = () => new Promise((res, rej) => {
+      if (window.Tesseract) { res(window.Tesseract); return; }
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+      s.onload = () => window.Tesseract ? res(window.Tesseract) : rej(new Error("x"));
+      s.onerror = () => rej(new Error("offline"));
+      document.head.appendChild(s);
+    });
+    const belegOcrGo = async (ids) => {
+      const o = belegOcrRef.current;
+      o.q.push(...ids);
+      o.total += ids.length;
+      if (o.run) return;
+      o.run = true;
+      let worker = null, hit = 0, miss = 0, fail = false;
+      try {
+        const T = await belegTessLoad();
+        worker = await T.createWorker("deu", 1, { langPath: "https://tessdata.projectnaptha.com/4.0.0_fast" });
+        while (o.q.length) {
+          const id = o.q.shift();
+          setBelegOcrMsg("Datum wird erkannt … " + (o.total - o.q.length) + " von " + o.total);
+          try {
+            const rec = await belegTx("readonly", (st) => st.get(id));
+            if (!rec || !rec.data) continue;
+            const r = await worker.recognize(rec.data);
+            const d = belegParseDate(r && r.data && r.data.text || "");
+            if (d) { hit++; saveBelege(belegRef.current.map((b) => b.id === id ? Object.assign({}, b, { d, auto: true }) : b)); } else miss++;
+          } catch (e) { miss++; }
+        }
+      } catch (e) { fail = true; }
+      try { if (worker) await worker.terminate(); } catch (e) {}
+      o.run = false;
+      o.q = [];
+      o.total = 0;
+      setBelegOcrMsg("");
+      if (fail) showNotice("Datum konnte nicht erkannt werden (Internet nötig) – bitte Datum prüfen");
+      else if (hit || miss) okFx(hit ? hit + (hit === 1 ? " Datum erkannt" : " Daten erkannt") + (miss ? ", " + miss + " nicht" : "") : "Kein Datum erkannt – bitte prüfen");
+    };
+    const belegFileDate = (f) => {
+      try {
+        const t = f.lastModified;
+        if (t && Date.now() - t > 6e4 && Date.now() - t < 3 * 365 * 864e5 && !/^(scan|Beleg)\./i.test(f.name || "")) {
+          const d = new Date(t);
+          return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        }
+      } catch (e) {}
+      return todayStr();
+    };
     const belegAdd = async (files, look, crop) => {
-      const list = Array.from(files || []).filter((f) => /^image\//.test(f.type) || /pdf/i.test(f.type) || /\.pdf$/i.test(f.name || ""));
+      const att = belegAttachRef.current;
+      let list = Array.from(files || []).filter((f) => /^image\//.test(f.type) || /pdf/i.test(f.type) || /\.pdf$/i.test(f.name || ""));
       if (!list.length) { showNotice("Keine Bilder oder PDFs erkannt"); return; }
+      if (att) { list = list.slice(0, 1); belegAttachRef.current = null; }
       setBelegBusy("Wird verarbeitet …");
       let n = 0;
-      const metas = [], imgs = {};
+      const metas = [], imgs = {}, ocrIds = [];
       for (const f of list) {
         if (list.length > 1) setBelegBusy("Wird verarbeitet … " + (n + 1) + " von " + list.length);
         try {
-          const isPdf = /pdf/i.test(f.type) || /\.pdf$/i.test(f.name || "");
+          const isPdf = /pdf/i.test(f.type) || /\\.pdf$/i.test(f.name || "");
           const data = isPdf ? await belegReadFile(f) : await belegScan(f, look, crop);
-          const id = newId("bl") + Math.floor(Math.random() * 1e3);
+          const id = att || newId("bl") + Math.floor(Math.random() * 1e3);
           await belegTx("readwrite", (st) => st.put({ id, data }));
-          metas.push({ id, d: todayStr(), kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", sent: 0, ts: Date.now() + n });
+          if (att) {
+            saveBelege(belegRef.current.map((b) => b.id === att ? Object.assign({}, b, { kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", sent: 0 }) : b));
+          } else {
+            metas.push({ id, d: belegFileDate(f), kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", note: "", sent: 0, ts: Date.now() + n });
+            if (!isPdf) ocrIds.push(id);
+          }
           imgs[id] = data;
           n++;
         } catch (e) {}
       }
       setBelegBusy("");
       if (n) {
-        saveBelege([...belegRef.current, ...metas]);
+        if (metas.length) saveBelege([...belegRef.current, ...metas]);
         setBelegImgs((cur) => Object.assign({}, cur, imgs));
-        okFx(n === 1 ? "Beleg gespeichert" : n + " Belege gespeichert");
+        if (att) { setBelegCam(false); setBelegCamN(0); }
+        okFx(att ? "Beleg hinzugefügt" : n === 1 ? "Beleg gespeichert" : n + " Belege gespeichert");
+        if (ocrIds.length && appState.belegOcr !== false) belegOcrGo(ocrIds);
       } else setStorageWarning(true);
     };
     (0, import_react.useEffect)(() => {
@@ -15912,12 +16000,17 @@ ${stamp}
       }
       return r.json();
     };
-    const belegSend = async (mk) => {
+    const belegSend = async (mk, force) => {
+      const missN = belegRef.current.filter((b) => belegKey(b.d) === mk && b.kind === "note").length;
+      if (missN && !force) {
+        askConfirm("Bei " + missN + (missN === 1 ? " Eintrag" : " Einträgen") + " fehlt noch der Beleg. Trotzdem senden?", () => belegSend(mk, true), "Trotzdem senden");
+        return;
+      }
       const useDraft = !!(gcalCfgRef.current && gcalCfgRef.current.clientId) && appState.belegDraft !== false;
       let tokP = null;
       if (useDraft) { tokP = belegGmailToken(); tokP.catch(() => {}); }
-      const items = belegRef.current.filter((b) => belegKey(b.d) === mk).sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
-      if (!items.length) return;
+      const items = belegRef.current.filter((b) => belegKey(b.d) === mk && b.kind !== "note").sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
+      if (!items.length) { showNotice("In diesem Monat gibt es noch keinen Beleg zum Senden"); return; }
       setBelegBusy("Belege werden vorbereitet …");
       const files = [];
       const folder = "Belege_" + BELEG_MON[+mk.slice(5, 7) - 1] + "_" + mk.slice(0, 4);
@@ -16112,7 +16205,7 @@ ${stamp}
         H("video", { ref: belegVideoRef, className: "bel-cam-video", autoPlay: true, playsInline: true, muted: true }),
         H("div", { className: "bel-cam-hint" }, belegBusy || "Beleg im Bild ausrichten und auslösen"),
         H("div", { className: "bel-cam-bar" },
-          H("button", { className: "bel-cam-side", onClick: () => { setBelegCam(false); setBelegCamN(0); } }, belegCamN ? "Fertig (" + belegCamN + ")" : "Abbrechen"),
+          H("button", { className: "bel-cam-side", onClick: () => { belegAttachRef.current = null; setBelegCam(false); setBelegCamN(0); } }, belegCamN ? "Fertig (" + belegCamN + ")" : "Abbrechen"),
           H("button", { className: "bel-cam-shot", "aria-label": "Foto aufnehmen", onClick: belegShot }),
           H("span", { className: "bel-cam-side ghost" })
         )
@@ -16120,18 +16213,25 @@ ${stamp}
     };
     const belegDue = (() => {
       const cur = todayStr().slice(0, 7), m = {};
-      belege.forEach((b) => { const k = belegKey(b.d); if (!b.sent && k < cur) m[k] = (m[k] || 0) + 1; });
+      belege.forEach((b) => { const k = belegKey(b.d); if (!b.sent && b.kind !== "note" && k < cur) m[k] = (m[k] || 0) + 1; });
       return Object.keys(m).sort().map((k) => ({ k, n: m[k] }));
     })();
     const belegDay = Math.min(28, Math.max(1, +appState.taxDay || 1));
     const belegToday = +todayStr().slice(8, 10);
     const belegActive = belegToday >= belegDay;
-    const belegFirst = belegToday === belegDay;
+    const belegCurM = todayStr().slice(0, 7);
+    const belegNeed = belegActive && appState.taxRemind !== false && (belegDue.length > 0 || appState.belegSeen !== belegCurM);
+    const belegMissing = belege.filter((b) => b.kind === "note").length;
+    const belegUnsent = belege.filter((b) => !b.sent && b.kind !== "note").length;
+    const belegBadge = (appState.taxRemind !== false ? belegUnsent + (belegUnsent === 0 && belegNeed ? 1 : 0) : 0) + belegMissing;
+    (0, import_react.useEffect)(() => {
+      if (showBelege && ready && appState.belegSeen !== belegCurM) saveAppState(Object.assign({}, appState, { belegSeen: belegCurM }));
+    }, [showBelege, ready]);
     const renderBelegRemind = () => {
       const H = import_react.default.createElement;
       if (!ready || showBelege || openNudge || guideStep >= 0 || !appState.onboardingDone) return null;
       if (appState.taxRemind === false || appState.belegSnooze === todayStr()) return null;
-      if (!belegActive || !belegDue.length && !belegFirst) return null;
+      if (!belegNeed) return null;
       const txt = belegDue.length ? belegDue.map((x) => belegLabel(x.k) + ": " + x.n + (x.n === 1 ? " Beleg" : " Belege") + " noch nicht gesendet").join(" · ") : "Zeit für die Belege: Scanne die Belege vom Vormonat und schicke sie an deinen Steuerberater.";
       return H(
         "div",
@@ -16149,7 +16249,7 @@ ${stamp}
       const byMonth = {};
       belege.forEach((b) => { const k = belegKey(b.d); (byMonth[k] = byMonth[k] || []).push(b); });
       const keys = Object.keys(byMonth).sort().reverse();
-      const pick = (cam) => {
+      const pick = (cam, attachId) => {
         try { document.querySelectorAll(".bel-file-input").forEach((n) => n.remove()); } catch (e) {}
         const inp = document.createElement("input");
         inp.type = "file";
@@ -16157,7 +16257,7 @@ ${stamp}
         inp.accept = cam ? "image/*" : "image/*,application/pdf";
         if (cam) inp.setAttribute("capture", "environment"); else inp.multiple = true;
         inp.style.display = "none";
-        inp.onchange = () => { const fl = Array.from(inp.files || []); inp.remove(); if (fl.length) belegAdd(fl, look, crop); };
+        inp.onchange = () => { const fl = Array.from(inp.files || []); inp.remove(); if (fl.length) { belegAttachRef.current = attachId || null; belegAdd(fl, look, crop); } };
         document.body.appendChild(inp);
         inp.click();
       };
@@ -16186,16 +16286,18 @@ ${stamp}
           H("button", { className: "bel-btn", onClick: () => pick(false) }, H("span", { className: "bel-ic" }, "🗂️"), H("span", null, "Datei wählen")),
           H("button", { className: "bel-btn", onClick: clip }, H("span", { className: "bel-ic" }, "📋"), H("span", null, "Einfügen"))
         ),
+        H("button", { className: "bel-btn row", style: { flexShrink: 0 }, onClick: () => setBelegNew({ text: "", d: todayStr() }) }, "✏️ Eintrag ohne Beleg"),
         belegBusy ? H("div", { className: "area-edit-note" }, belegBusy) : null,
+        belegOcrMsg ? H("div", { className: "area-edit-note" }, belegOcrMsg) : null,
         keys.length ? keys.map((k) => {
           const L = byMonth[k].slice().sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
-          const open = L.filter((b) => !b.sent).length;
+          const open = L.filter((b) => !b.sent && b.kind !== "note").length, miss = L.filter((b) => b.kind === "note").length, docs = L.length - miss;
           return H("div", { key: k, className: "bel-month" },
             H("div", { className: "bel-month-h" },
-              H("div", { className: "bel-month-t" }, H("b", null, belegLabel(k)), H("span", { className: "bel-month-s" }, L.length + (L.length === 1 ? " Beleg" : " Belege") + (open ? " · " + open + " offen" : " · gesendet ✓"))),
+              H("div", { className: "bel-month-t" }, H("b", null, belegLabel(k)), H("span", { className: "bel-month-s" }, docs + (docs === 1 ? " Beleg" : " Belege") + (open ? " · " + open + " offen" : docs ? " · gesendet ✓" : "")), miss ? H("span", { className: "bel-month-s bel-red" }, miss + (miss === 1 ? " Beleg fehlt" : " Belege fehlen")) : null),
               H("button", { className: "bel-send", onClick: () => belegSend(k) }, "Senden")
             ),
-            H("div", { className: "bel-grid" }, L.map((b) => H("button", { key: b.id, className: "bel-th" + (b.sent ? " sent" : ""), onClick: () => setBelegView(b.id), "aria-label": "Beleg " + belegDe(b.d) },
+            H("div", { className: "bel-grid" }, L.map((b) => b.kind === "note" ? H("button", { key: b.id, className: "bel-th miss", onClick: () => setBelegView(b.id), "aria-label": "Eintrag ohne Beleg " + (b.note || "") }, H("span", { className: "bel-note-t" }, b.note || "Eintrag"), H("span", { className: "bel-th-d bel-th-red" }, "Beleg hinzufügen")) : H("button", { key: b.id, className: "bel-th" + (b.sent ? " sent" : ""), onClick: () => setBelegView(b.id), "aria-label": "Beleg " + belegDe(b.d) },
               b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Beleg" }),
               H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
             )))
@@ -16222,6 +16324,7 @@ ${stamp}
           ),
           H("div", { className: "am-checklist" },
             row("Automatisch zuschneiden", crop, () => saveAppState(Object.assign({}, appState, { belegCrop: !crop }))),
+            row("Datum automatisch erkennen (Internet nötig)", appState.belegOcr !== false, () => saveAppState(Object.assign({}, appState, { belegOcr: appState.belegOcr === false }))),
             row("Scan-Optik (kontrastreich, schwarz-weiß)", look, () => saveAppState(Object.assign({}, appState, { belegLook: !look }))),
             row("Erinnerung an die Belege", appState.taxRemind !== false, () => saveAppState(Object.assign({}, appState, { taxRemind: appState.taxRemind === false })))
           ),
@@ -16229,12 +16332,25 @@ ${stamp}
         ),
         H("button", { className: "area-edit-done", onClick: () => setShowBelege(false) }, "Fertig"),
         cur ? H("div", { className: "day-modal-backdrop", style: { zIndex: 1260 }, onClick: () => setBelegView("") },
-          H("div", { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 10 }, onClick: (ev) => ev.stopPropagation() },
-            cur.kind === "pdf" || !belegImgs[cur.id] ? H("div", { className: "bel-pdf-big" }, "📄 " + (cur.name || "Beleg")) : H("img", { className: "bel-big", src: belegImgs[cur.id], alt: "Beleg" }),
-            H("label", { className: "bel-date" }, H("span", null, "Belegdatum"), H("input", { type: "date", className: "goal-reward-input", value: cur.d, onChange: (ev) => { if (ev.target.value) saveBelege(belegRef.current.map((b) => b.id === cur.id ? Object.assign({}, b, { d: ev.target.value, sent: 0 }) : b)); } })),
+          H("div", { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 10, maxHeight: "88dvh", overflowY: "auto" }, onClick: (ev) => ev.stopPropagation() },
+            cur.kind === "note" ? H("div", { className: "bel-miss-box" }, "Beleg fehlt noch") : cur.kind === "pdf" || !belegImgs[cur.id] ? H("div", { className: "bel-pdf-big" }, "📄 " + (cur.name || "Beleg")) : H("img", { className: "bel-big", src: belegImgs[cur.id], alt: "Beleg" }),
+            H("label", { className: "bel-date" }, H("span", null, "Notiz"), H("input", { className: "goal-reward-input", placeholder: "z. B. Amazon Handy", value: cur.note || "", onChange: (ev) => saveBelege(belegRef.current.map((b) => b.id === cur.id ? Object.assign({}, b, { note: ev.target.value }) : b)) })),
+            H("label", { className: "bel-date" }, H("span", null, "Belegdatum"), H("input", { type: "date", className: "goal-reward-input", value: cur.d, onChange: (ev) => { if (ev.target.value) saveBelege(belegRef.current.map((b) => b.id === cur.id ? Object.assign({}, b, { d: ev.target.value, sent: 0, auto: false }) : b)); } })),
+            cur.kind === "note" ? H("button", { className: "bel-btn row bel-red-btn", onClick: () => { belegAttachRef.current = cur.id; setBelegView(""); setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true, cur.id); } }, "Beleg scannen") : null,
+            cur.kind === "note" ? H("button", { className: "bel-btn row bel-red-btn", onClick: () => { const id = cur.id; setBelegView(""); pick(false, id); } }, "Datei wählen") : null,
             cur.kind === "pdf" ? H("button", { className: "bel-btn row", onClick: () => { try { const u = URL.createObjectURL(new Blob([belegBytes(belegImgs[cur.id])], { type: "application/pdf" })); window.open(u, "_blank"); } catch (e) {} } }, "Öffnen") : null,
-            H("button", { className: "bel-btn row", onClick: () => askConfirm("Diesen Beleg wirklich löschen?", () => { belegTx("readwrite", (st) => st.delete(cur.id)).catch(() => {}); saveBelege(belegRef.current.filter((b) => b.id !== cur.id)); setBelegView(""); }, "Löschen") }, "Löschen"),
+            H("button", { className: "bel-btn row", onClick: () => askConfirm(cur.kind === "note" ? "Diesen Eintrag wirklich löschen?" : "Diesen Beleg wirklich löschen?", () => { belegTx("readwrite", (st) => st.delete(cur.id)).catch(() => {}); saveBelege(belegRef.current.filter((b) => b.id !== cur.id)); setBelegView(""); }, "Löschen") }, "Löschen"),
             H("button", { className: "bel-btn row", onClick: () => setBelegView("") }, "Schließen")
+          )
+        ) : null,
+        belegNew ? H("div", { className: "day-modal-backdrop", style: { zIndex: 1260 }, onClick: () => setBelegNew(null) },
+          H("div", { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 10, textAlign: "left" }, onClick: (ev) => ev.stopPropagation() },
+            H("div", { className: "day-modal-title", style: { fontSize: 18 } }, "Eintrag ohne Beleg"),
+            H("input", { className: "goal-reward-input", autoFocus: true, placeholder: "Was wurde gekauft? z. B. Amazon Handy", value: belegNew.text, onChange: (ev) => setBelegNew(Object.assign({}, belegNew, { text: ev.target.value })) }),
+            H("label", { className: "bel-date" }, H("span", null, "Datum"), H("input", { type: "date", className: "goal-reward-input", value: belegNew.d, onChange: (ev) => setBelegNew(Object.assign({}, belegNew, { d: ev.target.value || belegNew.d })) })),
+            H("div", { className: "settings-note", style: { margin: 0 } }, "Der Eintrag bleibt rot, bis du den Beleg hinzufügst."),
+            H("button", { className: "bel-btn row", onClick: () => { const t = belegNew.text.trim(); if (!t) return; saveBelege([...belegRef.current, { id: newId("bl") + Math.floor(Math.random() * 1e3), d: belegNew.d, kind: "note", name: "", note: t, sent: 0, ts: Date.now() }]); setBelegNew(null); okFx("Eintrag gespeichert"); } }, "Speichern"),
+            H("button", { className: "bel-btn row", onClick: () => setBelegNew(null) }, "Abbrechen")
           )
         ) : null
       );
@@ -17199,7 +17315,7 @@ ${stamp}
       };
       if (guideStep >= 0) return go(() => guideEnd());
       if (mailSheet) return go(() => setMailSheet(null));
-      if (belegCam) return go(() => { setBelegCam(false); setBelegCamN(0); });
+      if (belegCam) return go(() => { belegAttachRef.current = null; setBelegCam(false); setBelegCamN(0); });
       if (belegView) return go(() => setBelegView(""));
       if (showBelege) return go(() => setShowBelege(false));
       if (showKpi) return go(() => setShowKpi(false));
@@ -19046,7 +19162,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
       const rows = [
         { k: "notizen" },
         { k: "training" },
-        { k: "todos" },
+        { k: "todos", count: todos.filter((t) => !t.done && (t.text || "").trim()).length },
         { k: "aufmass", sub: "Kunden & Fotos", count: customers.filter((c) => !(c.filled > 0) && !c.archived).length + openQCount },
         { k: "einwaende", sub: unlearnedAll > 0 ? "🔴 " + unlearnedAll + " lernen" : "Tür · Telefon · Tisch", warn: unlearnedAll > 0, count: unlearnedAll },
         { k: "reflexion", sub: showYearEndBanner ? "🔴 Endreflexion fällig" : showAnfangsPromptBanner ? "🔴 Anfangsreflexion offen" : "Anfangs- & Endreflexion", warn: !!(showYearEndBanner || showAnfangsPromptBanner) }
@@ -19083,7 +19199,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
               H("span", null, areaInfo(r.k).label),
               r.count > 0 ? H("span", { className: "launcher-count red mini" }, r.count) : r.warn ? H("span", { className: "launcher-dot" }) : null
             )),
-            H("button", { key: "buchhaltung", className: "launcher-mini-btn", style: { animationDelay: "0.3s" }, onClick: () => setShowBelege(true), "aria-label": "Buchhaltung" }, H("span", { className: "launcher-mini-ic" }, launcherIcon("buchhaltung")), H("span", null, "Buchhaltung"), belegDue.length && belegActive && appState.taxRemind !== false ? H("span", { className: "launcher-count red mini" }, belegDue.reduce((s, x) => s + x.n, 0)) : null),
+            H("button", { key: "buchhaltung", className: "launcher-mini-btn", style: { animationDelay: "0.3s" }, onClick: () => setShowBelege(true), "aria-label": "Buchhaltung" }, H("span", { className: "launcher-mini-ic" }, launcherIcon("buchhaltung")), H("span", null, "Buchhaltung"), belegBadge > 0 ? H("span", { className: "launcher-count red mini" }, belegBadge) : null),
             false ? H("button", { className: "launcher-mini-btn biz", style: { animationDelay: "0.6s" }, onClick: () => goArea("business") }, H("span", { className: "launcher-mini-ic" }, launcherIcon("business")), H("span", null, areaInfo("business").label)) : null
           ),
           H("div", { className: "launcher-foot" }, appState.salesOn === false ? null : H("a", { className: "launcher-leads", href: /Android/i.test(navigator.userAgent || "") ? "intent:#Intent;package=com.salesrabbit.android.sales.universal;S.browser_fallback_url=" + encodeURIComponent("https://play.google.com/store/apps/details?id=com.salesrabbit.android.sales.universal") + ";end" : (/iPhone|iPad|iPod/i.test(navigator.userAgent || "") ? "https://apps.apple.com/app/id879884387" : "https://play.google.com/store/apps/details?id=com.salesrabbit.android.sales.universal"), target: "_blank", rel: "noopener" }, "Leads"), appState.salesOn === false ? null : H("button", { className: "launcher-leads", onClick: () => setShowKpi(true) }, "KPI"), (appState.hiddenAreas || []).includes("reflexion") ? null : H("button", { className: "launcher-leads", onClick: () => goArea("reflexion"), "aria-label": "Reflexion" }, "Reflexion", (rows.find((r) => r.k === "reflexion") || {}).warn ? H("span", { className: "launcher-dot", style: { marginLeft: 6 } }) : null)), H("div", { className: "launcher-top" }, H("button", { className: "launcher-leads", onClick: () => setShowAreaEdit(true) }, "Bereiche anpassen"), H("button", { className: "launcher-leads", onClick: () => {
@@ -21425,6 +21541,12 @@ window.__mymPlan || (window.__mymPlan = (function () {
     html .bel-cam-side.ghost { cursor: default; }
     html .bel-cam-shot { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: rgba(255, 255, 255, 0.92); box-shadow: inset 0 0 0 4px #000; cursor: pointer; }
     html .bel-cam-shot:active { background: #ddd; }
+    html .bel-red { color: #D14B4B; opacity: 1; font-weight: 600; }
+    html .bel-th.miss { justify-content: space-between; padding: 0; background: rgba(209, 75, 75, 0.10); border-color: rgba(209, 75, 75, 0.7); }
+    html .bel-note-t { flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px 5px; font-size: 11px; line-height: 1.25; text-align: center; overflow: hidden; word-break: break-word; }
+    html .bel-th-red { background: rgba(200, 50, 50, 0.92); }
+    html .bel-miss-box { padding: 22px 8px; text-align: center; border-radius: 12px; border: 1px solid rgba(209, 75, 75, 0.7); background: rgba(209, 75, 75, 0.10); color: #D14B4B; font-weight: 600; }
+    html .bel-red-btn { border-color: rgba(209, 75, 75, 0.7); color: #D14B4B; }
     button.area-hero { width: 100%; text-align: left; color: var(--paper); font: inherit; cursor: pointer; }
     .area-hero-home { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--fog); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--hairline); white-space: nowrap; }
     .train-head .train-sum { flex: 1; text-align: left; }
