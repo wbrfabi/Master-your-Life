@@ -16388,6 +16388,10 @@ ${stamp}
         const op = !!belegFold[key];
         return H("button", { key: "fh" + key, className: "bel-fold-h", "aria-expanded": op, onClick: () => setBelegFold((c) => Object.assign({}, c, { [key]: !c[key] })) }, H("span", { className: "bel-set-h" }, title), hint ? H("span", { className: "bel-fold-hint" + (red ? " red" : "") }, hint) : null, H("span", { className: "am-larr" }, op ? "\u25B4" : "\u25BE"));
       };
+      const imgFold = (key, n, one, many) => {
+        const op = !!belegFold[key];
+        return H("button", { key: "if" + key, className: "bel-img-h", "aria-expanded": op, onClick: () => setBelegFold((c) => Object.assign({}, c, { [key]: !c[key] })) }, H("span", null, (op ? "Ausblenden" : "Anzeigen") + " \u00B7 " + n + " " + (n === 1 ? one : many)), H("span", { className: "am-larr" }, op ? "\u25B4" : "\u25BE"));
+      };
       const row = (label, on, fn) => H("button", { key: label, className: "am-chk-row" + (on ? " on" : ""), onClick: fn, "aria-pressed": on }, H("span", { className: "am-chk-box" }, on ? "✓" : ""), H("span", null, label));
       return H(
         "div",
@@ -16415,38 +16419,68 @@ ${stamp}
         belegBusy ? H("div", { className: "area-edit-note" }, belegBusy) : null,
         belegOcrMsg ? H("div", { className: "area-edit-note" }, belegOcrMsg) : null,
         (() => {
-          const BL = belege.filter((b) => b.cat === "brief").sort((a, b) => a.ts - b.ts);
-          const bopen = BL.filter((b) => !b.sent).length;
-          return H("div", { key: "briefe", className: "bel-month" },
+          const byD = (a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1;
+          const thumb = (b, lbl) => b.kind === "note" ? H("button", { key: b.id, className: "bel-th miss", onClick: () => setBelegView(b.id), "aria-label": "Eintrag ohne Beleg " + (b.note || "") }, H("span", { className: "bel-note-t" }, b.note || "Eintrag"), H("span", { className: "bel-th-d bel-th-red" }, "Beleg hinzuf\u00FCgen")) : H("button", { key: b.id, className: "bel-th" + (b.sent ? " sent" : ""), onClick: () => setBelegView(b.id), "aria-label": lbl + " " + belegDe(b.d) },
+            b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "\uD83D\uDCC4" : "\u2026") : H("img", { src: belegImgs[b.id], alt: lbl }),
+            H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " \u2713" : ""))
+          );
+          const tick = (ids, q) => askConfirm(q, () => { const now = Date.now(); saveBelege(belegRef.current.map((b) => ids.includes(b.id) ? Object.assign({}, b, { sent: now }) : b)); okFx("Ins Archiv verschoben"); }, "Ja, abhaken");
+          const BL = belege.filter((b) => b.cat === "brief");
+          const bOpen = BL.filter((b) => !b.sent).sort(byD), bSent = BL.filter((b) => b.sent).sort(byD).reverse();
+          const mOpen = {}, mSent = {};
+          belege.filter((b) => b.cat !== "brief").forEach((b) => { const k = belegKey(b.d); const t = b.sent && b.kind !== "note" ? mSent : mOpen; (t[k] = t[k] || []).push(b); });
+          const oKeys = Object.keys(mOpen).sort().reverse(), sKeys = Object.keys(mSent).sort().reverse();
+          const arN = bSent.length + sKeys.reduce((n, k) => n + mSent[k].length, 0);
+          const out = [];
+          out.push(H("div", { key: "briefe", className: "bel-month" },
             H("div", { className: "bel-month-h" },
-              H("div", { className: "bel-month-t" }, H("b", null, "Briefe"), H("span", { className: "bel-month-s" }, BL.length + (BL.length === 1 ? " Brief" : " Briefe") + (bopen ? " · " + bopen + " offen" : BL.length ? " · gesendet ✓" : ""))),
-              H("button", { className: "bel-send", disabled: !bopen, style: { opacity: bopen ? 1 : 0.45 }, onClick: () => belegSend("brief") }, "Senden")
+              H("div", { className: "bel-month-t" }, H("b", null, "Briefe"), H("span", { className: "bel-month-s" }, bOpen.length ? bOpen.length + (bOpen.length === 1 ? " Brief offen" : " Briefe offen") : "Alles gesendet \u2713")),
+              H("div", { className: "bel-hbtns" },
+                H("button", { className: "bel-send", disabled: !bOpen.length, style: { opacity: bOpen.length ? 1 : 0.45 }, onClick: () => belegSend("brief") }, "Senden"),
+                H("button", { className: "bel-send", disabled: !bOpen.length, style: { opacity: bOpen.length ? 1 : 0.45 }, onClick: () => tick(bOpen.map((b) => b.id), bOpen.length === 1 ? "Den Brief als gesendet abhaken und ins Archiv verschieben?" : "Alle " + bOpen.length + " offenen Briefe als gesendet abhaken und ins Archiv verschieben?") }, "\u2713 Abhaken")
+              )
             ),
             H("div", { className: "bel-brief-act" },
-              H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true); } }, "📷 Scannen"),
-              H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; pick(false); } }, "🗂️ Datei"),
-              H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; clip(); } }, "📋 Einfügen")
+              H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true); } }, "\uD83D\uDCF7 Scannen"),
+              H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; pick(false); } }, "\uD83D\uDDC2\uFE0F Datei"),
+              H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; clip(); } }, "\uD83D\uDCCB Einf\u00FCgen")
             ),
-            BL.length ? H("div", { className: "bel-grid" }, BL.map((b) => H("button", { key: b.id, className: "bel-th", onClick: () => setBelegView(b.id), "aria-label": "Brief ansehen" },
-              b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Brief" }),
-              H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
-            ))) : null
-          );
+            bOpen.length ? imgFold("imgBrief", bOpen.length, "Brief", "Briefe") : null,
+            bOpen.length && belegFold.imgBrief ? H("div", { className: "bel-grid" }, bOpen.map((b) => thumb(b, "Brief"))) : null
+          ));
+          oKeys.forEach((k) => {
+            const L = mOpen[k].slice().sort(byD);
+            const open = L.filter((b) => b.kind !== "note"), miss = L.length - open.length;
+            out.push(H("div", { key: k, className: "bel-month" },
+              H("div", { className: "bel-month-h" },
+                H("div", { className: "bel-month-t" }, H("b", null, belegLabel(k)), H("span", { className: "bel-month-s" }, open.length ? open.length + (open.length === 1 ? " Beleg offen" : " Belege offen") : "Belege gesendet \u2713"), miss ? H("span", { className: "bel-month-s bel-red" }, miss + (miss === 1 ? " Beleg fehlt" : " Belege fehlen")) : null),
+                H("div", { className: "bel-hbtns" },
+                  H("button", { className: "bel-send", onClick: () => belegSend(k) }, "Senden"),
+                  H("button", { className: "bel-send", disabled: !open.length, style: { opacity: open.length ? 1 : 0.45 }, onClick: () => tick(open.map((b) => b.id), "Die offenen Belege f\u00FCr " + belegLabel(k) + " als gesendet abhaken und ins Archiv verschieben?") }, "\u2713 Abhaken")
+                )
+              ),
+              imgFold("img" + k, L.length, "Eintrag", "Eintr\u00E4ge"),
+              belegFold["img" + k] ? H("div", { className: "bel-grid" }, L.map((b) => thumb(b, "Beleg"))) : null
+            ));
+          });
+          if (!oKeys.length) out.push(H("div", { key: "nob", className: "area-edit-note" }, arN ? "Keine offenen Belege." : "Noch keine Belege."));
+          if (arN) out.push(H("div", { key: "arch", className: "bel-set bel-fold" },
+            foldHead("archiv", "Archiv", arN + (arN === 1 ? " gesendet" : " gesendet")),
+            belegFold.archiv ? H("div", { className: "bel-fold-body" },
+              bSent.length ? H("div", { className: "bel-month" },
+                H("div", { className: "bel-month-t" }, H("b", null, "Briefe"), H("span", { className: "bel-month-s" }, bSent.length + (bSent.length === 1 ? " Brief gesendet" : " Briefe gesendet"))),
+                imgFold("arBrief", bSent.length, "Brief", "Briefe"),
+                belegFold.arBrief ? H("div", { className: "bel-grid" }, bSent.map((b) => thumb(b, "Brief"))) : null
+              ) : null,
+              sKeys.map((k) => H("div", { key: "ar" + k, className: "bel-month" },
+                H("div", { className: "bel-month-t" }, H("b", null, belegLabel(k)), H("span", { className: "bel-month-s" }, mSent[k].length + (mSent[k].length === 1 ? " Beleg gesendet" : " Belege gesendet"))),
+                imgFold("ar" + k, mSent[k].length, "Beleg", "Belege"),
+                belegFold["ar" + k] ? H("div", { className: "bel-grid" }, mSent[k].slice().sort(byD).map((b) => thumb(b, "Beleg"))) : null
+              ))
+            ) : null
+          ));
+          return out;
         })(),
-        keys.length ? keys.map((k) => {
-          const L = byMonth[k].slice().sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
-          const open = L.filter((b) => !b.sent && b.kind !== "note").length, miss = L.filter((b) => b.kind === "note").length, docs = L.length - miss;
-          return H("div", { key: k, className: "bel-month" },
-            H("div", { className: "bel-month-h" },
-              H("div", { className: "bel-month-t" }, H("b", null, belegLabel(k)), H("span", { className: "bel-month-s" }, docs + (docs === 1 ? " Beleg" : " Belege") + (open ? " · " + open + " offen" : docs ? " · gesendet ✓" : "")), miss ? H("span", { className: "bel-month-s bel-red" }, miss + (miss === 1 ? " Beleg fehlt" : " Belege fehlen")) : null),
-              H("button", { className: "bel-send", onClick: () => belegSend(k) }, "Senden")
-            ),
-            H("div", { className: "bel-grid" }, L.map((b) => b.kind === "note" ? H("button", { key: b.id, className: "bel-th miss", onClick: () => setBelegView(b.id), "aria-label": "Eintrag ohne Beleg " + (b.note || "") }, H("span", { className: "bel-note-t" }, b.note || "Eintrag"), H("span", { className: "bel-th-d bel-th-red" }, "Beleg hinzufügen")) : H("button", { key: b.id, className: "bel-th" + (b.sent ? " sent" : ""), onClick: () => setBelegView(b.id), "aria-label": "Beleg " + belegDe(b.d) },
-              b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Beleg" }),
-              H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
-            )))
-          );
-        }) : H("div", { className: "area-edit-note" }, "Noch keine Belege."),
         H("div", { className: "bel-set bel-fold" },
           foldHead("verteil", "Gewinn verteilen", verteilDone ? "\u2713 erledigt" : verteilDue ? "offen" : "", !verteilDone && verteilDue),
           belegFold.verteil ? H("div", { className: "bel-fold-body" },
@@ -16518,6 +16552,7 @@ ${stamp}
             H("label", { className: "bel-date" }, H("span", null, "Belegdatum"), H("input", { type: "date", className: "goal-reward-input", value: cur.d, onChange: (ev) => { if (ev.target.value) saveBelege(belegRef.current.map((b) => b.id === cur.id ? Object.assign({}, b, { d: ev.target.value, sent: 0, auto: false }) : b)); } })),
             cur.kind === "note" ? H("button", { className: "bel-btn row bel-red-btn", onClick: () => { belegAttachRef.current = cur.id; setBelegView(""); setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true, cur.id); } }, "Beleg scannen") : null,
             cur.kind === "note" ? H("button", { className: "bel-btn row bel-red-btn", onClick: () => { const id = cur.id; setBelegView(""); pick(false, id); } }, "Datei wählen") : null,
+            cur.kind !== "note" ? H("button", { className: "bel-btn row", onClick: () => { const was = !!cur.sent; saveBelege(belegRef.current.map((b) => b.id === cur.id ? Object.assign({}, b, { sent: was ? 0 : Date.now() }) : b)); setBelegView(""); okFx(was ? "Wieder offen" : "Ins Archiv verschoben"); } }, cur.sent ? "Wieder auf offen setzen" : "\u2713 Als gesendet abhaken") : null,
             cur.kind === "pdf" ? H("button", { className: "bel-btn row", onClick: () => { try { const u = URL.createObjectURL(new Blob([belegBytes(belegImgs[cur.id])], { type: "application/pdf" })); window.open(u, "_blank"); } catch (e) {} } }, "Öffnen") : null,
             H("button", { className: "bel-btn row", onClick: () => askConfirm(cur.kind === "note" ? "Diesen Eintrag wirklich löschen?" : "Diesen Beleg wirklich löschen?", () => { belegTx("readwrite", (st) => st.delete(cur.id)).catch(() => {}); saveBelege(belegRef.current.filter((b) => b.id !== cur.id)); setBelegView(""); }, "Löschen") }, "Löschen"),
             H("button", { className: "bel-btn row", onClick: () => setBelegView("") }, "Schließen")
@@ -21900,6 +21935,10 @@ window.__mymPlan || (window.__mymPlan = (function () {
     html .bel-month-t { display: flex; flex-direction: column; gap: 2px; font-size: 16px; }
     html .bel-month-s { font-size: 12px; opacity: 0.7; }
     html .bel-send { flex: none; padding: 9px 18px; border-radius: 12px; border: 1px solid rgba(128, 128, 128, 0.4); background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+    html .bel-img-h { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 2px 2px; background: none; border: 0; border-top: 1px solid rgba(128, 128, 128, 0.18); color: inherit; font: inherit; font-size: 15px; opacity: 0.8; text-align: left; cursor: pointer; }
+    html .bel-img-h .am-larr { margin-left: auto; opacity: 0.7; }
+    html .bel-hbtns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+    html .bel-hbtns .bel-send { width: 100%; }
     html .bel-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     html .bel-th { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border-radius: 10px; border: 1px solid rgba(128, 128, 128, 0.3); background: rgba(128, 128, 128, 0.12); color: inherit; cursor: pointer; }
     html .bel-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
