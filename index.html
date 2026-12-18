@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 202 \u2014 18.12.2026";
+  var APP_BUILD = "Aufbau 206 \u2014 18.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -15474,6 +15474,7 @@ ${stamp}
     const belegCatRef = (0, import_react.useRef)("");
     const [verteilEdit, setVerteilEdit] = (0, import_react.useState)(false);
     const [belegFold, setBelegFold] = (0, import_react.useState)({});
+    const [belegHint, setBelegHint] = (0, import_react.useState)(false);
     const [verteilLater, setVerteilLater] = (0, import_react.useState)(false);
     const belegAttachRef = (0, import_react.useRef)(null);
     const [belegNew, setBelegNew] = (0, import_react.useState)(null);
@@ -16314,6 +16315,12 @@ ${stamp}
     (0, import_react.useEffect)(() => {
       if (showBelege && ready && appState.belegSeen !== belegCurM) saveAppState(Object.assign({}, appState, { belegSeen: belegCurM }));
     }, [showBelege, ready]);
+    (0, import_react.useEffect)(() => {
+      if (showBelege) {
+        setBelegHint(!!belegNeed);
+        if (verteilDue) setBelegFold((c) => Object.assign({}, c, { verteil: true }));
+      } else setBelegHint(false);
+    }, [showBelege]);
     const renderVerteilRemind = () => {
       const H = import_react.default.createElement;
       if (!ready || showBelege || openNudge || guideStep >= 0 || !appState.onboardingDone) return null;
@@ -16386,6 +16393,19 @@ ${stamp}
         "div",
         { className: "area-edit", role: "dialog", "aria-label": "Buchhaltung" },
         H("h3", null, "Buchhaltung"),
+        (() => {
+          const L = [];
+          if (appState.taxRemind !== false) {
+            belegDue.forEach((x) => L.push("Belege " + belegLabel(x.k) + ": " + x.n + (x.n === 1 ? " Beleg" : " Belege") + " noch nicht an den Steuerberater gesendet"));
+            const lt = belege.filter((b) => b.cat === "brief" && !b.sent).length;
+            if (lt) L.push(lt + (lt === 1 ? " Brief" : " Briefe") + " noch nicht gesendet");
+            const cu = belege.filter((b) => !b.sent && b.kind !== "note" && b.cat !== "brief" && belegKey(b.d) >= belegCurM).length;
+            if (cu && belegActive) L.push("Belege " + belegLabel(belegCurM) + ": " + cu + (cu === 1 ? " Beleg" : " Belege") + " noch nicht gesendet");
+            if (!L.length && belegHint) L.push("Zeit f\u00FCr die Belege: Scanne die Belege vom Vormonat und schicke sie an deinen Steuerberater.");
+          }
+          if (verteilDue) L.push("Gewinn verteilen: " + (verteilItems.filter((x) => (x || "").trim()).join(", ") || "T\u00F6pfe festlegen"));
+          return L.length ? H("div", { key: "bel-remind", className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 4, borderLeft: "3px solid #E5392B", flexShrink: 0 } }, H("div", { style: { fontWeight: 700, fontSize: 15 } }, "Erinnerung"), L.map((t, i) => H("div", { key: i, style: { fontSize: 14 } }, t))) : null;
+        })(),
         H("div", { className: "bel-actions" },
           H("button", { className: "bel-btn", onClick: () => { belegCatRef.current = ""; setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true); } }, H("span", { className: "bel-ic" }, "📷"), H("span", null, "Scannen")),
           H("button", { className: "bel-btn", onClick: () => { belegCatRef.current = ""; pick(false); } }, H("span", { className: "bel-ic" }, "🗂️"), H("span", null, "Datei wählen")),
@@ -16911,24 +16931,31 @@ ${stamp}
     };
     const renderAufmass = (area) => {
       const H = import_react.default.createElement;
+      const custWait = (c) => ["Warten", !!c.waiting, () => {
+        if (!c.waiting) {
+          setWaitAsk({ id: c.id, text: "" });
+        } else {
+          updateCustomer(c.id, { waiting: false, waitRemind: "", waitReason: "", archived: !!c.paid, archivedAt: c.paid ? c.archivedAt || Date.now() : 0 });
+        }
+      }, "Warten \u2013 sp\u00E4ter melden"];
       const custChecks = (c) => [
-        ["Abgeschlossen", !!c.archived, () => {
-          if (c.archived) {
-            updateCustomer(c.id, { archived: false, archivedAt: 0 });
-            kpiCloseByCust(c.id, false);
-          } else {
-            updateCustomer(c.id, { archived: true, archivedAt: Date.now() });
-            kpiCloseByCust(c.id, true);
-            okFx("Kunde abgeschlossen \u2013 im Archiv");
-          }
+        ["Abgeschlossen", c.closed != null ? !!c.closed : !!c.archived, () => {
+          const was = c.closed != null ? !!c.closed : !!c.archived;
+          updateCustomer(c.id, { closed: !was });
+          kpiCloseByCust(c.id, !was);
         }],
         ["Planung", !!c.planUp, () => updateCustomer(c.id, { planUp: !c.planUp }), "Planung hochgeladen"],
         ["Angebot", !!c.offerUp, () => updateCustomer(c.id, { offerUp: !c.offerUp }), "Angebot hochgeladen"],
         ["Finanzierung", !!c.finDone, () => updateCustomer(c.id, { finDone: !c.finDone }), "Finanzierung durch"],
         ["Montage", !!c.montageDone, () => { if (!c.montageDone) playCelebrationSound(); updateCustomer(c.id, { montageDone: !c.montageDone }); }, "Montage abgeschlossen"],
         ["Bezahlt", !!c.paid, () => {
-          if (!c.paid) playCelebrationSound();
-          updateCustomer(c.id, { paid: !c.paid, paidAt: c.paid ? 0 : Date.now() });
+          if (!c.paid) {
+            playCelebrationSound();
+            updateCustomer(c.id, { paid: true, paidAt: Date.now(), archived: true, archivedAt: Date.now() });
+            okFx("Bezahlt \u2013 Kunde im Archiv");
+          } else {
+            updateCustomer(c.id, { paid: false, paidAt: 0, archived: false, archivedAt: 0 });
+          }
         }]
       ];
       const custCall = (c, openIt) => {
@@ -16958,7 +16985,7 @@ ${stamp}
             setAmCust(c.id);
             kpiAskDeciders(c.id);
           } },
-          H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (arch ? "Abgeschlossen am " + amDateDE(new Date(c.archivedAt || Date.now())) : (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos") + (c.montageDate ? " \u00B7 Montage " + c.montageDate.split("-").reverse().join(".") + (c.montageTime ? ", " + c.montageTime : "") : "")), (() => {
+          H("span", { className: "am-cust-text" }, H("span", { className: "am-cust-name" }, c.name || "Ohne Namen"), H("span", { className: "am-cust-sub" }, (arch ? (c.waiting ? "Zum sp\u00E4teren Zeitpunkt melden" + (c.waitRemind ? " \u00B7 Erinnerung am " + belegDe(c.waitRemind) : "") + ((c.waitReason || "").trim() ? " \u00B7 " + c.waitReason.trim() : "") : c.paid ? "Bezahlt am " + amDateDE(new Date(c.paidAt || c.archivedAt || Date.now())) : "Archiviert am " + amDateDE(new Date(c.archivedAt || Date.now()))) : (c.filled || 0) + "/" + AM_SLOTS.length + " Fotos") + (c.montageDate ? " \u00B7 Montage " + c.montageDate.split("-").reverse().join(".") + (c.montageTime ? ", " + c.montageTime : "") : "")), (() => {
             const oq = questions.filter((q) => q.custId === c.id && !q.answered).length;
             return oq ? H("span", { className: "am-cust-q" }, "\u2753 " + oq + (oq === 1 ? " offene Frage" : " offene Fragen")) : null;
           })()),
@@ -16979,13 +17006,15 @@ ${stamp}
             open ? H(
               "div",
               { className: "am-lchips" },
-              chk.map((r) => H("button", { key: r[0], className: "am-lchip" + (r[1] ? " on" : ""), "aria-pressed": r[1], "aria-label": (r[3] || r[0]) + " umschalten", onClick: r[2] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[0]))),
+              chk.concat([custWait(c)]).map((r) => H("button", { key: r[0], className: "am-lchip" + (r[1] ? " on" : ""), "aria-pressed": r[1], "aria-label": (r[3] || r[0]) + " umschalten", onClick: r[2] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[0]))),
               H("label", { className: "am-lchip am-lchip-date" + (c.montageDate ? " on" : "") }, H("span", null, "Montagetermin"), H("input", { type: "date", "aria-label": "Montagetermin", value: c.montageDate || "", onChange: (ev) => updateCustomer(c.id, { montageDate: ev.target.value }) }))
             ) : null,
             custCall(c, () => { tapNav(); setAmCust(c.id); })
           );
         };
         const paidN = archList.filter((c) => c.paid).length;
+        const waitN = archList.filter((c) => c.waiting && !c.paid).length;
+        const dueWait = customers.filter((c) => c.waiting && c.waitRemind && c.waitRemind <= todayStr());
         return H(
           import_react.default.Fragment,
           { key: "amL" },
@@ -16996,6 +17025,16 @@ ${stamp}
             H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "📐 Aufmaß"),
             H("div", { className: "settings-note", style: { margin: 0 } }, "Kunde auswählen oder neu anlegen. Danach kannst du Fotos aufnehmen oder aus der Galerie hinzufügen."),
             renderDriveRow(),
+            dueWait.map((c) => H("div", { key: "dw" + c.id, className: "nudge-item", style: { display: "flex", flexDirection: "column", gap: 8, borderLeft: "3px solid #E5392B" } },
+              H("div", { style: { fontWeight: 700, fontSize: 15 } }, "\uD83D\uDCDE " + (c.name || "Kunde") + " wieder melden"),
+              H("div", { style: { fontSize: 13, opacity: 0.8 } }, "Heute ist der Tag, dich nochmal zu melden (Warten seit " + amDateDE(new Date(c.waitAt || Date.now())) + ")."),
+              (c.waitReason || "").trim() ? H("div", { style: { fontSize: 14, whiteSpace: "pre-wrap" } }, "Grund: " + c.waitReason.trim()) : null,
+              (c.phone || "").trim() ? H("a", { className: "am-call", style: { margin: 0 }, href: "tel:" + c.phone.replace(/[^+0-9]/g, "") }, "\uD83D\uDCDE Anrufen \u00B7 " + c.phone) : null,
+              H("div", { className: "vt-btns", style: { margin: 0 } },
+                H("button", { className: "bel-send", onClick: () => { updateCustomer(c.id, { waitRemind: waitNextKey() }); okFx("In 1 Monat erneut erinnern"); } }, "In 1 Monat erneut"),
+                H("button", { className: "bel-send", onClick: () => updateCustomer(c.id, { waiting: false, waitRemind: "", waitReason: "", archived: false, archivedAt: 0 }) }, "Zur\u00FCck in die Liste")
+              )
+            )),
             amAdd ? H(
               "div",
               { style: { display: "flex", flexDirection: "column", gap: 8, padding: 12, border: "1px solid var(--hairline)", borderRadius: 14 } },
@@ -17015,7 +17054,7 @@ ${stamp}
             sorted.map((c) => custRow(c, false)),
             archList.length ? H("button", { className: "am-add wide", onClick: () => setAmArchOpen(!amArchOpen) }, "\uD83D\uDCC1 Archiv (" + archList.length + ") " + (amArchOpen ? "\u25B4" : "\u25BE")) : null,
             amArchOpen ? archList.map((c) => custRow(c, true)) : null,
-            archList.length ? H("div", { className: "settings-note", style: { margin: 0, textAlign: "center" } }, "Bezahlt: " + paidN + " \u00B7 Noch offen: " + (archList.length - paidN)) : null
+            archList.length ? H("div", { className: "settings-note", style: { margin: 0, textAlign: "center" } }, "Bezahlt: " + paidN + (waitN ? " \u00B7 Warten: " + waitN : "") + " \u00B7 Noch offen: " + (archList.length - paidN - waitN)) : null
           ),
           renderCustQuestions("", null),
           renderLinksCard(),
@@ -17058,8 +17097,9 @@ ${stamp}
           ),
           H("div", { className: "am-field" }, H("input", { className: "goal-reward-input am-name", style: { flex: 1, minWidth: 0, boxSizing: "border-box", fontWeight: 700, fontSize: 18 }, value: cust.name, placeholder: "Vor- und Nachname", onChange: (ev) => updateCustomer(cust.id, { name: ev.target.value }) }), copyBtn(cust.name)),
           renderDriveRow(),
+          cust.waiting ? H("div", { className: "am-field", style: { flexDirection: "column", alignItems: "stretch", gap: 6 } }, H("div", { className: "set-item-t" }, "\u23F3 Grund f\u00FCrs Warten"), H("textarea", { className: "goal-reward-input", rows: 2, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: cust.waitReason || "", placeholder: "Warum wartet der Kunde?", onChange: (ev) => updateCustomer(cust.id, { waitReason: ev.target.value }) })) : null,
           cust.archived ? H("div", { className: "settings-note", style: { margin: 0 } }, "\uD83D\uDCC1 Im Archiv seit " + amDateDE(new Date(cust.archivedAt || Date.now()))) : null,
-          H("div", { className: "am-checklist" }, custChecks(cust).map((r) => H("button", { key: r[0], className: "am-chk-row" + (r[1] ? " on" : ""), onClick: r[2], "aria-pressed": r[1] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[3] || r[0])))),
+          H("div", { className: "am-checklist" }, custChecks(cust).concat([custWait(cust)]).map((r) => H("button", { key: r[0], className: "am-chk-row" + (r[1] ? " on" : ""), onClick: r[2], "aria-pressed": r[1] }, H("span", { className: "am-chk-box" }, r[1] ? "\u2713" : ""), H("span", null, r[3] || r[0])))),
           H("div", { className: "am-montage" }, H("div", { className: "am-montage-l" }, "Montagetermin"), H("div", { className: "am-montage-row" }, H("input", { type: "date", className: "goal-reward-input", "aria-label": "Montage Datum", value: cust.montageDate || "", onChange: (ev) => updateCustomer(cust.id, { montageDate: ev.target.value }) }), H("input", { type: "time", className: "goal-reward-input", "aria-label": "Montage Uhrzeit", value: cust.montageTime || "", onChange: (ev) => updateCustomer(cust.id, { montageTime: ev.target.value }) }), cust.montageDate ? H("button", { className: "am-montage-x", "aria-label": "Montagetermin entfernen", onClick: () => updateCustomer(cust.id, { montageDate: "", montageTime: "" }) }, "\u00D7") : null)),
           custCall(cust, null)
         ),
@@ -18506,6 +18546,74 @@ window.__mymPlan || (window.__mymPlan = (function () {
     const [planCfg, setPlanCfg] = (0, import_react.useState)({ berater: "Fabian Weber", email: "f.weber@bessereerde.solar" });
     const [amArchOpen, setAmArchOpen] = (0, import_react.useState)(false);
     const [amChkOpen, setAmChkOpen] = (0, import_react.useState)({});
+    const [waitAsk, setWaitAsk] = (0, import_react.useState)(null);
+    const waitNextKey = () => {
+      const b = new Date(todayStr() + "T12:00:00"), y = b.getFullYear(), m = b.getMonth() + 1, ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+      const dim = new Date(ny, nm, 0).getDate();
+      return ny + "-" + String(nm).padStart(2, "0") + "-" + String(Math.min(b.getDate(), dim)).padStart(2, "0");
+    };
+    const renderWaitAsk = () => {
+      const H = import_react.default.createElement;
+      if (!waitAsk) return null;
+      const c = customers.find((x) => x.id === waitAsk.id);
+      if (!c) return null;
+      const save = () => {
+        updateCustomer(c.id, { waiting: true, waitAt: Date.now(), waitRemind: waitNextKey(), waitReason: waitAsk.text.trim(), archived: true, archivedAt: Date.now() });
+        setWaitAsk(null);
+        okFx("Warten \u2013 Erinnerung in 1 Monat");
+      };
+      return H(
+        "div",
+        { key: "waitask", className: "day-modal-backdrop", style: { zIndex: 1260, alignItems: "flex-start", paddingTop: "12dvh" }, onClick: () => setWaitAsk(null) },
+        H(
+          "div",
+          { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 10, maxHeight: "70dvh", overflowY: "auto" }, onClick: (ev) => ev.stopPropagation() },
+          H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "\u23F3 " + (c.name || "Kunde") + " auf Warten setzen"),
+          H("div", { className: "settings-note", style: { margin: 0 } }, "Warum wartet der Kunde? Der Grund steht sp\u00E4ter bei der Erinnerung in 1 Monat."),
+          H("textarea", { className: "goal-reward-input", rows: 3, autoFocus: true, style: { width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }, value: waitAsk.text, placeholder: "z. B. will erst das Dach sanieren", onChange: (ev) => setWaitAsk({ id: waitAsk.id, text: ev.target.value }) }),
+          H("button", { className: "train-btn primary", style: { marginLeft: 0 }, onClick: save }, "Auf Warten setzen"),
+          H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setWaitAsk(null) }, "Abbrechen")
+        )
+      );
+    };
+    const [todoPick, setTodoPick] = (0, import_react.useState)(null);
+    const renderTodoPick = () => {
+      const H = import_react.default.createElement;
+      if (!todoPick) return null;
+      const open = todos.filter((t) => !t.done && (t.text || "").trim());
+      const sel = todoPick.sel;
+      const toggle = (id) => setTodoPick({ sel: sel.includes(id) ? sel.filter((x) => x !== id) : sel.concat([id]) });
+      const doInsert = (move) => {
+        const chosen = open.filter((t) => sel.includes(t.id));
+        if (!chosen.length) return;
+        const add = chosen.map((t) => t.text.trim()).join("\n");
+        const pages = notesPages.length ? notesPages : [{ id: "n1", title: "Seite 1", content: "" }];
+        const idx = Math.max(0, Math.min(notesPageIndex, pages.length - 1));
+        const base = (pages[idx].content || "").replace(/\s+$/, "");
+        saveNotesPages(pages.map((p, i) => i === idx ? Object.assign({}, p, { content: (base ? base + "\n\n" : "") + add + "\n" }) : p));
+        if (move) saveTodos(todos.filter((t) => !sel.includes(t.id)));
+        setTodoPick(null);
+        playTapSound();
+        showNotice(chosen.length + (chosen.length === 1 ? " To-Do" : " To-Dos") + (move ? " verschoben" : " eingef\u00FCgt"));
+      };
+      return H(
+        "div",
+        { key: "todopick", className: "day-modal-backdrop", style: { zIndex: 1260 }, onClick: () => setTodoPick(null) },
+        H(
+          "div",
+          { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 10, maxHeight: "88dvh", overflowY: "auto" }, onClick: (ev) => ev.stopPropagation() },
+          H("div", { className: "reflect-label", style: { margin: 0, fontSize: 16 } }, "\uD83D\uDCE5 To-Dos einf\u00FCgen"),
+          open.length === 0 ? H("div", { className: "settings-note", style: { margin: 0 } }, "Keine offenen To-Dos.") : H("div", { className: "am-checklist" }, open.map((t) => {
+            const on = sel.includes(t.id);
+            return H("button", { key: t.id, className: "am-chk-row" + (on ? " on" : ""), "aria-pressed": on, onClick: () => toggle(t.id) }, H("span", { className: "am-chk-box" }, on ? "\u2713" : ""), H("span", null, t.text));
+          })),
+          open.length ? H("button", { className: "bel-send", style: { alignSelf: "flex-start" }, onClick: () => setTodoPick({ sel: sel.length === open.length ? [] : open.map((t) => t.id) }) }, sel.length === open.length ? "Alle abw\u00E4hlen" : "Alle ausw\u00E4hlen") : null,
+          H("button", { className: "train-btn primary", style: { marginLeft: 0, opacity: sel.length ? 1 : 0.45 }, disabled: !sel.length, onClick: () => doInsert(true) }, "Einf\u00FCgen und aus To-Dos entfernen"),
+          H("button", { className: "bel-btn row", style: { opacity: sel.length ? 1 : 0.45 }, disabled: !sel.length, onClick: () => doInsert(false) }, "Nur einf\u00FCgen (To-Dos bleiben)"),
+          H("button", { className: "tiny-archive-link", style: { alignSelf: "flex-start" }, onClick: () => setTodoPick(null) }, "Abbrechen")
+        )
+      );
+    };
     const [bookTodoId, setBookTodoId] = (0, import_react.useState)("");
     const todoToBook = async (t, nb) => {
       const txt = (t.text || "").trim();
@@ -19019,7 +19127,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
         L.push({ k: "a4", area: "aufmass", demo: "open", slot: "Traufenh\u00F6he", title: "Ma\u00DFe in cm eintragen", body: "Bei Traufenh\u00F6he und den beiden Ziegeldeckma\u00DFen machst du zuerst das Foto. Danach erscheint unter dem Foto ein Feld \u201EMa\u00DF\u201C. Dort tippst du die Zahl ein, zum Beispiel 320, und w\u00E4hlst daneben cm oder m. Die App zeichnet den Pfeil mit dem Ma\u00DF automatisch ins Foto." });
         L.push({ k: "a5", area: "aufmass", demo: "open", sel: ".am-link-btn", title: "Dachbelegung und Luftbild", body: "Mit diesen Kn\u00F6pfen \u00F6ffnest du SimpleMeasure und die Luftbild-Portale. Die Adresse des Kunden wird dabei kopiert, damit du sie nur noch einf\u00FCgen musst." });
         L.push({ k: "a6", area: "aufmass", demo: "open", txt: "Planung erstellen", title: "Planung als PDF", body: "Am Ende des Kunden stehen die Angaben f\u00FCr die Planung. Du best\u00E4tigst, unterschreibst direkt auf dem Bildschirm und erstellst das PDF. Es l\u00E4sst sich in Google Drive speichern und teilen." });
-        L.push({ k: "a7", area: "aufmass", demo: "open", txt: "Abgeschlossen", title: "Abschlie\u00DFen und Archiv", body: "Bei jedem Kunden hakst du ab, was erledigt ist: Abgeschlossen, Planung und Angebot hochgeladen, Finanzierung durch und Bezahlt. Darunter tr\u00E4gst du den Montagetermin ein. Mit \u201EAbgeschlossen\u201C wandert der Kunde ins Archiv, das du in der Kundenliste aufklappst. Dort holst du ihn jederzeit zur\u00FCck." });
+        L.push({ k: "a7", area: "aufmass", demo: "open", txt: "Abgeschlossen", title: "Abhaken und Archiv", body: "Bei jedem Kunden hakst du ab, was erledigt ist: Abgeschlossen, Planung, Angebot, Finanzierung, Montage und Bezahlt. Mit \u201EBezahlt\u201C wandert der Kunde ins Archiv, das du in der Kundenliste aufklappst. Nimmst du den Haken bei Bezahlt wieder weg, ist er sofort zur\u00FCck." });
       }
       if (has("vertrieb")) L.push({ k: "kpi", home: true, kpi: true, title: "Leads und KPI-Liste", body: "Jeder Lead steht hier automatisch. Er z\u00E4hlt als stattgefunden, sobald im Aufma\u00DF das erste Foto hochgeladen ist. Schlie\u00DFt du den Kunden ab, gilt der Lead als abgeschlossen. Haken und Entscheidung kannst du hier auch von Hand \u00E4ndern. Am Monatsende siehst du, wie viele Leads es gab und wie viele davon abgeschlossen sind." });
       if (has("training")) L.push({ k: "t1", area: "training", title: "Training", body: "Trage deine \u00DCbungen mit S\u00E4tzen, Wiederholungen und Gewicht ein. Die App zeigt dir, was du beim letzten Mal geschafft hast, damit du dich Schritt f\u00FCr Schritt steigerst. Zwischen den S\u00E4tzen l\u00E4uft ein Pausen-Timer." });
@@ -19436,7 +19544,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
         { k: "notizen" },
         { k: "training" },
         { k: "todos", count: todos.filter((t) => !t.done && (t.text || "").trim()).length },
-        { k: "aufmass", sub: "Kunden & Fotos", count: customers.filter((c) => !(c.filled > 0) && !c.archived).length + openQCount },
+        { k: "aufmass", sub: "Kunden & Fotos", count: customers.filter((c) => !(c.filled > 0) && !c.archived).length + openQCount + customers.filter((c) => c.waiting && c.waitRemind && c.waitRemind <= todayStr()).length },
         { k: "einwaende", sub: unlearnedAll > 0 ? "🔴 " + unlearnedAll + " lernen" : "Tür · Telefon · Tisch", warn: unlearnedAll > 0, count: unlearnedAll },
         { k: "reflexion", sub: showYearEndBanner ? "🔴 Endreflexion fällig" : showAnfangsPromptBanner ? "🔴 Anfangsreflexion offen" : "Anfangs- & Endreflexion", warn: !!(showYearEndBanner || showAnfangsPromptBanner) }
       ];
@@ -19448,8 +19556,6 @@ window.__mymPlan || (window.__mymPlan = (function () {
         renderKpi(),
         renderBelege(),
         renderBelegCam(),
-        renderBelegRemind(),
-        renderVerteilRemind(),
         H(
           "div",
           { className: "launcher-inner tall" },
@@ -23558,7 +23664,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
             rows: 16
           }
         )),
-        /* @__PURE__ */ import_react.default.createElement("div", { className: "notes-page-actions" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "add-plus-btn", onClick: addNotePage }, "+ Neue Seite"), notesPages.length > 1 && /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => removeNotePage(notesPageIndex) }, "Diese Seite l\xF6schen"))
+        /* @__PURE__ */ import_react.default.createElement("div", { className: "notes-page-actions" }, /* @__PURE__ */ import_react.default.createElement("button", { className: "add-plus-btn", onClick: () => setTodoPick({ sel: [] }) }, "\uD83D\uDCE5 To-Dos einf\u00FCgen"), /* @__PURE__ */ import_react.default.createElement("button", { className: "add-plus-btn", onClick: addNotePage }, "+ Neue Seite"), notesPages.length > 1 && /* @__PURE__ */ import_react.default.createElement("button", { className: "cancel-add-btn", onClick: () => removeNotePage(notesPageIndex) }, "Diese Seite l\xF6schen"))
       ));
     })(), activeTab === "einwaende" && renderEinwaende(), activeTab === "todos" && renderTodosE(), activeTab === "aufmass" && renderAufmass("aufmass"), activeTab === "reflexion" && renderAreaBack("reflexion"), activeTab === "business" && (() => {
       const employment = pvData && pvData.employment || "selbstaendig";
@@ -24223,7 +24329,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
       const fn = seriesChoice.onAll;
       setSeriesChoice(null);
       fn();
-    } }, "Alle Termine der Serie"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setSeriesChoice(null) }, "Abbrechen")), lockInfo && renderLockInfoBox(), renderSuccessModals(), renderLauncher(), renderHomeFab(), renderSubLauncher(), renderLeadWiz(), renderMailSheet(), renderDecAsk(), renderGuide(), renderPop(), missedForced && (() => {
+    } }, "Alle Termine der Serie"), /* @__PURE__ */ import_react.default.createElement("button", { className: "delete-confirm-btn cancel", onClick: () => setSeriesChoice(null) }, "Abbrechen")), lockInfo && renderLockInfoBox(), renderSuccessModals(), renderLauncher(), renderHomeFab(), renderTodoPick(), renderWaitAsk(), renderSubLauncher(), renderLeadWiz(), renderMailSheet(), renderDecAsk(), renderGuide(), renderPop(), missedForced && (() => {
       const words = excuseDraft.trim().split(/\s+/).filter(Boolean).length;
       const ok = words >= 10;
       const prev = excuseLog.length ? excuseLog[excuseLog.length - 1] : null;
