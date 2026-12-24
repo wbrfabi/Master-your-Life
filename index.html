@@ -15477,6 +15477,7 @@ ${stamp}
     const [belegCam, setBelegCam] = (0, import_react.useState)(false);
     const [belegCamN, setBelegCamN] = (0, import_react.useState)(0);
     const [belegAdj, setBelegAdj] = (0, import_react.useState)(null);
+    const [belegDir, setBelegDir] = (0, import_react.useState)(null);
     const [belegEdge, setBelegEdge] = (0, import_react.useState)(false);
     const belegAdjRef = (0, import_react.useRef)(null);
     const belegLineRef = (0, import_react.useRef)(null);
@@ -15934,8 +15935,18 @@ ${stamp}
         okFx("Ränder angepasst");
       } catch (e) { showNotice("Das hat nicht geklappt – das Bild bleibt unverändert"); }
     };
+    // Briefe in einen benannten Ordner legen (und dabei als gesendet markieren)
+    const belegDirAsk = (ids, title, name) => setBelegDir({ ids, title, name: name == null ? "Gesendet " + belegDe(todayStr()) : name });
+    const belegDirSave = () => {
+      const name = belegDir.name.trim();
+      if (!name) return;
+      saveBelege(belegRef.current.map((b) => belegDir.ids.includes(b.id) ? Object.assign({}, b, { sent: b.sent || Date.now(), folder: name }) : b));
+      setBelegDir(null);
+      setBelegView("");
+      okFx("In „" + name + "“ abgelegt");
+    };
     const belegMarkSent = (test, on) => {
-      saveBelege(belegRef.current.map((b) => b.kind !== "note" && !!b.sent !== on && test(b) ? Object.assign({}, b, { sent: on ? Date.now() : 0 }) : b));
+      saveBelege(belegRef.current.map((b) => b.kind !== "note" && !!b.sent !== on && test(b) ? Object.assign({}, b, { sent: on ? Date.now() : 0, folder: "" }) : b));
       okFx(on ? "Als gesendet markiert" : "Wieder offen");
     };
     const belegParseDate = (text) => {
@@ -16282,7 +16293,7 @@ ${stamp}
         files.filter((f) => f.pdf).forEach((f) => atts.push({ name: f.base, blob: new Blob([f.bytes], { type: "application/pdf" }), type: "application/pdf" }));
         const markDone = () => {
           saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b));
-          okFx("Als gesendet markiert");
+          belegDirAsk(items.map((b) => b.id), "Gesendete Briefe ablegen");
         };
         const done = () => askConfirm("Hast du die E-Mail mit den Briefen abgeschickt?", markDone, "Ja, gesendet");
         if (useDraft) {
@@ -16656,6 +16667,7 @@ ${stamp}
       };
       belegPickRef.current = pick;
       const cur = belegView ? belege.find((b) => b.id === belegView) : null;
+      const belegDirs = belege.filter((b) => b.cat === "brief" && b.sent).sort((a, b) => b.sent - a.sent).map((b) => b.folder || "Gesendet").filter((n, i, l) => l.indexOf(n) === i);
       const foldHead = (key, title, hint, red) => {
         const op = !!belegFold[key];
         return H("button", { key: "fh" + key, className: "bel-fold-h", "aria-expanded": op, onClick: () => setBelegFold((c) => Object.assign({}, c, { [key]: !c[key] })) }, H("span", { className: "bel-set-h" }, title), hint ? H("span", { className: "bel-fold-hint" + (red ? " red" : "") }, hint) : null, H("span", { className: "am-larr" }, op ? "\u25B4" : "\u25BE"));
@@ -16689,9 +16701,12 @@ ${stamp}
         (() => {
           const BL = belege.filter((b) => b.cat === "brief").sort((a, b) => a.ts - b.ts);
           const bopen = BL.filter((b) => !b.sent).length;
+          const briefTh = (b) => H("button", { key: b.id, className: "bel-th", onClick: () => setBelegView(b.id), "aria-label": "Brief ansehen" },
+            b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Brief" }),
+            H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : "")));
           return H("div", { key: "briefe", className: "bel-month" },
             H("div", { className: "bel-month-h" },
-              H("div", { className: "bel-month-t" }, H("b", null, "Briefe"), H("span", { className: "bel-month-s" }, BL.length + (BL.length === 1 ? " Brief" : " Briefe") + (bopen ? " · " + bopen + " offen" : BL.length ? " · gesendet ✓" : ""))),
+              H("div", { className: "bel-month-t" }, H("b", null, "Briefe"), H("span", { className: "bel-month-s" }, !BL.length ? "Noch keine Briefe" : bopen ? bopen + (bopen === 1 ? " offener Brief" : " offene Briefe") : "Alles gesendet ✓")),
               H("button", { className: "bel-send", disabled: !bopen, style: { opacity: bopen ? 1 : 0.45 }, onClick: () => belegSend("brief") }, "Senden")
             ),
             H("div", { className: "bel-brief-act" },
@@ -16699,11 +16714,16 @@ ${stamp}
               H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; pick(false); } }, "🗂️ Datei"),
               H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; clip(); } }, "📋 Einfügen")
             ),
-            BL.length ? H("div", { className: "bel-grid" }, BL.map((b) => H("button", { key: b.id, className: "bel-th", onClick: () => setBelegView(b.id), "aria-label": "Brief ansehen" },
-              b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Brief" }),
-              H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
-            ))) : null,
-            bopen ? H("button", { className: "bel-btn row", style: { width: "100%", marginTop: 10 }, onClick: () => askConfirm((bopen === 1 ? "Den offenen Brief" : "Alle " + bopen + " offenen Briefe") + " als gesendet markieren? Es wird nichts verschickt.", () => belegMarkSent((b) => b.cat === "brief", true), "Markieren") }, "Alle als gesendet markieren") : null
+            bopen ? H("div", { className: "bel-grid" }, BL.filter((b) => !b.sent).map(briefTh)) : null,
+            bopen ? H("button", { className: "bel-btn row", style: { width: "100%", marginTop: 10 }, onClick: () => belegDirAsk(BL.filter((b) => !b.sent).map((b) => b.id), bopen === 1 ? "Brief ablegen" : bopen + " Briefe ablegen") }, "Alle als gesendet markieren") : null,
+            belegDirs.map((n) => {
+              const inn = BL.filter((b) => b.sent && (b.folder || "Gesendet") === n), op = !!belegFold["o:" + n];
+              return H(import_react.default.Fragment, { key: "o:" + n },
+                H("button", { className: "bel-sent-h", "aria-expanded": op, onClick: () => setBelegFold((c) => Object.assign({}, c, { ["o:" + n]: !op })) }, H("span", { className: "bel-sent-n" }, "📁 " + n), H("span", { className: "bel-sent-c" }, inn.length + (op ? "  ▴" : "  ▾"))),
+                op ? H("div", { className: "bel-grid" }, inn.map(briefTh)) : null,
+                op ? H("button", { className: "bel-btn row", style: { width: "100%", margin: "10px 0" }, onClick: () => belegDirAsk(inn.map((b) => b.id), "Ordner umbenennen", n) }, "Ordner umbenennen") : null
+              );
+            })
           );
         })(),
         keys.length ? keys.map((k) => {
@@ -16792,10 +16812,20 @@ ${stamp}
             cur.kind === "note" ? H("button", { className: "bel-btn row bel-red-btn", onClick: () => { belegAttachRef.current = cur.id; setBelegView(""); setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true, cur.id); } }, "Beleg scannen") : null,
             cur.kind === "note" ? H("button", { className: "bel-btn row bel-red-btn", onClick: () => { const id = cur.id; setBelegView(""); pick(false, id); } }, "Datei wählen") : null,
             cur.kind === "pdf" ? H("button", { className: "bel-btn row", onClick: () => { try { const u = URL.createObjectURL(new Blob([belegBytes(belegImgs[cur.id])], { type: "application/pdf" })); window.open(u, "_blank"); } catch (e) {} } }, "Öffnen") : null,
-            cur.kind !== "note" ? H("button", { className: "bel-btn row", "aria-pressed": !!cur.sent, onClick: () => belegMarkSent((b) => b.id === cur.id, !cur.sent) }, cur.sent ? "Wieder als offen markieren" : "Als gesendet markieren") : null,
+            cur.kind !== "note" ? H("button", { className: "bel-btn row", "aria-pressed": !!cur.sent, onClick: () => cur.cat === "brief" && !cur.sent ? belegDirAsk([cur.id], "Brief ablegen") : belegMarkSent((b) => b.id === cur.id, !cur.sent) }, cur.sent ? "Wieder als offen markieren" : "Als gesendet markieren") : null,
+            cur.cat === "brief" && cur.sent ? H("button", { className: "bel-btn row", onClick: () => belegDirAsk([cur.id], "In anderen Ordner legen", cur.folder || "Gesendet") }, "Ordner ändern") : null,
             cur.kind === "img" && belegImgs[cur.id] ? H("button", { className: "bel-btn row", onClick: () => belegRecut(cur.id) }, "Ränder anpassen") : null,
             H("button", { className: "bel-btn row", onClick: () => askConfirm(cur.kind === "note" ? "Diesen Eintrag wirklich löschen?" : "Diesen Beleg wirklich löschen?", () => { belegTx("readwrite", (st) => st.delete(cur.id)).catch(() => {}); saveBelege(belegRef.current.filter((b) => b.id !== cur.id)); setBelegView(""); }, "Löschen") }, "Löschen"),
             H("button", { className: "bel-btn row", onClick: () => setBelegView("") }, "Schließen")
+          )
+        ) : null,
+        belegDir ? H("div", { className: "day-modal-backdrop", style: { zIndex: 1270 }, onClick: () => setBelegDir(null) },
+          H("div", { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 10, textAlign: "left" }, onClick: (ev) => ev.stopPropagation() },
+            H("div", { className: "day-modal-title", style: { fontSize: 18 } }, belegDir.title),
+            H("input", { className: "goal-reward-input", "aria-label": "Name des Ordners", placeholder: "Name des Ordners", maxLength: 60, value: belegDir.name, onFocus: (ev) => ev.target.select(), onChange: (ev) => setBelegDir(Object.assign({}, belegDir, { name: ev.target.value })), onKeyDown: (ev) => { if (ev.key === "Enter") belegDirSave(); } }),
+            belegDirs.some((n) => n !== belegDir.name) ? H("div", { className: "bel-dirs" }, belegDirs.filter((n) => n !== belegDir.name).map((n) => H("button", { key: n, className: "bel-send", onClick: () => setBelegDir(Object.assign({}, belegDir, { name: n })) }, "📁 " + n))) : null,
+            H("button", { className: "bel-btn row", disabled: !belegDir.name.trim(), style: { opacity: belegDir.name.trim() ? 1 : 0.45 }, onClick: belegDirSave }, "Speichern"),
+            H("button", { className: "bel-btn row", onClick: () => setBelegDir(null) }, "Abbrechen")
           )
         ) : null,
         belegNew ? H("div", { className: "day-modal-backdrop", style: { zIndex: 1260 }, onClick: () => setBelegNew(null) },
@@ -17813,6 +17843,7 @@ ${stamp}
       if (mailSheet) return go(() => setMailSheet(null));
       if (belegAdj) return go(() => belegAdjRef.current && belegAdjRef.current(null));
       if (belegCam) return go(() => { belegAttachRef.current = null; setBelegCam(false); setBelegCamN(0); });
+      if (belegDir) return go(() => setBelegDir(null));
       if (belegView) return go(() => setBelegView(""));
       if (showBelege) return go(() => setShowBelege(false));
       if (showLesen) return go(() => setShowLesen(false));
@@ -17887,7 +17918,7 @@ ${stamp}
         } catch (e) {
         }
       }
-    }, [showLauncher, showSettings, showAlarmSettings, leadWiz, amViewer, amCust, activeTab, subView, bookPickerOpen, addingNotebook, amAdd, showAreaEdit, showKpi, showLesen, showBelege, belegView, belegCam, belegAdj, mailSheet, guideStep]);
+    }, [showLauncher, showSettings, showAlarmSettings, leadWiz, amViewer, amCust, activeTab, subView, bookPickerOpen, addingNotebook, amAdd, showAreaEdit, showKpi, showLesen, showBelege, belegView, belegCam, belegAdj, belegDir, mailSheet, guideStep]);
     const [cqDraft, setCqDraft] = (0, import_react.useState)("");
     (0, import_react.useEffect)(() => {
       if (!ready || !questions.length || !customers.length) return;
@@ -22571,6 +22602,10 @@ window.__mymPlan || (window.__mymPlan = (function () {
     html .am-lchip-date input { border: 0; background: none; color: inherit; font: inherit; font-size: 13px; width: 112px; padding: 3px 0; min-width: 0; }
 
     html .bel-brief-act { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    html .bel-sent-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html .bel-sent-c { flex: none; padding-left: 10px; opacity: 0.7; white-space: pre; }
+    html .bel-dirs { display: flex; flex-wrap: wrap; gap: 8px; max-height: 96px; overflow-y: auto; }
+    html .bel-sent-h { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 8px; padding: 12px 2px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; letter-spacing: 0; cursor: pointer; }
     html .bel-btn.small { flex-direction: row; padding: 10px 4px; font-size: 13.5px; border-radius: 14px; }
 
     html .vt-edit { display: flex; flex-direction: column; gap: 8px; }
