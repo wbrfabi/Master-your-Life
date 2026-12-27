@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 232 \u2014 24.12.2026";
+  var APP_BUILD = "Aufbau 234 \u2014 28.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -15476,13 +15476,6 @@ ${stamp}
     const [belegBusy, setBelegBusy] = (0, import_react.useState)("");
     const [belegCam, setBelegCam] = (0, import_react.useState)(false);
     const [belegCamN, setBelegCamN] = (0, import_react.useState)(0);
-    const [belegAdj, setBelegAdj] = (0, import_react.useState)(null);
-    const [belegDir, setBelegDir] = (0, import_react.useState)(null);
-    const [belegEdge, setBelegEdge] = (0, import_react.useState)(false);
-    const belegAdjRef = (0, import_react.useRef)(null);
-    const belegLineRef = (0, import_react.useRef)(null);
-    const belegGrabRef = (0, import_react.useRef)(null);
-    const belegShotRef = (0, import_react.useRef)(false);
     const belegVideoRef = (0, import_react.useRef)(null);
     const belegStreamRef = (0, import_react.useRef)(null);
     const belegPickRef = (0, import_react.useRef)(null);
@@ -15573,7 +15566,8 @@ ${stamp}
     };
     const BELEG_MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
     const belegKey = (d) => String(d || "").slice(0, 7);
-    const belegLabel = (k) => k === "brief" ? "Briefe" : BELEG_MON[(+k.slice(5, 7) || 1) - 1] + " " + k.slice(0, 4);
+    const belegAllKeys = (openOnly) => Array.from(new Set(belegRef.current.filter((b) => b.cat !== "brief" && b.kind !== "note" && (!openOnly || !b.sent)).map((b) => belegKey(b.d)))).sort();
+    const belegLabel = (k) => k === "all" || k === "allopen" ? ((a) => !a.length ? "alle Monate" : a.length === 1 ? belegLabel(a[0]) : belegLabel(a[0]) + " bis " + belegLabel(a[a.length - 1]))(belegAllKeys(k === "allopen")) : k === "brief" ? "Briefe" : BELEG_MON[(+k.slice(5, 7) || 1) - 1] + " " + k.slice(0, 4);
     const belegDe = (d) => { const p = String(d || "").split("-"); return p.length === 3 ? p[2] + "." + p[1] + "." + p[0] : ""; };
     const belegDb = () => window.__mymBelegDb || (window.__mymBelegDb = new Promise((res, rej) => {
       const rq = indexedDB.open("mym-belege", 1);
@@ -15619,220 +15613,74 @@ ${stamp}
       fr.onerror = () => rej(fr.error);
       fr.readAsDataURL(f);
     });
-    // Blatt-Erkennung: Text wegglaetten, Kanten suchen, Geraden bilden, bestes Viereck waehlen.
-    const belegQuad = (px, w, h) => {
-      const N = w * h, m = Math.max(w, h);
-      let g = new Float32Array(N);
-      for (let i = 0; i < N; i++) g[i] = (px[i * 4] * 299 + px[i * 4 + 1] * 587 + px[i * 4 + 2] * 114) / 1000;
-      const pass = (src, r, kind) => {
-        const t = new Float32Array(N), o = new Float32Array(N);
-        const run = (a, b, len, cnt, st, ln) => {
-          for (let c = 0; c < cnt; c++) for (let i = 0; i < len; i++) {
-            const s = Math.max(0, i - r), e = Math.min(len - 1, i + r);
-            let v = kind === 2 ? 0 : a[c * ln + s * st];
-            for (let k = s; k <= e; k++) { const z = a[c * ln + k * st]; if (kind === 2) v += z; else if (kind === 1 ? z > v : z < v) v = z; }
-            b[c * ln + i * st] = kind === 2 ? v / (e - s + 1) : v;
-          }
-        };
-        run(src, t, w, h, 1, w);
-        run(t, o, h, w, w, 1);
-        return o;
-      };
-      const R = Math.max(2, Math.round(m / 80));
-      g = pass(g, 1, 2);
-      g = pass(pass(g, R, 1), R, 0);
-      g = pass(g, 1, 2);
-      const gx = new Float32Array(N), gy = new Float32Array(N), mag = new Float32Array(N);
-      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-        const i = y * w + x;
-        gx[i] = (g[i + 1 - w] + 2 * g[i + 1] + g[i + 1 + w] - g[i - 1 - w] - 2 * g[i - 1] - g[i - 1 + w]) / 4;
-        gy[i] = (g[i + w - 1] + 2 * g[i + w] + g[i + w + 1] - g[i - w - 1] - 2 * g[i - w] - g[i - w + 1]) / 4;
-        mag[i] = Math.hypot(gx[i], gy[i]);
-      }
-      const T = 5, NT = 120, RS = 1.5, off = Math.ceil(Math.hypot(w, h)), NR = Math.ceil(2 * off / RS) + 2;
-      const cs = [], sn = [];
-      for (let t = 0; t < NT; t++) { cs.push(Math.cos(t * Math.PI / NT)); sn.push(Math.sin(t * Math.PI / NT)); }
-      const acc = new Float32Array(NT * NR);
-      for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
-        const i = y * w + x, mg = mag[i];
-        if (mg < T) continue;
-        const hor = Math.abs(gx[i]) > Math.abs(gy[i]);
-        if (hor ? mg < mag[i - 1] || mg < mag[i + 1] : mg < mag[i - w] || mg < mag[i + w]) continue;
-        const t0 = Math.round(Math.atan2(gy[i], gx[i]) / Math.PI * NT), wt = Math.min(mg, 25) + 5;
-        for (let k = -4; k <= 4; k++) { const t = ((t0 + k) % NT + NT) % NT; acc[t * NR + Math.round((x * cs[t] + y * sn[t] + off) / RS)] += wt; }
-      }
-      const peaks = (vert) => {
-        const c = [];
-        for (let t = 0; t < NT; t++) {
-          const deg = t * 180 / NT, dv = Math.min(deg, 180 - deg);
-          if (vert ? dv > 40 : dv < 50) continue;
-          for (let r = 1; r < NR - 1; r++) { const v = acc[t * NR + r]; if (v > (vert ? h : w) * 1.6 && v >= acc[t * NR + r - 1] && v >= acc[t * NR + r + 1]) c.push([v, t, r * RS - off]); }
-        }
-        c.sort((a, b) => b[0] - a[0]);
-        const o = [];
-        const at = (l) => vert ? (l.r - h / 2 * l.s) / l.c : (l.r - w / 2 * l.c) / l.s;
-        const sl = (l) => vert ? -l.s / l.c : -l.c / l.s;
-        for (const p of c) {
-          const l = { c: cs[p[1]], s: sn[p[1]], r: p[2] };
-          l.p = at(l); l.k = sl(l);
-          if (l.p < -0.2 * m || l.p > m * 1.2) continue;
-          if (o.some((q) => Math.abs(q.p - l.p) < 5 && Math.abs(q.k - l.k) < 0.07)) continue;
-          o.push(l);
-          if (o.length >= 13) break;
-        }
-        const e = vert ? w - 1 : h - 1;
-        o.push(vert ? { c: 1, s: 0, r: 0, p: 0, k: 0, b: 1 } : { c: 0, s: 1, r: 0, p: 0, k: 0, b: 1 });
-        o.push(vert ? { c: 1, s: 0, r: e, p: e, k: 0, b: 1 } : { c: 0, s: 1, r: e, p: e, k: 0, b: 1 });
-        return o.sort((a, b) => a.p - b.p);
-      };
-      const V = peaks(true), Hz = peaks(false);
-      const cross = (a, b) => { const d = a.c * b.s - a.s * b.c; return Math.abs(d) < 1e-6 ? null : [(a.r * b.s - b.r * a.s) / d, (a.c * b.r - b.c * a.r) / d]; };
-      // Kantenstaerke in Richtung nach innen (hell innen = positiv)
-      const probe = (x, y, nx, ny) => {
-        let best = 0;
-        for (let k = -2; k <= 2; k++) {
-          const xx = Math.round(x + nx * k), yy = Math.round(y + ny * k);
-          if (xx < 1 || yy < 1 || xx > w - 2 || yy > h - 2) continue;
-          const i = yy * w + xx, d = gx[i] * nx + gy[i] * ny, v = d > 0 ? d : -d * 0.6;
-          if (v > best) best = v;
-        }
-        return best;
-      };
-      const side = (a, b) => {
-        const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, K = 24;
-        let hit = 0, str = 0;
-        for (let k = 0; k < K; k++) { const u = (k + 0.5) / K, v = probe(a[0] + dx * u, a[1] + dy * u, nx, ny); if (v > T) { hit++; str += Math.min(1, v / 28); } }
-        // Laeuft die Kante ueber die Ecke hinaus weiter, ist es nicht die echte Ecke (z. B. Falz)
-        let ext = 0;
-        for (let k = 1; k <= 6; k++) {
-          const u = 0.02 + k * 0.02, p1 = [b[0] + dx * u, b[1] + dy * u], p0 = [a[0] - dx * u, a[1] - dy * u];
-          if (probe(p1[0], p1[1], nx, ny) > T * 1.4) ext++;
-          if (probe(p0[0], p0[1], nx, ny) > T * 1.4) ext++;
-        }
-        return { f: hit / K, s: str / K, e: ext / 12 };
-      };
-      let best = null;
-      for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) {
-        if (V[j].p - V[i].p < 0.25 * w) continue;
-        for (let k = 0; k < Hz.length; k++) for (let l = k + 1; l < Hz.length; l++) {
-          if (Hz[l].p - Hz[k].p < 0.25 * h) continue;
-          const ls = [Hz[k], V[j], Hz[l], V[i]], nb = ls.filter((z) => z.b).length;
-          if (nb > 2) continue;
-          const q = [cross(V[i], Hz[k]), cross(V[j], Hz[k]), cross(V[j], Hz[l]), cross(V[i], Hz[l])];
-          if (q.some((p) => !p || p[0] < -3 || p[1] < -3 || p[0] > w + 2 || p[1] > h + 2)) continue;
-          let ar = 0, ok = true;
-          for (let c = 0; c < 4; c++) {
-            const a = q[c], b = q[(c + 1) % 4], d = q[(c + 3) % 4];
-            ar += a[0] * b[1] - b[0] * a[1];
-            const ux = b[0] - a[0], uy = b[1] - a[1], vx = d[0] - a[0], vy = d[1] - a[1];
-            if (Math.abs((ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) + 1e-6)) > 0.5) ok = false;
-          }
-          ar = Math.abs(ar) / 2 / N;
-          if (!ok || ar < 0.12) continue;
-          let sc = 0, mn = 1;
-          for (let c = 0; c < 4; c++) {
-            if (ls[c].b) { sc += 0.42; continue; }
-            const s = side(q[c], q[(c + 1) % 4]);
-            if (s.f < 0.45) { ok = false; break; }
-            mn = Math.min(mn, s.f);
-            sc += 0.6 * s.f + 0.4 * s.s - 0.5 * s.e;
-          }
-          if (!ok) continue;
-          const score = sc / 4 + 0.22 * Math.sqrt(ar);
-          if (!best || score > best.score) best = { q, score, nb, mn, ar, ls };
-        }
-      }
-      if (!best) return null;
-      // Kanten nachziehen: je Seite eine Ausgleichsgerade durch die staerksten Punkte
-      const fit = best.ls.map((ln, c) => {
-        if (ln.b) return ln;
-        const a = best.q[c], b = best.q[(c + 1) % 4], pts = [];
-        const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-        for (let k = 2; k < 58; k++) {
-          const u = k / 60;
-          let sw = 0, sk = 0;
-          for (let o = -4; o <= 4; o++) {
-            const xx = Math.round(a[0] + dx * u + nx * o), yy = Math.round(a[1] + dy * u + ny * o);
-            if (xx < 1 || yy < 1 || xx > w - 2 || yy > h - 2) continue;
-            const i = yy * w + xx, v = Math.abs(gx[i] * nx + gy[i] * ny);
-            if (v > T) { sw += v * v; sk += v * v * o; }
-          }
-          if (sw) pts.push([u * L, sk / sw]);
-        }
-        if (pts.length < 20) return ln;
-        let use = pts, A = 0, B = 0;
-        for (let it = 0; it < 4; it++) {
-          let sx = 0, sy = 0, sxx = 0, sxy = 0;
-          use.forEach((p) => { sx += p[0]; sy += p[1]; sxx += p[0] * p[0]; sxy += p[0] * p[1]; });
-          const n = use.length;
-          B = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1); A = (sy - B * sx) / n;
-          const nx2 = pts.filter((p) => Math.abs(p[1] - A - B * p[0]) < 1.6);
-          if (nx2.length < 14) break;
-          use = nx2;
-        }
-        const p = [a[0] + nx * A, a[1] + ny * A], e = [b[0] + nx * (A + B * L), b[1] + ny * (A + B * L)];
-        const ex = e[0] - p[0], ey = e[1] - p[1], El = Math.hypot(ex, ey) || 1;
-        return { c: -ey / El, s: ex / El, r: (-ey * p[0] + ex * p[1]) / El };
-      });
-      let q = [cross(fit[3], fit[0]), cross(fit[1], fit[0]), cross(fit[1], fit[2]), cross(fit[3], fit[2])];
-      if (q.some((p, c) => !p || Math.hypot(p[0] - best.q[c][0], p[1] - best.q[c][1]) > 12)) q = best.q;
-      q = q.map((p) => [Math.min(1, Math.max(0, (p[0] + 0.5) / w)), Math.min(1, Math.max(0, (p[1] + 0.5) / h))]);
-      return { q, nb: best.nb, score: best.score, sure: best.nb === 0 && best.score > 0.66 && best.mn > 0.6 };
-    };
-    const belegFindDoc = (src, sw, sh, max) => {
-      const sc = (max || 320) / Math.max(sw, sh);
-      const w = Math.max(8, Math.round(sw * sc)), h = Math.max(8, Math.round(sh * sc));
+    const belegFindDoc = (cv) => {
+      const sc = 320 / Math.max(cv.width, cv.height);
+      const w = Math.max(8, Math.round(cv.width * sc)), h = Math.max(8, Math.round(cv.height * sc));
       const sm = document.createElement("canvas");
       sm.width = w;
       sm.height = h;
-      const sx = sm.getContext("2d", { willReadFrequently: true });
-      sx.imageSmoothingQuality = "high";
-      sx.drawImage(src, 0, 0, w, h);
-      return belegQuad(sx.getImageData(0, 0, w, h).data, w, h);
-    };
-    // Schatten und Falten ausgleichen: Papierhelligkeit oertlich bestimmen und herausrechnen
-    const belegClean = (d, w, h) => {
-      const bs = Math.max(8, Math.round(Math.max(w, h) / 70)), gw = Math.ceil(w / bs), gh = Math.ceil(h / bs);
-      let bg = new Float32Array(gw * gh);
-      const lum = new Uint8ClampedArray(w * h);
-      for (let i = 0; i < w * h; i++) lum[i] = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000;
-      for (let by = 0; by < gh; by++) for (let bx = 0; bx < gw; bx++) {
-        const hs = new Uint16Array(256);
-        let n = 0;
-        for (let y = by * bs; y < Math.min(h, (by + 1) * bs); y++) for (let x = bx * bs; x < Math.min(w, (bx + 1) * bs); x++) { hs[lum[y * w + x]]++; n++; }
-        let a = 0, v = 255;
-        for (; v > 0; v--) { a += hs[v]; if (a >= n * 0.2) break; }
-        bg[by * gw + bx] = v;
-      }
-      const f = (src, r, kind) => {
-        const o = new Float32Array(gw * gh);
-        for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
-          let v = kind === 2 ? 0 : src[y * gw + x], n = 0;
-          for (let yy = Math.max(0, y - r); yy <= Math.min(gh - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(gw - 1, x + r); xx++) { const z = src[yy * gw + xx]; n++; if (kind === 2) v += z; else if (kind === 1 ? z > v : z < v) v = z; }
-          o[y * gw + x] = kind === 2 ? v / n : v;
-        }
-        return o;
+      const sx = sm.getContext("2d");
+      sx.drawImage(cv, 0, 0, w, h);
+      const px = sx.getImageData(0, 0, w, h).data;
+      let g = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) g[i] = (px[i * 4] * 299 + px[i * 4 + 1] * 587 + px[i * 4 + 2] * 114) / 1000;
+      const blur = (src) => {
+        const tmp = new Float32Array(w * h), out = new Float32Array(w * h), r = 3;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < w) { s += src[y * w + xx]; n++; } } tmp[y * w + x] = s / n; }
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += tmp[yy * w + x]; n++; } } out[y * w + x] = s / n; }
+        return out;
       };
-      const top = Array.from(bg).sort((a, b) => b - a)[Math.floor(gw * gh * 0.1)] || 255;
-      bg = f(f(f(bg, 2, 1), 2, 0), 1, 2);
-      for (let i = 0; i < bg.length; i++) bg[i] = Math.max(bg[i], top * 0.3, 24);
-      for (let y = 0; y < h; y++) {
-        const fy = Math.min(gh - 1, Math.max(0, (y + 0.5) / bs - 0.5)), y0 = fy | 0, y1 = Math.min(gh - 1, y0 + 1), ty = fy - y0;
-        for (let x = 0; x < w; x++) {
-          const fx = Math.min(gw - 1, Math.max(0, (x + 0.5) / bs - 0.5)), x0 = fx | 0, x1 = Math.min(gw - 1, x0 + 1), tx = fx - x0;
-          const b = (bg[y0 * gw + x0] * (1 - tx) + bg[y0 * gw + x1] * tx) * (1 - ty) + (bg[y1 * gw + x0] * (1 - tx) + bg[y1 * gw + x1] * tx) * ty;
-          const i = y * w + x, v = (lum[i] / b - 0.3) / 0.6 * 255;
-          d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v < 0 ? 0 : v > 255 ? 255 : v;
+      g = blur(blur(g));
+      const hist = new Float64Array(256);
+      for (let i = 0; i < w * h; i++) hist[Math.max(0, Math.min(255, g[i] | 0))]++;
+      let sumAll = 0;
+      for (let v = 0; v < 256; v++) sumAll += v * hist[v];
+      let wB = 0, sumB = 0, best = -1, thr = 128;
+      for (let v = 0; v < 256; v++) { wB += hist[v]; if (!wB) continue; const wF = w * h - wB; if (!wF) break; sumB += v * hist[v]; const mB = sumB / wB, mF = (sumAll - sumB) / wF, between = wB * wF * (mB - mF) * (mB - mF); if (between > best) { best = between; thr = v; } }
+      const lab = new Int32Array(w * h);
+      let bestLab = 0, bestN = 0, cur = 0;
+      const stack = new Int32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        if (lab[i] || g[i] <= thr) continue;
+        cur++;
+        let sp = 0, n = 0;
+        stack[sp++] = i;
+        lab[i] = cur;
+        while (sp) {
+          const p = stack[--sp];
+          n++;
+          const x = p % w, y = p / w | 0;
+          if (x > 0 && !lab[p - 1] && g[p - 1] > thr) { lab[p - 1] = cur; stack[sp++] = p - 1; }
+          if (x < w - 1 && !lab[p + 1] && g[p + 1] > thr) { lab[p + 1] = cur; stack[sp++] = p + 1; }
+          if (y > 0 && !lab[p - w] && g[p - w] > thr) { lab[p - w] = cur; stack[sp++] = p - w; }
+          if (y < h - 1 && !lab[p + w] && g[p + w] > thr) { lab[p + w] = cur; stack[sp++] = p + w; }
         }
+        if (n > bestN) { bestN = n; bestLab = cur; }
       }
+      if (bestN < 0.12 * w * h || bestN > 0.96 * w * h) return null;
+      let tl = null, br = null, tr = null, bl = null, mnS = 1e9, mxS = -1e9, mnD = 1e9, mxD = -1e9, cx = 0, cy = 0;
+      for (let i = 0; i < w * h; i++) {
+        if (lab[i] !== bestLab) continue;
+        const x = i % w, y = i / w | 0, s = x + y, d = x - y;
+        cx += x; cy += y;
+        if (s < mnS) { mnS = s; tl = [x, y]; }
+        if (s > mxS) { mxS = s; br = [x, y]; }
+        if (d > mxD) { mxD = d; tr = [x, y]; }
+        if (d < mnD) { mnD = d; bl = [x, y]; }
+      }
+      cx /= bestN; cy /= bestN;
+      const q = [tl, tr, br, bl];
+      let qa = 0;
+      for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; qa += a[0] * b[1] - b[0] * a[1]; }
+      qa = Math.abs(qa) / 2;
+      if (qa < 0.2 * w * h || qa > 1.5 * bestN || qa < 0.85 * bestN) return null;
+      return q.map((p) => [(p[0] + (cx - p[0]) * 0.012 + 0.5) / sc, (p[1] + (cy - p[1]) * 0.012 + 0.5) / sc]);
     };
     const belegWarp = (cv, q) => {
       const d01 = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), d32 = Math.hypot(q[2][0] - q[3][0], q[2][1] - q[3][1]);
       const d03 = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]), d12 = Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1]);
       let W = Math.round(Math.max(d01, d32)), H2 = Math.round(Math.max(d03, d12));
       if (W < 40 || H2 < 40) return cv;
-      const rt = Math.max(W, H2) / Math.min(W, H2);
-      if (rt > 1.27 && rt < 1.57) { if (H2 > W) H2 = Math.round(W * 1.4142); else W = Math.round(H2 * 1.4142); }
       const k = Math.min(1, 2000 / Math.max(W, H2));
       W = Math.max(1, Math.round(W * k));
       H2 = Math.max(1, Math.round(H2 * k));
@@ -15862,118 +15710,244 @@ ${stamp}
       ox.putImageData(oi, 0, 0);
       return out;
     };
-    const belegCut = (c, q) => {
-      const mx = q.reduce((a, p) => a + p[0], 0) / 4, my = q.reduce((a, p) => a + p[1], 0) / 4;
-      return belegWarp(c, q.map((p) => [(p[0] + (mx - p[0]) * 0.006) * c.width, (p[1] + (my - p[1]) * 0.006) * c.height]));
-    };
-    const belegOut = (c, look) => {
-      const k = Math.min(1, 2000 / Math.max(c.width, c.height));
-      if (k < 1) {
-        const n = document.createElement("canvas");
-        n.width = Math.round(c.width * k);
-        n.height = Math.round(c.height * k);
-        const nx = n.getContext("2d");
-        nx.imageSmoothingQuality = "high";
-        nx.drawImage(c, 0, 0, n.width, n.height);
-        c = n;
+    // Verblasste Belege (Thermopapier): Papier-Helligkeit ausgleichen, Rauschen glaetten, Schrift oertlich verstaerken.
+    // force=false: nur wenn ein grosser Teil der Schrift wirklich blass ist. Rueckgabe: neue Leinwand oder null.
+    const belegBoost = (cv, force) => {
+      const w = cv.width, h = cv.height, B = 16;
+      if (w < 64 || h < 64) return null;
+      const px = cv.getContext("2d").getImageData(0, 0, w, h).data, N = w * h;
+      const bw = Math.ceil(w / B), bh = Math.ceil(h / B), bn = bw * bh;
+      const smooth = (a, mx) => {
+        const o = new Float32Array(bn);
+        for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+          let v = 0, n = 0;
+          for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+            const yy = y + dy, xx = x + dx;
+            if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue;
+            const q = a[yy * bw + xx];
+            if (mx) v = Math.max(v, q); else { v += q; n++; }
+          }
+          o[y * bw + x] = mx ? v : v / n;
+        }
+        return o;
+      };
+      const pct = (src, x0, y0, p) => {
+        const hist = new Uint16Array(256);
+        let n = 0;
+        for (let y = y0; y < Math.min(h, y0 + B); y++) for (let x = x0; x < Math.min(w, x0 + B); x++) { hist[Math.max(0, Math.min(255, src[y * w + x] | 0))]++; n++; }
+        let acc = 0;
+        for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n * p) return v; }
+        return 255;
+      };
+      const each = (src, p) => { const o = new Float32Array(bn); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) o[y * bw + x] = pct(src, x * B, y * B, p); return o; };
+      const at = (a, x, y) => {
+        const fx = Math.max(0, Math.min(bw - 1, x / B - 0.5)), fy = Math.max(0, Math.min(bh - 1, y / B - 0.5)), ix = fx | 0, iy = fy | 0, jx = Math.min(bw - 1, ix + 1), jy = Math.min(bh - 1, iy + 1), ax = fx - ix, ay = fy - iy;
+        return (a[iy * bw + ix] * (1 - ax) + a[iy * bw + jx] * ax) * (1 - ay) + (a[jy * bw + ix] * (1 - ax) + a[jy * bw + jx] * ax) * ay;
+      };
+      // Graustufen, leicht geglaettet (3x3)
+      const g0 = new Float32Array(N), g = new Float32Array(N);
+      for (let i = 0; i < N; i++) g0[i] = (px[i * 4] * 299 + px[i * 4 + 1] * 587 + px[i * 4 + 2] * 114) / 1000;
+      for (let y = 0; y < h; y++) {
+        const u = y ? y - 1 : 0, d = y < h - 1 ? y + 1 : y;
+        for (let x = 0; x < w; x++) {
+          const l = x ? x - 1 : 0, q = x < w - 1 ? x + 1 : x;
+          g[y * w + x] = (g0[u * w + l] + g0[u * w + q] + g0[d * w + l] + g0[d * w + q] + 2 * (g0[u * w + x] + g0[d * w + x] + g0[y * w + l] + g0[y * w + q]) + 4 * g0[y * w + x]) / 16;
+        }
       }
-      if (look) {
-        try {
-          const x = c.getContext("2d"), im = x.getImageData(0, 0, c.width, c.height);
-          belegClean(im.data, c.width, c.height);
-          x.putImageData(im, 0, 0);
-        } catch (e) {}
+      // Papier-Helligkeit je Kachel, danach Schrift-Kontrast 0..250 im Verhaeltnis zum Papier
+      const paper = smooth(smooth(each(g, 0.8), true), false);
+      const c = new Float32Array(N);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = Math.max(20, at(paper, x, y)); c[y * w + x] = Math.max(0, Math.min(250, 250 * (1 - g[y * w + x] / p))); }
+      const ink = each(c, 0.95), base = each(c, 0.4), rel = new Float32Array(bn);
+      for (let i = 0; i < bn; i++) rel[i] = Math.max(0, ink[i] - base[i]);
+      const sorted = Array.from(rel).sort((a, b) => a - b), noise = Math.max(2.5, sorted[Math.floor(bn * 0.2)]);
+      const has = Math.max(9, noise * 2.2);
+      let txt = 0, faint = 0;
+      for (let i = 0; i < bn; i++) if (rel[i] > has) { txt++; if (rel[i] < 88) faint++; }
+      const share = txt ? faint / txt : 0, area = txt / bn, light = Array.from(paper).sort((a, b) => a - b)[bn >> 1];
+      if (!force && (light < 90 || area < 0.03 || area > 0.85 || share < 0.6)) return null;
+      const inks = Array.from(rel).filter((v) => v > has).sort((a, b) => a - b), least = Math.max(has * 1.25, (inks[Math.floor(inks.length * 0.25)] || 0) * 0.6);
+      const level = smooth(smooth(rel, true), false), floor = smooth(base, false);
+      const out = document.createElement("canvas");
+      out.width = w;
+      out.height = h;
+      const ox = out.getContext("2d"), oi = ox.createImageData(w, h), od = oi.data;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x, lv = Math.max(least, at(level, x, y)), t0 = at(floor, x, y) + Math.max(noise * 0.9, lv * 0.2);
+        let v = (c[i] - t0) / (lv * 0.62);
+        v = v < 0 ? 0 : v > 1 ? 1 : v;
+        v = 255 - 240 * (v * v * (3 - 2 * v));
+        const o = i * 4;
+        od[o] = od[o + 1] = od[o + 2] = v;
+        od[o + 3] = 255;
       }
-      return c.toDataURL("image/jpeg", 0.85);
+      ox.putImageData(oi, 0, 0);
+      return out;
     };
-    // Raender von Hand setzen; liefert Ecken (0..1) oder null bei Abbruch
-    const belegAskEdges = (c, q) => new Promise((res) => {
-      const full = [[0, 0], [1, 0], [1, 1], [0, 1]];
-      const done = (v) => { belegAdjRef.current = null; setBelegAdj(null); res(v); };
-      belegAdjRef.current = done;
-      setBelegAdj({ url: c.toDataURL("image/jpeg", 0.85), w: c.width, h: c.height, q: q || full, drag: -1 });
-    });
-    const belegLoad = (url) => new Promise((res, rej) => {
+    window.__mymBoost = belegBoost;
+    const belegMove = (b) => {
+      const toBel = b.cat === "brief";
+      saveBelege(belegRef.current.map((x) => {
+        if (x.id !== b.id) return x;
+        const y = Object.assign({}, x, { sent: 0 });
+        if (toBel) delete y.cat; else { y.cat = "brief"; y.chk = 0; }
+        return y;
+      }));
+      setBelegView("");
+      okFx(toBel ? "In Belege verschoben" : "In Briefe verschoben");
+      if (toBel && b.kind === "img" && b.auto === undefined && appState.belegOcr !== false) belegOcrGo([b.id]);
+    };
+    const belegBoostToggle = async (b) => {
+      try {
+        const rec = await belegTx("readonly", (st) => st.get(b.id));
+        if (!rec || !rec.data) return;
+        let next;
+        if (b.fx && rec.orig) next = { id: b.id, data: rec.orig };
+        else {
+          setBelegBusy("Schrift wird verstärkt …");
+          await new Promise((ok) => setTimeout(ok, 60));
+          const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("img")); im.src = rec.data; });
+          const cv = document.createElement("canvas");
+          cv.width = img.naturalWidth;
+          cv.height = img.naturalHeight;
+          cv.getContext("2d").drawImage(img, 0, 0);
+          const out = belegBoost(cv, true);
+          if (!out) { setBelegBusy(""); return; }
+          next = { id: b.id, data: out.toDataURL("image/jpeg", 0.85), orig: rec.data };
+        }
+        await belegTx("readwrite", (st) => st.put(next));
+        setBelegImgs((m) => Object.assign({}, m, { [b.id]: next.data }));
+        saveBelege(belegRef.current.map((x) => x.id === b.id ? Object.assign({}, x, { fx: next.orig ? 1 : 0 }) : x));
+      } catch (e) { showNotice("Das hat nicht geklappt – bitte noch einmal versuchen"); }
+      setBelegBusy("");
+    };
+    const belegScan = (file, look, crop, info) => new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        const sc = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight));
-        const c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(img.naturalWidth * sc));
-        c.height = Math.max(1, Math.round(img.naturalHeight * sc));
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        res(c);
+        const sc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+        let c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        if (crop) {
+          try {
+            const q = belegFindDoc(c);
+            if (q) c = belegWarp(c, q);
+          } catch (e) {}
+        }
+        let strong = null;
+        if (info && info.auto) {
+          try { strong = belegBoost(c, false); } catch (e) {}
+        }
+        const x = c.getContext("2d");
+        const w2 = c.width, h2 = c.height;
+        if (look) {
+          try {
+            const im = x.getImageData(0, 0, w2, h2), d = im.data, hist = new Uint32Array(256);
+            for (let i = 0; i < d.length; i += 4) { const l = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; d[i] = l; hist[l]++; }
+            const tot = w2 * h2;
+            let acc = 0, lo = 0, hi = 255;
+            for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= tot * 0.02) { lo = v; break; } }
+            acc = 0;
+            for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= tot * 0.3) { hi = v; break; } }
+            lo = Math.min(lo, Math.round(hi * 0.5));
+            if (hi - lo > 20) {
+              const k = 255 / (hi - lo);
+              for (let i = 0; i < d.length; i += 4) { let v = (d[i] - lo) * k; v = v < 0 ? 0 : v > 255 ? 255 : v; d[i] = d[i + 1] = d[i + 2] = v; }
+            } else {
+              for (let i = 0; i < d.length; i += 4) { d[i + 1] = d[i]; d[i + 2] = d[i]; }
+            }
+            x.putImageData(im, 0, 0);
+          } catch (e) {}
+        }
+        if (strong) { info.orig = c.toDataURL("image/jpeg", 0.82); res(strong.toDataURL("image/jpeg", 0.85)); return; }
+        res(c.toDataURL("image/jpeg", 0.82));
       };
-      img.onerror = () => rej(new Error("img"));
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); };
       img.src = url;
     });
-    const belegScan = async (file, look, crop, cam) => {
-      const url = URL.createObjectURL(file);
-      let c;
-      try { c = await belegLoad(url); } finally { URL.revokeObjectURL(url); }
-      if (crop) {
-        let f = null;
-        try { f = belegFindDoc(c, c.width, c.height); } catch (e) {}
-        let q = f && f.sure ? f.q : null;
-        if (!q && cam) {
-          q = await belegAskEdges(c, f && !f.nb ? f.q : null);
-          if (!q) throw new Error("skip");
-        }
-        if (q) c = belegCut(c, q);
-      }
-      return belegOut(c, look);
-    };
-    const belegRecut = async (id) => {
-      try {
-        const c = await belegLoad(belegImgs[id]);
-        let f = null;
-        try { f = belegFindDoc(c, c.width, c.height); } catch (e) {}
-        const q = await belegAskEdges(c, f && f.sure ? f.q : null);
-        if (!q) return;
-        const data = belegOut(belegCut(c, q), appState.belegLook !== false);
-        await belegTx("readwrite", (st) => st.put({ id, data }));
-        setBelegImgs((cur) => Object.assign({}, cur, { [id]: data }));
-        okFx("Ränder angepasst");
-      } catch (e) { showNotice("Das hat nicht geklappt – das Bild bleibt unverändert"); }
-    };
-    // Briefe in einen benannten Ordner legen (und dabei als gesendet markieren)
-    const belegDirAsk = (ids, title, name) => setBelegDir({ ids, title, name: name == null ? "Gesendet " + belegDe(todayStr()) : name });
-    const belegDirSave = () => {
-      const name = belegDir.name.trim();
-      if (!name) return;
-      saveBelege(belegRef.current.map((b) => belegDir.ids.includes(b.id) ? Object.assign({}, b, { sent: b.sent || Date.now(), folder: name }) : b));
-      setBelegDir(null);
-      setBelegView("");
-      okFx("In „" + name + "“ abgelegt");
-    };
-    const belegMarkSent = (test, on) => {
-      saveBelege(belegRef.current.map((b) => b.kind !== "note" && !!b.sent !== on && test(b) ? Object.assign({}, b, { sent: on ? Date.now() : 0, folder: "" }) : b));
-      okFx(on ? "Als gesendet markiert" : "Wieder offen");
-    };
-    const belegParseDate = (text) => {
-      text = String(text || "");
+    // Liest alle Datumsangaben und bewertet sie (Stichwort davor, Uhrzeit daneben, Haeufigkeit, falsche Bedeutungen)
+    const belegDateScores = (raw) => {
       const now = new Date(), maxT = now.getTime() + 864e5, minT = new Date(now.getFullYear() - 5, 0, 1).getTime();
-      const MN = { jan: 1, feb: 2, "mär": 3, mae: 3, mar: 3, apr: 4, mai: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, nov: 11, dez: 12 };
-      const found = [];
-      const add = (y, m, d, idx) => {
-        y = +y; m = +m; d = +d;
-        if (y < 100) y += 2e3;
-        const t = new Date(y, m - 1, d);
-        if (t.getFullYear() !== y || t.getMonth() !== m - 1 || t.getDate() !== d) return;
-        if (t.getTime() > maxT || t.getTime() < minT) return;
-        const before = text.slice(Math.max(0, idx - 28), idx);
-        found.push({ key: y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0"), kw: /(datum|date|rechnungs|beleg|bestell|kauf|\bam:?\s*$)/i.test(before) });
-      };
-      let m;
-      const r1 = /(^|[^\d.\/-])(0?[1-9]|[12]\d|3[01])\s?[.\/-]\s?(0?[1-9]|1[0-2])\s?[.\/-]\s?(20\d{2}|\d{2})(?!\d)/g;
-      while ((m = r1.exec(text))) add(m[4], m[3], m[2], m.index + m[1].length);
-      const r2 = /(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/g;
-      while ((m = r2.exec(text))) add(m[1], m[2], m[3], m.index);
-      const r3 = /(\d{1,2})\.?\s*(Jan|Feb|M[aä]e?r|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)[a-zäö]*\.?\s*(20\d{2})/gi;
-      while ((m = r3.exec(text))) add(m[3], MN[m[2].toLowerCase().slice(0, 3)] || 0, m[1], m.index);
-      if (!found.length) return "";
+      const MN = { jan: 1, feb: 2, "mär": 3, mae: 3, mar: 3, apr: 4, mai: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dez: 12, dec: 12 };
       const sc = {};
-      found.forEach((f) => { sc[f.key] = (sc[f.key] || 0) + 1 + (f.kw ? 3 : 0); });
-      return Object.keys(sc).sort((a, b) => sc[b] - sc[a] || (a < b ? -1 : 1))[0];
+      let order = 0;
+      const D = "[0-9OoQDIl|!SBZ]", num = (v) => +String(v).replace(/[OoQD]/g, "0").replace(/[Il|!]/g, "1").replace(/S/g, "5").replace(/B/g, "8").replace(/Z/g, "2");
+      String(raw || "").split(/\r?\n/).forEach((line, li, lines) => {
+        const taken = [];
+        const add = (y, m, d, idx, len, pts) => {
+          if (taken.some((t) => idx < t[1] && idx + len > t[0])) return;
+          y = num(y); m = +m === m ? m : num(m); d = num(d);
+          if (y < 100) y += 2e3;
+          const t = new Date(y, m - 1, d);
+          if (t.getFullYear() !== y || t.getMonth() !== m - 1 || t.getDate() !== d) return;
+          if (t.getTime() > maxT || t.getTime() < minT) return;
+          taken.push([idx, idx + len]);
+          const before = line.slice(Math.max(0, idx - 30), idx), after = line.slice(idx + len, idx + len + 22), prev = li ? lines[li - 1] : "";
+          let p = pts;
+          if (/(beleg|rechnungs?|bon|kauf|kassen|verkaufs)[\s\-.]*datum/i.test(before)) p += 5;
+          else if (/(datum|dat\.|date|rechnung|beleg|bestell|kauf|\bam:?\s*$|\bvom\s*$)/i.test(before)) p += 3;
+          else if (/datum/i.test(prev)) p += 2;
+          if (/^[^\d]{0,8}([01]?\d|2[0-3])\s?[:.]\s?[0-5]\d/.test(after) || /([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?[^\d]{0,6}$/.test(before)) p += 3;
+          if (/(g(u|ü|ue)[l1I]t|bis\b|geb(oren|urt)|f[aä]llig|zahlbar|zahlungsziel|seit|ablauf|mhd|haltbar|n[aä]chste|stand|liefer|leistungs|zeitraum|version)/i.test(before)) p -= 5;
+          if (/^\s*(-|–|bis)\s*\d/.test(after)) p -= 2;
+          if (now.getTime() - t.getTime() < 400 * 864e5) p += 1;
+          const k = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+          if (!sc[k]) sc[k] = { p: 0, o: order++ };
+          sc[k].p = Math.max(sc[k].p, p) + (sc[k].n ? 1 : 0);
+          sc[k].n = 1;
+        };
+        let m;
+        const run = (re, fn) => { while (m = re.exec(line)) fn(m); };
+        run(/(^|[^\d.\/-])(0?[1-9]|[12]\d|3[01])\s?[.\/-]\s?(0?[1-9]|1[0-2])\s?[.\/-]\s?(20\d{2}|\d{2})(?!\d)/g, (q) => add(q[4], q[3], q[2], q.index + q[1].length, q[0].length - q[1].length, 3));
+        run(/(20\d{2})[-.\/](0[1-9]|1[0-2])[-.\/](0[1-9]|[12]\d|3[01])(?!\d)/g, (q) => add(q[1], q[2], q[3], q.index, q[0].length, 3));
+        run(/(\d{1,2})\s?\.?\s*(Jan|Feb|M[aä]e?r|Apr|Mai|May|Jun|Jul|Aug|Sep|Okt|Oct|Nov|Dez|Dec)[a-zäö]*\.?\s*(20\d{2}|\d{2})(?!\d)/gi, (q) => add(q[3], MN[q[2].toLowerCase().slice(0, 3)] || 0, q[1], q.index, q[0].length, 3));
+        // Lesefehler: O statt 0, l statt 1, Komma/Doppelpunkt statt Punkt, doppelte oder fehlende Trenner
+        run(new RegExp("(^|[^\\dA-Za-z.,\\/-])(" + D + "{2})\\s?[.,;:'\\/\\-_ ]{1,2}\\s?(" + D + "{2})\\s?[.,;:'\\/\\-_ ]{1,2}\\s?(2[0OoQD]" + D + "{2}|" + D + "{2})(?![\\dA-Za-z])", "g"), (q) => { if ((q[2] + q[3] + q[4]).replace(/\D/g, "").length < 4) return; add(q[4], num(q[3]), q[2], q.index + q[1].length, q[0].length - q[1].length, 1); });
+        run(/(^|\D)(0[1-9]|[12]\d|3[01])[.\/-]?(0[1-9]|1[0-2])[.\/-]?(20[23]\d)(?!\d)/g, (q) => { if (/[.\/-]/.test(q[0])) add(q[4], q[3], q[2], q.index + q[1].length, q[0].length - q[1].length, 1); });
+      });
+      return sc;
+    };
+    const belegBestDate = (sc) => {
+      const ks = Object.keys(sc).sort((a, b) => sc[b].p - sc[a].p || sc[a].o - sc[b].o);
+      if (!ks.length) return { d: "", sure: false };
+      const p = sc[ks[0]].p, p2 = ks[1] ? sc[ks[1]].p : -9;
+      return { d: ks[0], sure: p >= 6 && p - p2 >= 2 };
+    };
+    const belegParseDate = (text) => belegBestDate(belegDateScores(text)).d;
+    // Bis zu vier Leseversuche: normal, als ein Textblock, mit verstaerkter Schrift, einzelne Textstellen. Stopp, sobald es eindeutig ist.
+    const belegReadDate = async (worker, rec) => {
+      const sum = {};
+      let strong = null;
+      const alt = async () => {
+        if (strong) return strong;
+        try {
+          const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("img")); im.src = rec.orig || rec.data; });
+          const cv = document.createElement("canvas");
+          cv.width = img.naturalWidth;
+          cv.height = img.naturalHeight;
+          cv.getContext("2d").drawImage(img, 0, 0);
+          const o = belegBoost(cv, true);
+          strong = o ? o.toDataURL("image/jpeg", 0.9) : rec.data;
+        } catch (e) { strong = rec.data; }
+        return strong;
+      };
+      const steps = [["3", () => rec.data], ["6", () => rec.data], ["6", alt], ["11", alt]];
+      let best = { d: "", sure: false };
+      for (const [psm, get] of steps) {
+        try {
+          await worker.setParameters({ tessedit_pageseg_mode: psm });
+          const q = await worker.recognize(await get());
+          const sc = belegDateScores(q && q.data && q.data.text || "");
+          Object.keys(sc).forEach((k) => { const old = sum[k]; const b0 = old ? Math.max(old.b, sc[k].p) : sc[k].p, hits = (old ? old.h : 0) + 1; sum[k] = { b: b0, h: hits, o: old ? old.o : sc[k].o, p: b0 + (b0 > 0 ? 2 * (hits - 1) : 0) }; });
+        } catch (e) {}
+        best = belegBestDate(sum);
+        if (best.sure) break;
+      }
+      return best;
     };
     window.__mymParseDate = belegParseDate;
     const belegOcrRef = (0, import_react.useRef)({ run: false, q: [], total: 0 });
@@ -16001,9 +15975,11 @@ ${stamp}
           try {
             const rec = await belegTx("readonly", (st) => st.get(id));
             if (!rec || !rec.data) continue;
-            const r = await worker.recognize(rec.data);
-            const d = belegParseDate(r && r.data && r.data.text || "");
-            if (d) { hit++; saveBelege(belegRef.current.map((b) => b.id === id ? Object.assign({}, b, { d, auto: true }) : b)); } else miss++;
+            const { d, sure } = await belegReadDate(worker, rec);
+            const now = belegRef.current.find((b) => b.id === id);
+            if (now && now.auto === false) continue;
+            if (d) hit++; else miss++;
+            saveBelege(belegRef.current.map((b) => b.id === id ? Object.assign({}, b, d ? { d, auto: true, chk: sure ? 0 : 1 } : { chk: 1 }) : b));
           } catch (e) { miss++; }
         }
       } catch (e) { fail = true; }
@@ -16025,41 +16001,43 @@ ${stamp}
       } catch (e) {}
       return todayStr();
     };
-    const belegAdd = async (files, look, crop, cam) => {
+    const belegAdd = async (files, look, crop) => {
       const att = belegAttachRef.current;
       const cat = att ? "" : belegCatRef.current || "";
       let list = Array.from(files || []).filter((f) => /^image\//.test(f.type) || /pdf/i.test(f.type) || /\.pdf$/i.test(f.name || ""));
       if (!list.length) { showNotice("Keine Bilder oder PDFs erkannt"); return; }
       if (att) { list = list.slice(0, 1); belegAttachRef.current = null; }
       setBelegBusy("Wird verarbeitet …");
-      let n = 0, skip = 0;
+      let n = 0, boosted = 0;
       const metas = [], imgs = {}, ocrIds = [];
       for (const f of list) {
         if (list.length > 1) setBelegBusy("Wird verarbeitet … " + (n + 1) + " von " + list.length);
         try {
           const isPdf = /pdf/i.test(f.type) || /\\.pdf$/i.test(f.name || "");
-          const data = isPdf ? await belegReadFile(f) : await belegScan(f, look, crop, cam);
+          const info = { auto: appState.belegFade !== false };
+          const data = isPdf ? await belegReadFile(f) : await belegScan(f, look, crop, info);
+          const fx = info.orig ? 1 : 0;
+          if (fx) boosted++;
           const id = att || newId("bl") + Math.floor(Math.random() * 1e3);
-          await belegTx("readwrite", (st) => st.put({ id, data }));
+          await belegTx("readwrite", (st) => st.put(info.orig ? { id, data, orig: info.orig } : { id, data }));
           if (att) {
-            saveBelege(belegRef.current.map((b) => b.id === att ? Object.assign({}, b, { kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", sent: 0 }) : b));
+            saveBelege(belegRef.current.map((b) => b.id === att ? Object.assign({}, b, { kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", sent: 0, fx }) : b));
           } else {
-            metas.push(Object.assign({ id, d: belegFileDate(f), kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", note: "", sent: 0, ts: Date.now() + n }, cat ? { cat } : {}));
+            metas.push(Object.assign({ id, d: belegFileDate(f), kind: isPdf ? "pdf" : "img", name: isPdf ? f.name || "Beleg.pdf" : "", note: "", sent: 0, fx, ts: Date.now() + n }, cat ? { cat } : {}));
             if (!isPdf && !cat) ocrIds.push(id);
           }
           imgs[id] = data;
           n++;
-        } catch (e) { if (e && e.message === "skip") skip++; }
+        } catch (e) {}
       }
       setBelegBusy("");
       if (n) {
         if (metas.length) saveBelege([...belegRef.current, ...metas]);
         setBelegImgs((cur) => Object.assign({}, cur, imgs));
         if (att) { setBelegCam(false); setBelegCamN(0); }
-        okFx(att ? "Beleg hinzugefügt" : cat ? (n === 1 ? "Brief gespeichert" : n + " Briefe gespeichert") : n === 1 ? "Beleg gespeichert" : n + " Belege gespeichert");
+        okFx((att ? "Beleg hinzugefügt" : cat ? (n === 1 ? "Brief gespeichert" : n + " Briefe gespeichert") : n === 1 ? "Beleg gespeichert" : n + " Belege gespeichert") + (boosted ? " – blasse Schrift verstärkt" : ""));
         if (ocrIds.length && appState.belegOcr !== false) belegOcrGo(ocrIds);
-      } else if (skip) { if (att) belegAttachRef.current = att; } else setStorageWarning(true);
-      return n;
+      } else setStorageWarning(true);
     };
     (0, import_react.useEffect)(() => {
       if (!showBelege) return;
@@ -16220,7 +16198,8 @@ ${stamp}
     };
     const belegSend = async (mk, force) => {
       const isBr = mk === "brief";
-      const inSel = (b) => isBr ? b.cat === "brief" : b.cat !== "brief" && belegKey(b.d) === mk;
+      const isAll = mk === "all" || mk === "allopen";
+      const inSel = (b) => isBr ? b.cat === "brief" : b.cat !== "brief" && (isAll ? mk === "all" || !b.sent : belegKey(b.d) === mk);
       const tSubj = isBr ? appState.taxBriefSubject || BRIEF_SUBJ_DEF : appState.taxSubject || BELEG_SUBJ_DEF;
       const tBody = isBr ? appState.taxBriefBody || BRIEF_BODY_DEF : appState.taxBody || BELEG_BODY_DEF;
       const missN = isBr ? 0 : belegRef.current.filter((b) => inSel(b) && b.kind === "note").length;
@@ -16232,10 +16211,11 @@ ${stamp}
       let tokP = null;
       if (useDraft) { tokP = belegGmailToken(); tokP.catch(() => {}); }
       const items = belegRef.current.filter((b) => inSel(b) && b.kind !== "note" && (!isBr || !b.sent)).sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
-      if (!items.length) { showNotice(isBr ? "Es gibt keine Briefe, die noch nicht gesendet wurden" : "In diesem Monat gibt es noch keinen Beleg zum Senden"); return; }
+      if (!items.length) { showNotice(isBr ? "Es gibt keine Briefe, die noch nicht gesendet wurden" : isAll ? "Es gibt keine Belege zum Senden" : "In diesem Monat gibt es noch keinen Beleg zum Senden"); return; }
       setBelegBusy(isBr ? "Briefe werden vorbereitet …" : "Belege werden vorbereitet …");
       const files = [];
-      const folder = isBr ? "Briefe_" + todayStr() : "Belege_" + BELEG_MON[+mk.slice(5, 7) - 1] + "_" + mk.slice(0, 4);
+      const allK = isAll ? belegAllKeys(mk === "allopen") : [];
+      const folder = isBr ? "Briefe_" + todayStr() : isAll ? "Belege_" + allK[0] + (allK.length > 1 ? "_bis_" + allK[allK.length - 1] : "") : "Belege_" + BELEG_MON[+mk.slice(5, 7) - 1] + "_" + mk.slice(0, 4);
       try {
         const all = await belegTx("readonly", (st) => st.getAll());
         const map = {};
@@ -16245,7 +16225,7 @@ ${stamp}
           const r = map[b.id];
           if (!r) return;
           cnt[b.d] = (cnt[b.d] || 0) + 1;
-          files.push({ base: (isBr ? "Brief_" : "Beleg_") + b.d + "_" + String(cnt[b.d]).padStart(2, "0") + (b.kind === "pdf" ? ".pdf" : ".jpg"), bytes: belegBytes(r.data), pdf: b.kind === "pdf" });
+          files.push({ sub: isAll ? belegKey(b.d) + "_" + BELEG_MON[+b.d.slice(5, 7) - 1].replace("ä", "ae") + "/" : "", base: (isBr ? "Brief_" : "Beleg_") + b.d + "_" + String(cnt[b.d]).padStart(2, "0") + (b.kind === "pdf" ? ".pdf" : ".jpg"), bytes: belegBytes(r.data), pdf: b.kind === "pdf" });
         });
         if (!files.length) throw new Error("empty");
       } catch (e) {
@@ -16293,7 +16273,7 @@ ${stamp}
         files.filter((f) => f.pdf).forEach((f) => atts.push({ name: f.base, blob: new Blob([f.bytes], { type: "application/pdf" }), type: "application/pdf" }));
         const markDone = () => {
           saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b));
-          belegDirAsk(items.map((b) => b.id), "Gesendete Briefe ablegen");
+          okFx("Als gesendet markiert");
         };
         const done = () => askConfirm("Hast du die E-Mail mit den Briefen abgeschickt?", markDone, "Ja, gesendet");
         if (useDraft) {
@@ -16355,7 +16335,7 @@ ${stamp}
           const zipName = folder + ".zip";
           const subject = belegFill(tSubj, mk, items.length);
           const body = belegFill(tBody, mk, items.length);
-          const zip = belegZip(files.map((f) => ({ name: folder + "/" + f.base, bytes: f.bytes })));
+          const zip = belegZip(files.map((f) => ({ name: folder + "/" + (f.sub || "") + f.base, bytes: f.bytes })));
           const d = await belegDraft(tok, (appState.taxMail || "").trim(), subject, body, [{ name: zipName, blob: zip, type: "application/zip" }]);
           setBelegBusy("");
           if (!appState.belegGmailOk) saveAppState(Object.assign({}, appState, { belegGmailOk: true }));
@@ -16389,7 +16369,7 @@ ${stamp}
         const subject = belegFill(tSubj, mk, items.length) + suffix;
         const body = belegFill(tBody, mk, items.length) + (np > 1 ? "\n\n(Teil " + (pi + 1) + " von " + np + ")" : "");
         const zipName = folder + (np > 1 ? "_Teil" + (pi + 1) : "");
-        const zip = belegZip(pf.map((f) => ({ name: folder + "/" + f.base, bytes: f.bytes })));
+        const zip = belegZip(pf.map((f) => ({ name: folder + "/" + (f.sub || "") + f.base, bytes: f.bytes })));
         const next = () => {
           if (pi + 1 < np) askConfirm("Hast du die E-Mail" + suffix + " abgeschickt? Dann geht es mit Teil " + (pi + 2) + " von " + np + " weiter.", () => sendPart(pi + 1), "Weiter mit Teil " + (pi + 2));
           else askConfirm(isBr ? "Hast du die E-Mail mit den Briefen abgeschickt?" : "Hast du die E-Mail mit den Belegen für " + belegLabel(mk) + " abgeschickt?", markSent, "Ja, gesendet");
@@ -16452,7 +16432,7 @@ ${stamp}
       let dead = false;
       (async () => {
         try {
-          const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false });
+          const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } }, audio: false });
           if (dead) { s.getTracks().forEach((t) => t.stop()); return; }
           belegStreamRef.current = s;
           const v = belegVideoRef.current;
@@ -16469,92 +16449,18 @@ ${stamp}
         belegStreamRef.current = null;
       };
     }, [belegCam]);
-    // Live-Rahmen im Kamerabild
-    (0, import_react.useEffect)(() => {
-      if (!belegCam || appState.belegCrop === false) return;
-      let dead = false, tm = 0, miss = 9;
-      const tick = () => {
-        if (dead) return;
-        const v = belegVideoRef.current, ln = belegLineRef.current, t0 = performance.now();
-        if (v && v.videoWidth && ln && !belegAdjRef.current && !belegShotRef.current) {
-          let f = null;
-          try { f = belegFindDoc(v, v.videoWidth, v.videoHeight, 256); } catch (e) {}
-          ln.ownerSVGElement.setAttribute("viewBox", "0 0 " + v.videoWidth + " " + v.videoHeight);
-          if (f && f.sure) {
-            miss = 0;
-            ln.setAttribute("points", f.q.map((p) => p[0] * v.videoWidth + "," + p[1] * v.videoHeight).join(" "));
-          } else miss++;
-          ln.style.opacity = miss < 3 ? 1 : 0;
-          setBelegEdge(miss < 3);
-        }
-        tm = setTimeout(tick, Math.max(120, (performance.now() - t0) * 2));
-      };
-      tm = setTimeout(tick, 400);
-      return () => { dead = true; clearTimeout(tm); setBelegEdge(false); };
-    }, [belegCam, appState.belegCrop]);
     const belegShot = () => {
       const v = belegVideoRef.current;
-      if (!v || !v.videoWidth || belegShotRef.current) return;
-      belegShotRef.current = true;
+      if (!v || !v.videoWidth) return;
       const cv = document.createElement("canvas");
       cv.width = v.videoWidth;
       cv.height = v.videoHeight;
       cv.getContext("2d").drawImage(v, 0, 0);
-      cv.toBlob(async (bl) => {
-        try {
-          if (bl) {
-            const n = await belegAdd([new File([bl], "scan.jpg", { type: "image/jpeg" })], appState.belegLook !== false, appState.belegCrop !== false, true);
-            if (n) setBelegCamN((x) => x + n);
-          }
-        } finally { belegShotRef.current = false; }
+      cv.toBlob((bl) => {
+        if (!bl) return;
+        setBelegCamN((n) => n + 1);
+        belegAdd([new File([bl], "scan.jpg", { type: "image/jpeg" })], appState.belegLook !== false, appState.belegCrop !== false);
       }, "image/jpeg", 0.92);
-    };
-    const renderBelegAdj = () => {
-      const H = import_react.default.createElement;
-      if (!belegAdj) return null;
-      const A = belegAdj, W = A.w, HH = A.h, pad = Math.max(W, HH) * 0.05, u = Math.max(W / 340, HH / 560);
-      const pos = (ev) => { const sv = ev.currentTarget, p = sv.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const z = p.matrixTransform(sv.getScreenCTM().inverse()); return [z.x / W, z.y / HH]; };
-      const down = (ev) => {
-        const p = pos(ev);
-        let bi = 0, bd = 1e9;
-        A.q.forEach((c, i) => { const d = Math.hypot((c[0] - p[0]) * W, (c[1] - p[1]) * HH); if (d < bd) { bd = d; bi = i; } });
-        belegGrabRef.current = { i: bi, p, c: A.q[bi] };
-        try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) {}
-        setBelegAdj(Object.assign({}, A, { drag: bi }));
-      };
-      const move = (ev) => {
-        const g = belegGrabRef.current;
-        if (!g) return;
-        const p = pos(ev), cl = (v) => Math.min(1, Math.max(0, v));
-        setBelegAdj((a) => a && Object.assign({}, a, { q: a.q.map((c, i) => i === g.i ? [cl(g.c[0] + p[0] - g.p[0]), cl(g.c[1] + p[1] - g.p[1])] : c) }));
-      };
-      const up = () => { belegGrabRef.current = null; setBelegAdj((a) => a && Object.assign({}, a, { drag: -1 })); };
-      const pts = A.q.map((p) => [p[0] * W, p[1] * HH]);
-      const area = Math.abs(A.q.reduce((s, a, i) => { const b = A.q[(i + 1) % 4]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
-      const convex = A.q.every((a, i) => { const b = A.q[(i + 1) % 4], c = A.q[(i + 2) % 4]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0; });
-      const ok = convex && area > 0.02;
-      const dp = A.drag >= 0 ? pts[A.drag] : null, R = 52 * u, lx = dp && dp[0] < W / 2 ? W - R : R, ly = R;
-      return H("div", { key: "belegadj", className: "bel-cam bel-adj", role: "dialog", "aria-label": "Ränder anpassen" },
-        H("div", { className: "bel-adj-t" }, "Ecken auf die Blattränder ziehen"),
-        H("svg", { className: "bel-adj-svg", viewBox: [-pad, -pad, W + 2 * pad, HH + 2 * pad].join(" "), onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up },
-          H("image", { href: A.url, width: W, height: HH }),
-          H("path", { d: "M0 0H" + W + "V" + HH + "H0Z M" + pts.map((p) => p.join(" ")).join("L") + "Z", fill: "rgba(0,0,0,0.5)", fillRule: "evenodd" }),
-          H("polygon", { points: pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#2E9E5B", strokeWidth: 2.5 * u }),
-          pts.map((p, i) => H("circle", { key: i, cx: p[0], cy: p[1], r: 11 * u, fill: "rgba(255,255,255,0.35)", stroke: "#fff", strokeWidth: 2.5 * u })),
-          dp ? H("g", null,
-            H("clipPath", { id: "beladjc" }, H("circle", { cx: lx, cy: ly, r: R })),
-            H("circle", { cx: lx, cy: ly, r: R, fill: "#000" }),
-            H("g", { clipPath: "url(#beladjc)" }, H("image", { href: A.url, width: W * 2.5, height: HH * 2.5, x: lx - dp[0] * 2.5, y: ly - dp[1] * 2.5 })),
-            H("path", { d: "M" + (lx - 12 * u) + " " + ly + "h" + 24 * u + "M" + lx + " " + (ly - 12 * u) + "v" + 24 * u, stroke: "#2E9E5B", strokeWidth: 2 * u }),
-            H("circle", { cx: lx, cy: ly, r: R, fill: "none", stroke: "#fff", strokeWidth: 2 * u })
-          ) : null
-        ),
-        H("div", { className: "bel-adj-bar" },
-          H("button", { onClick: () => belegAdjRef.current && belegAdjRef.current(null) }, "Abbrechen"),
-          H("button", { onClick: () => setBelegAdj(Object.assign({}, A, { q: [[0, 0], [1, 0], [1, 1], [0, 1]] })) }, "Ganzes Bild"),
-          H("button", { disabled: !ok, style: { opacity: ok ? 1 : 0.4 }, onClick: () => ok && belegAdjRef.current && belegAdjRef.current(A.q) }, "Übernehmen")
-        )
-      );
     };
     const renderBelegCam = () => {
       const H = import_react.default.createElement;
@@ -16562,11 +16468,8 @@ ${stamp}
       return H(
         "div",
         { key: "belegcam", className: "bel-cam", role: "dialog", "aria-label": "Beleg scannen" },
-        H("div", { className: "bel-cam-view" },
-          H("video", { ref: belegVideoRef, className: "bel-cam-video", autoPlay: true, playsInline: true, muted: true }),
-          H("svg", { className: "bel-cam-line", "aria-hidden": "true" }, H("polygon", { ref: belegLineRef, points: "", style: { opacity: 0 } }))
-        ),
-        H("div", { className: "bel-cam-hint" }, belegBusy || (appState.belegCrop === false ? "Blatt ausrichten und auslösen" : belegEdge ? "Ränder erkannt – auslösen" : "Ganzes Blatt mit allen vier Ecken ins Bild nehmen")),
+        H("video", { ref: belegVideoRef, className: "bel-cam-video", autoPlay: true, playsInline: true, muted: true }),
+        H("div", { className: "bel-cam-hint" }, belegBusy || "Beleg im Bild ausrichten und auslösen"),
         H("div", { className: "bel-cam-bar" },
           H("button", { className: "bel-cam-side", onClick: () => { belegAttachRef.current = null; setBelegCam(false); setBelegCamN(0); } }, belegCamN ? "Fertig (" + belegCamN + ")" : "Abbrechen"),
           H("button", { className: "bel-cam-shot", "aria-label": "Foto aufnehmen", onClick: belegShot }),
@@ -16667,7 +16570,6 @@ ${stamp}
       };
       belegPickRef.current = pick;
       const cur = belegView ? belege.find((b) => b.id === belegView) : null;
-      const belegDirs = belege.filter((b) => b.cat === "brief" && b.sent).sort((a, b) => b.sent - a.sent).map((b) => b.folder || "Gesendet").filter((n, i, l) => l.indexOf(n) === i);
       const foldHead = (key, title, hint, red) => {
         const op = !!belegFold[key];
         return H("button", { key: "fh" + key, className: "bel-fold-h", "aria-expanded": op, onClick: () => setBelegFold((c) => Object.assign({}, c, { [key]: !c[key] })) }, H("span", { className: "bel-set-h" }, title), hint ? H("span", { className: "bel-fold-hint" + (red ? " red" : "") }, hint) : null, H("span", { className: "am-larr" }, op ? "\u25B4" : "\u25BE"));
@@ -16701,12 +16603,9 @@ ${stamp}
         (() => {
           const BL = belege.filter((b) => b.cat === "brief").sort((a, b) => a.ts - b.ts);
           const bopen = BL.filter((b) => !b.sent).length;
-          const briefTh = (b) => H("button", { key: b.id, className: "bel-th", onClick: () => setBelegView(b.id), "aria-label": "Brief ansehen" },
-            b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Brief" }),
-            H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : "")));
           return H("div", { key: "briefe", className: "bel-month" },
             H("div", { className: "bel-month-h" },
-              H("div", { className: "bel-month-t" }, H("b", null, "Briefe"), H("span", { className: "bel-month-s" }, !BL.length ? "Noch keine Briefe" : bopen ? bopen + (bopen === 1 ? " offener Brief" : " offene Briefe") : "Alles gesendet ✓")),
+              H("div", { className: "bel-month-t" }, H("b", null, "Briefe"), H("span", { className: "bel-month-s" }, BL.length + (BL.length === 1 ? " Brief" : " Briefe") + (bopen ? " · " + bopen + " offen" : BL.length ? " · gesendet ✓" : ""))),
               H("button", { className: "bel-send", disabled: !bopen, style: { opacity: bopen ? 1 : 0.45 }, onClick: () => belegSend("brief") }, "Senden")
             ),
             H("div", { className: "bel-brief-act" },
@@ -16714,18 +16613,26 @@ ${stamp}
               H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; pick(false); } }, "🗂️ Datei"),
               H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; clip(); } }, "📋 Einfügen")
             ),
-            bopen ? H("div", { className: "bel-grid" }, BL.filter((b) => !b.sent).map(briefTh)) : null,
-            bopen ? H("button", { className: "bel-btn row", style: { width: "100%", marginTop: 10 }, onClick: () => belegDirAsk(BL.filter((b) => !b.sent).map((b) => b.id), bopen === 1 ? "Brief ablegen" : bopen + " Briefe ablegen") }, "Alle als gesendet markieren") : null,
-            belegDirs.map((n) => {
-              const inn = BL.filter((b) => b.sent && (b.folder || "Gesendet") === n), op = !!belegFold["o:" + n];
-              return H(import_react.default.Fragment, { key: "o:" + n },
-                H("button", { className: "bel-sent-h", "aria-expanded": op, onClick: () => setBelegFold((c) => Object.assign({}, c, { ["o:" + n]: !op })) }, H("span", { className: "bel-sent-n" }, "📁 " + n), H("span", { className: "bel-sent-c" }, inn.length + (op ? "  ▴" : "  ▾"))),
-                op ? H("div", { className: "bel-grid" }, inn.map(briefTh)) : null,
-                op ? H("button", { className: "bel-btn row", style: { width: "100%", margin: "10px 0" }, onClick: () => belegDirAsk(inn.map((b) => b.id), "Ordner umbenennen", n) }, "Ordner umbenennen") : null
-              );
-            })
+            BL.length ? H("div", { className: "bel-grid" }, BL.map((b) => H("button", { key: b.id, className: "bel-th", onClick: () => setBelegView(b.id), "aria-label": "Brief ansehen" },
+              b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Brief" }),
+              H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
+            ))) : null
           );
         })(),
+        keys.length > 1 ? (() => {
+          const AL = belege.filter((b) => b.cat !== "brief" && b.kind !== "note"), op = AL.filter((b) => !b.sent).length;
+          if (!AL.length) return null;
+          return H("div", { key: "alle", className: "bel-month" },
+            H("div", { className: "bel-month-h" },
+              H("div", { className: "bel-month-t" }, H("b", null, "Alle Monate"), H("span", { className: "bel-month-s" }, AL.length + (AL.length === 1 ? " Beleg" : " Belege") + (op ? " · " + op + " offen" : " · gesendet ✓"))),
+              op && op < AL.length ? null : H("button", { className: "bel-send", onClick: () => belegSend("all") }, "Alle senden")
+            ),
+            op && op < AL.length ? H("div", { className: "bel-brief-act" },
+              H("button", { className: "bel-btn small", onClick: () => belegSend("all") }, "Alle senden"),
+              H("button", { className: "bel-btn small", onClick: () => belegSend("allopen") }, "Nur offene")
+            ) : null
+          );
+        })() : null,
         keys.length ? keys.map((k) => {
           const L = byMonth[k].slice().sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
           const open = L.filter((b) => !b.sent && b.kind !== "note").length, miss = L.filter((b) => b.kind === "note").length, docs = L.length - miss;
@@ -16736,7 +16643,7 @@ ${stamp}
             ),
             H("div", { className: "bel-grid" }, L.map((b) => b.kind === "note" ? H("button", { key: b.id, className: "bel-th miss", onClick: () => setBelegView(b.id), "aria-label": "Eintrag ohne Beleg " + (b.note || "") }, H("span", { className: "bel-note-t" }, b.note || "Eintrag"), H("span", { className: "bel-th-d bel-th-red" }, "Beleg hinzufügen")) : H("button", { key: b.id, className: "bel-th" + (b.sent ? " sent" : ""), onClick: () => setBelegView(b.id), "aria-label": "Beleg " + belegDe(b.d) },
               b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Beleg" }),
-              H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
+              H("span", { className: "bel-th-d" + (b.chk ? " bel-th-red" : "") }, b.chk ? "Datum prüfen" : belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
             )))
           );
         }) : H("div", { className: "area-edit-note" }, "Noch keine Belege."),
@@ -16796,6 +16703,7 @@ ${stamp}
           ),
           H("div", { className: "am-checklist" },
             row("Automatisch zuschneiden", crop, () => saveAppState(Object.assign({}, appState, { belegCrop: !crop }))),
+            row("Verblasste Belege automatisch verstärken", appState.belegFade !== false, () => saveAppState(Object.assign({}, appState, { belegFade: appState.belegFade === false }))),
             row("Datum automatisch erkennen (Internet nötig)", appState.belegOcr !== false, () => saveAppState(Object.assign({}, appState, { belegOcr: appState.belegOcr === false }))),
             row("Scan-Optik (kontrastreich, schwarz-weiß)", look, () => saveAppState(Object.assign({}, appState, { belegLook: !look }))),
             row("Erinnerung an die Belege", appState.taxRemind !== false, () => saveAppState(Object.assign({}, appState, { taxRemind: appState.taxRemind === false })))
@@ -16808,24 +16716,15 @@ ${stamp}
           H("div", { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 10, maxHeight: "88dvh", overflowY: "auto" }, onClick: (ev) => ev.stopPropagation() },
             cur.kind === "note" ? H("div", { className: "bel-miss-box" }, "Beleg fehlt noch") : cur.kind === "pdf" || !belegImgs[cur.id] ? H("div", { className: "bel-pdf-big" }, "📄 " + (cur.name || "Beleg")) : H("img", { className: "bel-big", src: belegImgs[cur.id], alt: "Beleg" }),
             H("label", { className: "bel-date" }, H("span", null, "Notiz"), H("input", { className: "goal-reward-input", placeholder: "z. B. Amazon Handy", value: cur.note || "", onChange: (ev) => saveBelege(belegRef.current.map((b) => b.id === cur.id ? Object.assign({}, b, { note: ev.target.value }) : b)) })),
-            H("label", { className: "bel-date" }, H("span", null, "Belegdatum"), H("input", { type: "date", className: "goal-reward-input", value: cur.d, onChange: (ev) => { if (ev.target.value) saveBelege(belegRef.current.map((b) => b.id === cur.id ? Object.assign({}, b, { d: ev.target.value, sent: 0, auto: false }) : b)); } })),
+            H("label", { className: "bel-date" }, H("span", null, "Belegdatum"), H("input", { type: "date", className: "goal-reward-input", value: cur.d, onChange: (ev) => { if (ev.target.value) saveBelege(belegRef.current.map((b) => b.id === cur.id ? Object.assign({}, b, { d: ev.target.value, sent: 0, auto: false, chk: 0 }) : b)); } })),
+            cur.chk ? H("button", { className: "bel-btn row bel-red-btn", onClick: () => saveBelege(belegRef.current.map((b) => b.id === cur.id ? Object.assign({}, b, { auto: false, chk: 0 }) : b)) }, "Datum unsicher – stimmt so") : null,
             cur.kind === "note" ? H("button", { className: "bel-btn row bel-red-btn", onClick: () => { belegAttachRef.current = cur.id; setBelegView(""); setBelegCamN(0); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) setBelegCam(true); else pick(true, cur.id); } }, "Beleg scannen") : null,
             cur.kind === "note" ? H("button", { className: "bel-btn row bel-red-btn", onClick: () => { const id = cur.id; setBelegView(""); pick(false, id); } }, "Datei wählen") : null,
             cur.kind === "pdf" ? H("button", { className: "bel-btn row", onClick: () => { try { const u = URL.createObjectURL(new Blob([belegBytes(belegImgs[cur.id])], { type: "application/pdf" })); window.open(u, "_blank"); } catch (e) {} } }, "Öffnen") : null,
-            cur.kind !== "note" ? H("button", { className: "bel-btn row", "aria-pressed": !!cur.sent, onClick: () => cur.cat === "brief" && !cur.sent ? belegDirAsk([cur.id], "Brief ablegen") : belegMarkSent((b) => b.id === cur.id, !cur.sent) }, cur.sent ? "Wieder als offen markieren" : "Als gesendet markieren") : null,
-            cur.cat === "brief" && cur.sent ? H("button", { className: "bel-btn row", onClick: () => belegDirAsk([cur.id], "In anderen Ordner legen", cur.folder || "Gesendet") }, "Ordner ändern") : null,
-            cur.kind === "img" && belegImgs[cur.id] ? H("button", { className: "bel-btn row", onClick: () => belegRecut(cur.id) }, "Ränder anpassen") : null,
+            cur.kind === "img" && belegImgs[cur.id] ? H("button", { className: "bel-btn row", disabled: !!belegBusy, onClick: () => belegBoostToggle(cur) }, cur.fx ? "Original anzeigen" : "Blasse Schrift verstärken") : null,
+            cur.kind !== "note" ? H("button", { className: "bel-btn row", onClick: () => belegMove(cur) }, cur.cat === "brief" ? "In Belege verschieben" : "In Briefe verschieben") : null,
             H("button", { className: "bel-btn row", onClick: () => askConfirm(cur.kind === "note" ? "Diesen Eintrag wirklich löschen?" : "Diesen Beleg wirklich löschen?", () => { belegTx("readwrite", (st) => st.delete(cur.id)).catch(() => {}); saveBelege(belegRef.current.filter((b) => b.id !== cur.id)); setBelegView(""); }, "Löschen") }, "Löschen"),
             H("button", { className: "bel-btn row", onClick: () => setBelegView("") }, "Schließen")
-          )
-        ) : null,
-        belegDir ? H("div", { className: "day-modal-backdrop", style: { zIndex: 1270 }, onClick: () => setBelegDir(null) },
-          H("div", { className: "day-modal", style: { display: "flex", flexDirection: "column", gap: 10, textAlign: "left" }, onClick: (ev) => ev.stopPropagation() },
-            H("div", { className: "day-modal-title", style: { fontSize: 18 } }, belegDir.title),
-            H("input", { className: "goal-reward-input", "aria-label": "Name des Ordners", placeholder: "Name des Ordners", maxLength: 60, value: belegDir.name, onFocus: (ev) => ev.target.select(), onChange: (ev) => setBelegDir(Object.assign({}, belegDir, { name: ev.target.value })), onKeyDown: (ev) => { if (ev.key === "Enter") belegDirSave(); } }),
-            belegDirs.some((n) => n !== belegDir.name) ? H("div", { className: "bel-dirs" }, belegDirs.filter((n) => n !== belegDir.name).map((n) => H("button", { key: n, className: "bel-send", onClick: () => setBelegDir(Object.assign({}, belegDir, { name: n })) }, "📁 " + n))) : null,
-            H("button", { className: "bel-btn row", disabled: !belegDir.name.trim(), style: { opacity: belegDir.name.trim() ? 1 : 0.45 }, onClick: belegDirSave }, "Speichern"),
-            H("button", { className: "bel-btn row", onClick: () => setBelegDir(null) }, "Abbrechen")
           )
         ) : null,
         belegNew ? H("div", { className: "day-modal-backdrop", style: { zIndex: 1260 }, onClick: () => setBelegNew(null) },
@@ -17841,9 +17740,7 @@ ${stamp}
       };
       if (guideStep >= 0) return go(() => guideEnd());
       if (mailSheet) return go(() => setMailSheet(null));
-      if (belegAdj) return go(() => belegAdjRef.current && belegAdjRef.current(null));
       if (belegCam) return go(() => { belegAttachRef.current = null; setBelegCam(false); setBelegCamN(0); });
-      if (belegDir) return go(() => setBelegDir(null));
       if (belegView) return go(() => setBelegView(""));
       if (showBelege) return go(() => setShowBelege(false));
       if (showLesen) return go(() => setShowLesen(false));
@@ -17918,7 +17815,7 @@ ${stamp}
         } catch (e) {
         }
       }
-    }, [showLauncher, showSettings, showAlarmSettings, leadWiz, amViewer, amCust, activeTab, subView, bookPickerOpen, addingNotebook, amAdd, showAreaEdit, showKpi, showLesen, showBelege, belegView, belegCam, belegAdj, belegDir, mailSheet, guideStep]);
+    }, [showLauncher, showSettings, showAlarmSettings, leadWiz, amViewer, amCust, activeTab, subView, bookPickerOpen, addingNotebook, amAdd, showAreaEdit, showKpi, showLesen, showBelege, belegView, belegCam, mailSheet, guideStep]);
     const [cqDraft, setCqDraft] = (0, import_react.useState)("");
     (0, import_react.useEffect)(() => {
       if (!ready || !questions.length || !customers.length) return;
@@ -20185,7 +20082,6 @@ window.__mymPlan || (window.__mymPlan = (function () {
         renderKpi(),
         renderBelege(),
         renderBelegCam(),
-        renderBelegAdj(),
         renderLesen(),
         H(
           "div",
@@ -22569,16 +22465,8 @@ window.__mymPlan || (window.__mymPlan = (function () {
     html .bel-date { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
     html .bel-date input { width: auto; flex: none; }
     html .bel-cam { position: fixed; inset: 0; z-index: 1300; background: #000; display: flex; flex-direction: column; }
-    html .bel-cam-view { position: relative; flex: 1; min-height: 0; }
-    html .bel-cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
-    html .bel-cam-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    html .bel-cam-line polygon { fill: rgba(46, 158, 91, 0.16); stroke: #2E9E5B; stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: opacity 0.2s ease; }
-    html .bel-adj { z-index: 1310; }
-    html .bel-adj-t { flex: none; padding: max(16px, env(safe-area-inset-top, 0px)) 16px 10px; text-align: center; color: #fff; font-size: 15px; }
-    html .bel-adj-svg { flex: 1; min-height: 0; width: 100%; touch-action: none; }
-    html .bel-adj-bar { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 14px 14px calc(18px + env(safe-area-inset-bottom, 0px)); }
-    html .bel-adj-bar button { padding: 13px 4px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.4); background: none; color: #fff; font: inherit; font-size: 14px; letter-spacing: 0; cursor: pointer; }
-    html .bel-cam-hint { position: absolute; top: max(16px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88%; padding: 7px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.62); text-align: center; color: #fff; font-size: 14px; pointer-events: none; z-index: 1; }
+    html .bel-cam-video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000; }
+    html .bel-cam-hint { position: absolute; top: max(16px, env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; color: #fff; font-size: 14px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); pointer-events: none; }
     html .bel-cam-bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 18px 22px calc(22px + env(safe-area-inset-bottom, 0px)); background: #000; }
     html .bel-cam-side { flex: 1; color: #fff; font: inherit; font-size: 16px; background: none; border: 0; text-align: left; cursor: pointer; }
     html .bel-cam-side.ghost { cursor: default; }
@@ -22602,10 +22490,6 @@ window.__mymPlan || (window.__mymPlan = (function () {
     html .am-lchip-date input { border: 0; background: none; color: inherit; font: inherit; font-size: 13px; width: 112px; padding: 3px 0; min-width: 0; }
 
     html .bel-brief-act { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
-    html .bel-sent-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    html .bel-sent-c { flex: none; padding-left: 10px; opacity: 0.7; white-space: pre; }
-    html .bel-dirs { display: flex; flex-wrap: wrap; gap: 8px; max-height: 96px; overflow-y: auto; }
-    html .bel-sent-h { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 8px; padding: 12px 2px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; letter-spacing: 0; cursor: pointer; }
     html .bel-btn.small { flex-direction: row; padding: 10px 4px; font-size: 13.5px; border-radius: 14px; }
 
     html .vt-edit { display: flex; flex-direction: column; gap: 8px; }
@@ -22804,12 +22688,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
       background-color: rgba(var(--ac-rgb), 0.14); background-image: none; border-color: var(--amber); color: var(--amber); font-weight: 400;
       animation: prCheck 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
     }
-    /* Abgehakt ist immer gruen, in jedem Design */
-    html .md-root :is(.goal-toggle.done, .goal-toggle.big.done, .habit-check.checked, .mini-check.checked, .wt-check.checked, .am-chk-row.on .am-chk-box, .am-lchip.on .am-chk-box) {
-      background: #2E9E5B !important; border-color: #2E9E5B !important; color: #fff !important;
-    }
-    html .md-root .habit-check.checked { box-shadow: none; }
-    @keyframes prCheck { 0% { box-shadow: 0 0 0 0 rgba(var(--ac-rgb), 0.5); } 100% { box-shadow: 0 0 0 10px rgba(var(--ac-rgb), 0); } }
+    @keyframes prCheck { 0% { box-shadow: 0 0 0 0 rgba(var(--chk-rgb), 0.5); } 100% { box-shadow: 0 0 0 10px rgba(var(--chk-rgb), 0); } }
     html .md-root[data-prestige]:where(:not([data-prestige="off"])) .am-chk-row.on, html .md-root[data-prestige]:where(:not([data-prestige="off"])) .am-lchip.on { border-color: var(--amber); background: rgba(var(--ac-rgb), 0.07); }
     html .md-root[data-prestige]:where(:not([data-prestige="off"])) .mini-input.done { opacity: 0.55; transition: opacity 0.4s ease; }
     /* Best\u00E4tigung (gro\u00DFer Kreis) -> feiner Rahmen, ruhiges Einblenden */
@@ -23015,6 +22894,13 @@ window.__mymPlan || (window.__mymPlan = (function () {
       39% { transform: scale(1.12) rotate(-10deg); }
       56%, 100% { opacity: 1; transform: scale(1) rotate(-10deg); }
     }
+    /* Alle abgehakten Kaestchen einheitlich gruen, in jedem Design (nur der schlichte Modus bleibt farblos) */
+    html .md-root { --chk: #3f9f66; --chk-rgb: 63,159,102; }
+    html .md-root[data-theme="light"] { --chk: #2f7d4f; --chk-rgb: 47,125,79; }
+    html .md-root[data-prestige][data-theme]:not([data-plain="true"]) :is(.goal-toggle.done, .goal-toggle.big.done, .mini-check.checked, .habit-check.checked, .wt-check.checked, .am-chk-row.on .am-chk-box, .am-lchip.on .am-chk-box) {
+      background: var(--chk); border-color: var(--chk); color: #fff; font-weight: 700;
+    }
+    html .md-root[data-prestige][data-theme]:not([data-plain="true"]) .habit-check.checked { box-shadow: 0 0 12px -3px rgba(var(--chk-rgb), 0.8); }
     /* Schwarzer Stempel: weitere Jahresziele */
     html .md-root .pr-gs.tT { --m1: #fff3cf; --m2: #e6c272; --m3: #a87a2c; --mr: 212,172,92; width: 37px; height: 37px; margin-top: -19px; right: 24px; }
     html .pr-gs.tT .pr-gs-body { transform: rotate(-6deg); }
