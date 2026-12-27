@@ -12851,7 +12851,7 @@ try {
   function ymKey(year, monthIdx0) {
     return `${year}-${pad(monthIdx0 + 1)}`;
   }
-  var APP_BUILD = "Aufbau 234 \u2014 28.12.2026";
+  var APP_BUILD = "Aufbau 235 \u2014 28.12.2026";
   var ALARM_CATCHUP_MINUTES = 5;
   function hhmm(d = /* @__PURE__ */ new Date()) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -15607,6 +15607,23 @@ ${stamp}
         } catch (e) {}
       })();
     }, [showBelege]);
+    (0, import_react.useEffect)(() => {
+      if (!showBelege || window.__mymBelPend) return void 0;
+      const tm = setTimeout(() => {
+        try {
+          const p = JSON.parse(localStorage.getItem("mym-bel-pending") || "null");
+          localStorage.removeItem("mym-bel-pending");
+          if (!p || !p.ids || Date.now() - p.t > 7 * 864e5) return;
+          const open = belegRef.current.filter((b) => p.ids.includes(b.id) && !b.sent);
+          if (!open.length) return;
+          askConfirm("Hast du die letzte E-Mail " + (p.mk === "brief" ? "mit den Briefen" : "mit den Belegen") + " abgeschickt?", () => {
+            saveBelege(belegRef.current.map((b) => p.ids.includes(b.id) && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b));
+            okFx("Als gesendet markiert");
+          }, "Ja, gesendet");
+        } catch (e) {}
+      }, 500);
+      return () => clearTimeout(tm);
+    }, [showBelege]);
     const belegReadFile = (f) => new Promise((res, rej) => {
       const fr = new FileReader();
       fr.onload = () => res(fr.result);
@@ -16213,6 +16230,7 @@ ${stamp}
       const items = belegRef.current.filter((b) => inSel(b) && b.kind !== "note" && (!isBr || !b.sent)).sort((a, b) => a.d === b.d ? a.ts - b.ts : a.d < b.d ? -1 : 1);
       if (!items.length) { showNotice(isBr ? "Es gibt keine Briefe, die noch nicht gesendet wurden" : isAll ? "Es gibt keine Belege zum Senden" : "In diesem Monat gibt es noch keinen Beleg zum Senden"); return; }
       setBelegBusy(isBr ? "Briefe werden vorbereitet …" : "Belege werden vorbereitet …");
+      try { localStorage.setItem("mym-bel-pending", JSON.stringify({ mk, ids: items.map((b) => b.id), t: Date.now() })); window.__mymBelPend = 1; } catch (e) {}
       const files = [];
       const allK = isAll ? belegAllKeys(mk === "allopen") : [];
       const folder = isBr ? "Briefe_" + todayStr() : isAll ? "Belege_" + allK[0] + (allK.length > 1 ? "_bis_" + allK[allK.length - 1] : "") : "Belege_" + BELEG_MON[+mk.slice(5, 7) - 1] + "_" + mk.slice(0, 4);
@@ -16272,7 +16290,7 @@ ${stamp}
         if (imgs.length) atts.push({ name: "Briefe_" + todayStr() + ".pdf", blob: new Blob([belegPdf(imgs)], { type: "application/pdf" }), type: "application/pdf" });
         files.filter((f) => f.pdf).forEach((f) => atts.push({ name: f.base, blob: new Blob([f.bytes], { type: "application/pdf" }), type: "application/pdf" }));
         const markDone = () => {
-          saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b));
+          saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b)); try { localStorage.removeItem("mym-bel-pending"); } catch (e) {}
           okFx("Als gesendet markiert");
         };
         const done = () => askConfirm("Hast du die E-Mail mit den Briefen abgeschickt?", markDone, "Ja, gesendet");
@@ -16341,7 +16359,7 @@ ${stamp}
           if (!appState.belegGmailOk) saveAppState(Object.assign({}, appState, { belegGmailOk: true }));
           const ua = navigator.userAgent || "";
           const markDone = () => {
-            saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b));
+            saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b)); try { localStorage.removeItem("mym-bel-pending"); } catch (e) {}
             okFx("Als gesendet markiert");
           };
           askConfirm("Der Entwurf liegt in Gmail unter „Entwürfe“ – mit Empfänger, Text und ZIP-Datei. Jetzt Gmail öffnen?", () => {
@@ -16360,7 +16378,7 @@ ${stamp}
       }
       const mail = (appState.taxMail || "").trim();
       const markSent = () => {
-        saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b));
+        saveBelege(belegRef.current.map((b) => inSel(b) && b.kind !== "note" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b)); try { localStorage.removeItem("mym-bel-pending"); } catch (e) {}
         okFx("Als gesendet markiert");
       };
       const sendPart = async (pi) => {
@@ -16605,7 +16623,7 @@ ${stamp}
           const bopen = BL.filter((b) => !b.sent).length;
           return H("div", { key: "briefe", className: "bel-month" },
             H("div", { className: "bel-month-h" },
-              H("div", { className: "bel-month-t" }, H("b", null, "Briefe"), H("span", { className: "bel-month-s" }, BL.length + (BL.length === 1 ? " Brief" : " Briefe") + (bopen ? " · " + bopen + " offen" : BL.length ? " · gesendet ✓" : ""))),
+              H("button", { className: "bel-month-t bel-brief-t", "aria-expanded": !!belegFold.brief, disabled: !BL.length, onClick: () => setBelegFold((c) => Object.assign({}, c, { brief: !c.brief })) }, H("b", null, "Briefe", BL.length ? H("span", { className: "am-larr", style: { marginLeft: 8 } }, belegFold.brief ? "\u25B4" : "\u25BE") : null), H("span", { className: "bel-month-s" }, BL.length + (BL.length === 1 ? " Brief" : " Briefe") + (bopen ? " · " + bopen + " offen" : BL.length ? " · gesendet ✓" : ""))),
               H("button", { className: "bel-send", disabled: !bopen, style: { opacity: bopen ? 1 : 0.45 }, onClick: () => belegSend("brief") }, "Senden")
             ),
             H("div", { className: "bel-brief-act" },
@@ -16613,7 +16631,8 @@ ${stamp}
               H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; pick(false); } }, "🗂️ Datei"),
               H("button", { className: "bel-btn small", onClick: () => { belegCatRef.current = "brief"; clip(); } }, "📋 Einfügen")
             ),
-            BL.length ? H("div", { className: "bel-grid" }, BL.map((b) => H("button", { key: b.id, className: "bel-th", onClick: () => setBelegView(b.id), "aria-label": "Brief ansehen" },
+            BL.length && belegFold.brief && bopen ? H("button", { className: "bel-btn small", onClick: () => askConfirm("Alle offenen Briefe als gesendet markieren?", () => { saveBelege(belegRef.current.map((b) => b.cat === "brief" && !b.sent ? Object.assign({}, b, { sent: Date.now() }) : b)); try { localStorage.removeItem("mym-bel-pending"); } catch (e) {} okFx("Als gesendet markiert"); }, "Als gesendet markieren") }, "Als gesendet markieren") : null,
+            BL.length && belegFold.brief ? H("div", { className: "bel-grid" }, BL.map((b) => H("button", { key: b.id, className: "bel-th", onClick: () => setBelegView(b.id), "aria-label": "Brief ansehen" },
               b.kind === "pdf" || !belegImgs[b.id] ? H("span", { className: "bel-pdf" }, b.kind === "pdf" ? "📄" : "…") : H("img", { src: belegImgs[b.id], alt: "Brief" }),
               H("span", { className: "bel-th-d" }, belegDe(b.d).slice(0, 6) + (b.sent ? " ✓" : ""))
             ))) : null
@@ -22451,6 +22470,7 @@ window.__mymPlan || (window.__mymPlan = (function () {
     html .bel-month-t { display: flex; flex-direction: column; gap: 2px; font-size: 16px; }
     html .bel-month-s { font-size: 12px; opacity: 0.7; }
     html .bel-send { flex: none; padding: 9px 18px; border-radius: 12px; border: 1px solid rgba(128, 128, 128, 0.4); background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+    html .bel-brief-t { background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; opacity: 1; box-shadow: none; }
     html .bel-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     html .bel-th { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; border-radius: 10px; border: 1px solid rgba(128, 128, 128, 0.3); background: rgba(128, 128, 128, 0.12); color: inherit; cursor: pointer; }
     html .bel-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
